@@ -17,20 +17,44 @@ Bu rehber, **Homebrew Roll20 DnD Web Arayüzü** projesinin mimarisini, veritaba
 
 ```
 HomebrewRoll20forme-main/
-├── server.js               # Express + Socket.io sunucusu, REST rotaları ve WebSocket yönetim merkezi.
+├── server.js               # Express + Socket.io sunucusu, REST rotaları ve Next.js entegrasyonu.
+├── app/                    # Next.js App Router sayfaları ve bileşenleri
+│   ├── globals.css         # Tailwind temel stilleri
+│   ├── layout.jsx          # Ana layout ve metadata
+│   ├── page.jsx            # Modern giriş ve karakter seçimi ekranı (/)
+│   └── gallery/
+│       └── page.jsx        # Modern harita & görsel galerisi (/gallery)
 ├── public/                 # İstemci tarafı statik dosyaları
-│   ├── index.html          # Giriş ekranı (Rol, Kullanıcı ve Karakter seçimi/oluşturulması)
-│   ├── game.html           # Ana oyun ekranı (Harita tuvali ve DM/Oyuncu kontrol paneli)
-│   ├── gallery.html        # DM Harita Galerisi ekranı
+│   ├── favicon.ico
+│   ├── game.html           # Ana masaüstü oyun ekranı (Harita tuvali ve DM/Oyuncu kontrol paneli)
+│   ├── gallery.html        # DM Harita Galerisi ekranı (statik yedek)
+│   ├── index.html          # Giriş ekranı (statik yedek)
 │   ├── css/
-│   │   └── style.css       # Tüm projenin premium mavi-siyah tasarıma sahip stil dosyası.
+│   │   ├── panel-modern.css # Modern panel stilleri
+│   │   ├── style.css       # Ana tema ve oyun stilleri
+│   │   └── tailwind.css    # Derlenmiş Tailwind CSS çıktısı
 │   └── js/
-│       ├── login.js        # Giriş/Karakter seçim ekranı etkileşim mantığı ve REST API çağrıları.
-│       ├── client.js       # Harita çizimleri, token sürükleme/bırakma ve ana oyun akışı.
-│       └── attack-panel.js # DM Saldırı/Hasar paneli mantığı, zar hesaplama ve hasar uygulama.
-├── THEME_GUIDE.md          # Projenin görsel tasarım tokens ve CSS kurallarını içeren rehber.
-├── PROJECT_OVERVIEW.md     # (Bu Dosya) Projenin genel mimari rehberi.
-└── .env                    # Supabase ve ImgBB API anahtarlarını barındıran yerel dosya.
+│       ├── aoe-damage.js   # Alan etkili hasar ve şablon mantığı
+│       ├── attack-panel.js # DM Saldırı/Hasar paneli mantığı, zar hesaplama ve hasar uygulama
+│       ├── client.js       # Harita çizimleri, token sürükleme/bırakma ve ana oyun akışı
+│       ├── combat-effects.js # Çarpışma ve büyü görsel efektleri
+│       ├── combat-tracker.js # İnisiyatif ve tur takipçisi
+│       ├── i18n.js         # Dil ve yerelleştirme desteği (TR/EN)
+│       ├── layout-editor.js # HUD ve panel yerleşim düzenleyici (F6)
+│       ├── login.js        # Giriş/Karakter seçim mantığı
+│       ├── map-grid.js     # Harita ızgara (grid) sistemi
+│       ├── panel-manager.js# Panel pencereleri ve yuvalama yönetimi
+│       └── terrain-hazard.js # Tehlikeli arazi ve zemin efektleri
+├── scripts/                # Yardımcı geliştirici ve test scriptleri
+│   ├── test_db.js          # Supabase bağlantı test betiği
+│   └── db_out.json         # Test çıktısı verisi
+├── next.config.js          # Next.js yapılandırması
+├── tailwind.config.js      # Tailwind CSS yapılandırması
+├── postcss.config.js       # PostCSS yapılandırması
+├── package.json            # Bağımlılıklar ve npm scriptleri
+├── THEME_GUIDE.md          # Projenin görsel tasarım tokens ve CSS kurallarını içeren rehber
+├── PROJECT_OVERVIEW.md     # (Bu Dosya) Projenin genel mimari rehberi
+└── .env                    # Supabase ve ImgBB API anahtarlarını barındıran yerel dosya
 ```
 
 ---

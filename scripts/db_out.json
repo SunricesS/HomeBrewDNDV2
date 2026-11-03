@@ -1,0 +1,329 @@
+[
+  {
+    "id": "f3aecd98-a300-4a16-8098-f22d8ae42d90",
+    "user_id": "5a5d3eb9-8c8a-4a69-ab25-aac6ab7f74e2",
+    "name": "Taş-Şaklar",
+    "hp_current": 180,
+    "hp_max": 400,
+    "stats": {
+      "chr": 10,
+      "con": 7,
+      "dex": 0,
+      "int": 0,
+      "str": 5,
+      "wis": 0,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 1,
+      "wis_bonus": 0,
+      "assignedAttacks": [
+        "atk_custom_1788048338731",
+        "atk_custom_1788961576411_gfutq",
+        "atk_custom_1788963789571_sf9t3"
+      ]
+    },
+    "avatar_url": null,
+    "ac": 21,
+    "ac_bonus": 0,
+    "corruption": 1,
+    "spell_slots": {
+      "lvl1": 20,
+      "lvl2": 20,
+      "lvl3": 20,
+      "lvl4": 20
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "bafca7d1-1619-4cb0-bbab-363217880c9c",
+    "user_id": "98e3f693-f05a-4382-896b-b4809eb02bde",
+    "name": "macbeth",
+    "hp_current": 100,
+    "hp_max": 100,
+    "stats": {
+      "chr": 0,
+      "con": 1,
+      "dex": 0,
+      "int": 0,
+      "str": 2,
+      "wis": 0,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": []
+    },
+    "avatar_url": null,
+    "ac": 1,
+    "ac_bonus": 0,
+    "corruption": 0,
+    "spell_slots": {
+      "lvl1": 0,
+      "lvl2": 0,
+      "lvl3": 0,
+      "lvl4": 0
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "1e17ac0b-8457-4161-b8b3-f76673caf4da",
+    "user_id": "e781db8a-51b5-4139-91fe-a359a46cad82",
+    "name": "Bandur",
+    "hp_current": 200,
+    "hp_max": 81,
+    "stats": {
+      "chr": 2,
+      "con": 4,
+      "dex": 13,
+      "int": 4,
+      "str": 0,
+      "wis": 2,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": [
+        "atk_custom_1788963517650_l6fi3",
+        "atk_custom_1788963551913_5hbx5",
+        "atk_custom_1790355923925_4ugyr",
+        "atk_custom_1790355942166_jj22c"
+      ]
+    },
+    "avatar_url": "https://i.ibb.co/1fJct9PV/mert-png.png",
+    "ac": 17,
+    "ac_bonus": 0,
+    "corruption": 3,
+    "spell_slots": {
+      "lvl1": 1,
+      "lvl2": 3,
+      "lvl3": 2,
+      "lvl4": 1
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "ce01a17f-107b-4955-bddd-0cbc26d3456f",
+    "user_id": "8427cf29-61a6-496e-bf8f-76e6df6c7156",
+    "name": "kol",
+    "hp_current": 100,
+    "hp_max": 100,
+    "stats": {
+      "chr": 0,
+      "con": 0,
+      "dex": 0,
+      "int": 0,
+      "str": 2,
+      "wis": 2,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": []
+    },
+    "avatar_url": null,
+    "ac": 10,
+    "ac_bonus": 0,
+    "corruption": 0,
+    "spell_slots": {
+      "lvl1": 0,
+      "lvl2": 0,
+      "lvl3": 0,
+      "lvl4": 0
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "57490e31-85aa-45fa-bed7-54adcc2015df",
+    "user_id": "98e3f693-f05a-4382-896b-b4809eb02bde",
+    "name": "Macbeth",
+    "hp_current": 200,
+    "hp_max": 91,
+    "stats": {
+      "chr": 5,
+      "con": 5,
+      "dex": 0,
+      "int": 0,
+      "str": 10,
+      "wis": 0,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 2,
+      "wis_bonus": 0,
+      "assignedAttacks": [
+        "atk_custom_1788047329551",
+        "atk_custom_1788963722672_e7f20",
+        "atk_custom_1789855057867_iwzhj",
+        "atk_custom_1790129390521_soqc6",
+        "atk_custom_1790356088655_mped1"
+      ]
+    },
+    "avatar_url": null,
+    "ac": 16,
+    "ac_bonus": 0,
+    "corruption": 4,
+    "spell_slots": {
+      "lvl1": 6,
+      "lvl2": 0,
+      "lvl3": 0,
+      "lvl4": 0
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "18f5f37d-1c40-471b-ad48-9f904a442441",
+    "user_id": "e781db8a-51b5-4139-91fe-a359a46cad82",
+    "name": "Transit",
+    "hp_current": 100,
+    "hp_max": 100,
+    "stats": {
+      "chr": 1,
+      "con": 1,
+      "dex": 1,
+      "int": 1,
+      "str": 1,
+      "wis": 1,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": []
+    },
+    "avatar_url": null,
+    "ac": 10,
+    "ac_bonus": 0,
+    "corruption": 0,
+    "spell_slots": {
+      "lvl1": 0,
+      "lvl2": 0,
+      "lvl3": 0,
+      "lvl4": 0
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "a3f04133-552b-4c5f-858e-99314c3125b1",
+    "user_id": "8427cf29-61a6-496e-bf8f-76e6df6c7156",
+    "name": "Sen",
+    "hp_current": 200,
+    "hp_max": 170,
+    "stats": {
+      "chr": 4,
+      "con": 10,
+      "dex": 6,
+      "int": 0,
+      "str": 2,
+      "wis": 1,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": [
+        "atk_custom_1789146402928_svidd",
+        "atk_custom_1789146429347_crnb8",
+        "atk_custom_1789146458192_irkxu",
+        "atk_custom_1790355830600_9geq9",
+        "atk_custom_1790355862114_0v9ks"
+      ]
+    },
+    "avatar_url": null,
+    "ac": 10,
+    "ac_bonus": 0,
+    "corruption": 0,
+    "spell_slots": {
+      "lvl1": 5,
+      "lvl2": 5,
+      "lvl3": 3,
+      "lvl4": 1
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "d2fa420c-c39a-4e2e-9799-4a49adaf26b0",
+    "user_id": "f5ebacf8-9440-4327-a0fc-b18c914fb5c4",
+    "name": "Crus",
+    "hp_current": 100,
+    "hp_max": 100,
+    "stats": {
+      "chr": 0,
+      "con": 0,
+      "dex": 2,
+      "int": 0,
+      "str": 0,
+      "wis": 1,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": []
+    },
+    "avatar_url": null,
+    "ac": 10,
+    "ac_bonus": 0,
+    "corruption": 0,
+    "spell_slots": {
+      "lvl1": 0,
+      "lvl2": 0,
+      "lvl3": 0,
+      "lvl4": 0
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  },
+  {
+    "id": "9cff89e7-ebbb-416a-88e2-da32b646181e",
+    "user_id": "1834505e-58b5-4949-9b9c-59e43ea287a6",
+    "name": "alden",
+    "hp_current": 100,
+    "hp_max": 100,
+    "stats": {
+      "chr": 0,
+      "con": 0,
+      "dex": 1,
+      "int": 2,
+      "str": 0,
+      "wis": 0,
+      "chr_bonus": 0,
+      "con_bonus": 0,
+      "dex_bonus": 0,
+      "int_bonus": 0,
+      "str_bonus": 0,
+      "wis_bonus": 0,
+      "assignedAttacks": []
+    },
+    "avatar_url": null,
+    "ac": 10,
+    "ac_bonus": 0,
+    "corruption": 0,
+    "spell_slots": {
+      "lvl1": 0,
+      "lvl2": 0,
+      "lvl3": 0,
+      "lvl4": 0
+    },
+    "darkness": 0,
+    "max_darkness": 100
+  }
+]
