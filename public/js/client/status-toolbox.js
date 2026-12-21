@@ -12,68 +12,68 @@
 function describeStatusRules(effects) {
   if (!effects) return '';
   const parts = [];
-  if (effects.dotDamage) parts.push(`🔥 Tur sonu ${effects.dotDamage.min}-${effects.dotDamage.max} hasar`);
-  if (effects.blind) parts.push('👁️ Kendi saldırıları dezavantajlı');
-  if (effects.paralyzed) parts.push('⚡ Kesin vuruş & kritik (2x)');
-  if (effects.shelter) parts.push('🛡️ Hasar almaz (Dokunulmaz)');
-  if (effects.prepared) parts.push('🎯 Gelen saldırılar dezavantajlı');
-  if (effects.unstoppable) parts.push('🦏 Felç bağışıklığı');
+  if (effects.dotDamage) parts.push(`🔥 End of turn: ${effects.dotDamage.min}-${effects.dotDamage.max} dmg`);
+  if (effects.blind) parts.push('👁️ Disadvantage on attacks');
+  if (effects.paralyzed) parts.push('⚡ Auto-hit & crit (2x)');
+  if (effects.shelter) parts.push('🛡️ Immune to damage');
+  if (effects.prepared) parts.push('🎯 Incoming attacks have Disadvantage');
+  if (effects.unstoppable) parts.push('🦏 Immune to Paralysis');
 
   if (effects.acBonus) parts.push(`🛡️ AC ${effects.acBonus > 0 ? '+' : ''}${effects.acBonus}`);
   if (effects.minAc) parts.push(`🪵 Min AC ${effects.minAc}`);
-  if (effects.attackRollBonus) parts.push(`🎯 İsabet ${typeof effects.attackRollBonus === 'string' && !effects.attackRollBonus.startsWith('-') ? '+' : ''}${effects.attackRollBonus}`);
-  if (effects.attackRollPenalty) parts.push(`📉 İsabet -${effects.attackRollPenalty}`);
-  if (effects.advantageOnAttacks) parts.push('✨ Saldırılarda Avantaj');
-  if (effects.disadvantageOnAttacks && !effects.blind) parts.push('🌫️ Saldırılarda Dezavantaj');
-  if (effects.grantAdvantageToAttackers) parts.push('🎯 Gelen saldırılara Avantaj');
-  if (effects.imposeDisadvantageOnAttackers && !effects.prepared) parts.push('🛡️ Gelen saldırılara Dezavantaj');
-  if (effects.autoCritWhenHit && !effects.paralyzed) parts.push('💥 Gelen vuruşlar Otomatik Kritik');
-  if (effects.silenced) parts.push('🔇 Susturulmuş (Büyü yapılamaz)');
-  if (effects.preventHealing) parts.push('🚫 İyileşme Engelli');
-  if (effects.maxHeal) parts.push('🌟 Maksimum İyileşme');
-  if (effects.deathWard) parts.push('👼 Ölüm Koruması (1 HP ile kurtulur)');
-  if (effects.breakOnDamage) parts.push('💤 Hasar alınca bozulur');
-  if (effects.tempHp) parts.push(`💙 +${effects.tempHp} Geçici HP`);
-  if (effects.thornsDamage) parts.push(`❄️ Saldırgana ${effects.thornsDamage.amount || 5} diken hasarı`);
-  if (effects.extraDamageOnHit) parts.push(`⚔️ Vuruş başına +${effects.extraDamageOnHit.dice || '1d4'} ek hasar`);
-  if (effects.extraDamageTakenOnHit) parts.push(`🎯 Alınan vuruş başına +${effects.extraDamageTakenOnHit.dice || '1d6'} hasar`);
-  if (effects.weakenPhysicalDamage) parts.push('📉 Fiziksel hasarı yarıya düşürür');
-  if (effects.incapacitated) parts.push('💫 Etkisiz (Aksiyon alamaz)');
+  if (effects.attackRollBonus) parts.push(`🎯 Attack ${typeof effects.attackRollBonus === 'string' && !effects.attackRollBonus.startsWith('-') ? '+' : ''}${effects.attackRollBonus}`);
+  if (effects.attackRollPenalty) parts.push(`📉 Attack -${effects.attackRollPenalty}`);
+  if (effects.advantageOnAttacks) parts.push('✨ Advantage on attacks');
+  if (effects.disadvantageOnAttacks && !effects.blind) parts.push('🌫️ Disadvantage on attacks');
+  if (effects.grantAdvantageToAttackers) parts.push('🎯 Attackers have Advantage');
+  if (effects.imposeDisadvantageOnAttackers && !effects.prepared) parts.push('🛡️ Attackers have Disadvantage');
+  if (effects.autoCritWhenHit && !effects.paralyzed) parts.push('💥 Incoming hits Auto-Crit');
+  if (effects.silenced) parts.push('🔇 Silenced (Cannot cast spells)');
+  if (effects.preventHealing) parts.push('🚫 Healing Blocked');
+  if (effects.maxHeal) parts.push('🌟 Max Healing');
+  if (effects.deathWard) parts.push('👼 Death Ward (Survive at 1 HP)');
+  if (effects.breakOnDamage) parts.push('💤 Breaks on damage');
+  if (effects.tempHp) parts.push(`💙 +${effects.tempHp} Temp HP`);
+  if (effects.thornsDamage) parts.push(`❄️ ${effects.thornsDamage.amount || 5} retaliation dmg to attacker`);
+  if (effects.extraDamageOnHit) parts.push(`⚔️ +${effects.extraDamageOnHit.dice || '1d4'} bonus dmg on hit`);
+  if (effects.extraDamageTakenOnHit) parts.push(`🎯 +${effects.extraDamageTakenOnHit.dice || '1d6'} dmg taken per hit`);
+  if (effects.weakenPhysicalDamage) parts.push('📉 Halves physical damage dealt');
+  if (effects.incapacitated) parts.push('💫 Incapacitated (No Actions)');
 
   // Dirençler
-  if (effects.res_all_physical) parts.push('🛡️ Tüm Fiziksel Direnç (0.5x)');
-  if (effects.res_all_damage) parts.push('🌟 Tüm Hasarlara Direnç (0.5x)');
+  if (effects.res_all_physical) parts.push('🛡️ Physical Resistance (½)');
+  if (effects.res_all_damage) parts.push('🌟 All Damage Resistance (½)');
   if (effects.res_bludgeoning || effects.resistance === 'bludgeoning') parts.push('🔨 Ezme Direnci (0.5x)');
   if (effects.res_slashing || effects.resistance === 'slashing') parts.push('⚔️ Kesme Direnci (0.5x)');
   if (effects.res_piercing || effects.resistance === 'piercing') parts.push('🏹 Delme Direnci (0.5x)');
-  if (effects.res_magic || effects.resistance === 'magic') parts.push('🔮 Büyü Direnci (0.5x)');
-  if (effects.res_fire) parts.push('🔥 Ateş Direnci (0.5x)');
-  if (effects.res_cold) parts.push('❄️ Soğuk Direnci (0.5x)');
-  if (effects.res_lightning) parts.push('⚡ Yıldırım Direnci (0.5x)');
+  if (effects.res_magic || effects.resistance === 'magic') parts.push('🔮 Magic Resistance (½)');
+  if (effects.res_fire) parts.push('🔥 Fire Resistance (½)');
+  if (effects.res_cold) parts.push('❄️ Cold Resistance (½)');
+  if (effects.res_lightning) parts.push('⚡ Lightning Resistance (½)');
   if (effects.res_acid) parts.push('🧪 Asit Direnci (0.5x)');
   if (effects.res_poison) parts.push('☠️ Zehir Direnci (0.5x)');
   if (effects.res_necrotic) parts.push('💀 Nekrotik Direnci (0.5x)');
   if (effects.res_radiant) parts.push('☀️ Radyant Direnci (0.5x)');
-  if (effects.res_psychic) parts.push('🧠 Psişik Direnci (0.5x)');
-  if (effects.res_thunder) parts.push('🌩️ Gürleme Direnci (0.5x)');
+  if (effects.res_psychic) parts.push('🧠 Psychic Resistance (½)');
+  if (effects.res_thunder) parts.push('🌩️ Thunder Resistance (½)');
   if (effects.res_force) parts.push('✨ Kuvvet Direnci (0.5x)');
 
   // Zayıflıklar
-  if (effects.vuln_all_damage) parts.push('💥 Tüm Hasarlara Zayıflık (2x)');
-  if (effects.vuln_bludgeoning || effects.vulnerability === 'bludgeoning') parts.push('💥🔨 Ezme Zayıflığı (2x)');
-  if (effects.vuln_slashing || effects.vulnerability === 'slashing') parts.push('💥⚔️ Kesme Zayıflığı (2x)');
-  if (effects.vuln_piercing || effects.vulnerability === 'piercing') parts.push('💥🏹 Delme Zayıflığı (2x)');
-  if (effects.vuln_magic || effects.vulnerability === 'magic') parts.push('💥✨ Büyü Zayıflığı (2x)');
-  if (effects.vuln_fire) parts.push('💥🔥 Ateş Zayıflığı (2x)');
-  if (effects.vuln_cold) parts.push('💥❄️ Soğuk Zayıflığı (2x)');
-  if (effects.vuln_lightning) parts.push('💥⚡ Yıldırım Zayıflığı (2x)');
-  if (effects.vuln_acid) parts.push('💥🧪 Asit Zayıflığı (2x)');
-  if (effects.vuln_poison) parts.push('💥☠️ Zehir Zayıflığı (2x)');
-  if (effects.vuln_necrotic) parts.push('💥💀 Nekrotik Zayıflığı (2x)');
-  if (effects.vuln_radiant) parts.push('💥☀️ Radyant Zayıflığı (2x)');
-  if (effects.vuln_psychic) parts.push('💥🧠 Psişik Zayıflığı (2x)');
+  if (effects.vuln_all_damage) parts.push('💥 Vulnerable to All Damage (2x)');
+  if (effects.vuln_bludgeoning || effects.vulnerability === 'bludgeoning') parts.push('💥🔨 Bludgeoning Vulnerability (2x)');
+  if (effects.vuln_slashing || effects.vulnerability === 'slashing') parts.push('💥⚔️ Slashing Vulnerability (2x)');
+  if (effects.vuln_piercing || effects.vulnerability === 'piercing') parts.push('💥🏹 Piercing Vulnerability (2x)');
+  if (effects.vuln_magic || effects.vulnerability === 'magic') parts.push('💥✨ Magic Vulnerability (2x)');
+  if (effects.vuln_fire) parts.push('💥🔥 Fire Vulnerability (2x)');
+  if (effects.vuln_cold) parts.push('💥❄️ Cold Vulnerability (2x)');
+  if (effects.vuln_lightning) parts.push('💥⚡ Lightning Vulnerability (2x)');
+  if (effects.vuln_acid) parts.push('💥🧪 Acid Vulnerability (2x)');
+  if (effects.vuln_poison) parts.push('💥☠️ Poison Vulnerability (2x)');
+  if (effects.vuln_necrotic) parts.push('💥💀 Necrotic Vulnerability (2x)');
+  if (effects.vuln_radiant) parts.push('💥☀️ Radiant Vulnerability (2x)');
+  if (effects.vuln_psychic) parts.push('💥🧠 Psychic Vulnerability (2x)');
 
-  return parts.join(' | ') || 'Özel Durum Efekti';
+  return parts.join(' | ') || 'Custom Condition';
 }
 
 /**
@@ -82,30 +82,30 @@ function describeStatusRules(effects) {
 function populateTokenEditorEffectSelect(selectEl) {
   if (!selectEl) return;
   const prevVal = selectEl.value;
-  selectEl.innerHTML = '<option value="">— Durum Efekti Ekle —</option>';
+  selectEl.innerHTML = '<option value="">— Add Condition —</option>';
 
   const presets = (typeof currentStatusPresets !== 'undefined' && Array.isArray(currentStatusPresets)) ? currentStatusPresets : [];
   if (presets.length === 0) return;
 
   const groupRes = document.createElement('optgroup');
-  groupRes.label = '🛡️ Hasar Dirençleri (0.5x)';
+  groupRes.label = '🛡️ Resistances (½)';
 
   const groupVuln = document.createElement('optgroup');
-  groupVuln.label = '💥 Hasar Zayıflıkları (2x)';
+  groupVuln.label = '💥 Vulnerabilities (2x)';
 
   const groupDebuff = document.createElement('optgroup');
-  groupDebuff.label = '🔥 Zararlı Durumlar (Debuff)';
+  groupDebuff.label = '🔥 Debuffs';
 
   const groupBuff = document.createElement('optgroup');
-  groupBuff.label = '✨ Yararlı / Özel Durumlar';
+  groupBuff.label = '✨ Buffs / Special';
 
   const groupOther = document.createElement('optgroup');
-  groupOther.label = '📜 Özel Şablonlar';
+  groupOther.label = '📜 Custom Templates';
 
   presets.forEach(p => {
     const opt = document.createElement('option');
     opt.value = p.id;
-    const durLabel = p.duration != null ? ` (${p.duration}T)` : ' (Kalıcı)';
+    const durLabel = p.duration != null ? ` (${p.duration}R)` : ' (Perm)';
     opt.textContent = `${p.icon || '✨'} ${p.name}${durLabel}`;
 
     const id = p.id || '';
@@ -141,7 +141,7 @@ function populateStatusTargetSelect() {
   if (!select) return;
 
   const currentVal = select.value;
-  select.innerHTML = '<option value="selected">-- Seçili Hedefler (Haritadakiler) --</option>';
+  select.innerHTML = '<option value="selected">-- Selected Map Targets --</option>';
 
   // Markerlar
   const markerGroup = document.createElement('optgroup');
@@ -161,7 +161,7 @@ function populateStatusTargetSelect() {
     if (p.role === 'dm' || !p.character) return;
     const opt = document.createElement('option');
     opt.value = `character:${p.character.id || p.id}`;
-    opt.textContent = `[Oyuncu] ${p.character.name} (HP: ${p.character.hp_current}/${p.character.hp_max})`;
+    opt.textContent = `[Player] ${p.character.name} (HP: ${p.character.hp_current}/${p.character.hp_max})`;
     playerGroup.appendChild(opt);
   });
   if (playerGroup.children.length > 0) select.appendChild(playerGroup);
@@ -183,7 +183,7 @@ function renderTargetActiveEffectsList() {
   const targets = resolveStatusSelectedTargets(val);
 
   if (targets.length === 0) {
-    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">Hedef seçilmedi veya efekt yok.</span>';
+    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">No target selected or no conditions.</span>';
     return;
   }
 
@@ -199,7 +199,7 @@ function renderTargetActiveEffectsList() {
         <span>${eff.icon || '✨'}</span>
         <strong>${escapeHtml(t.name)}:</strong>
         <span>${escapeHtml(eff.name)} (${durText})</span>
-        <span class="chip-del-btn" title="Efekti Kaldır">✕</span>
+        <span class="chip-del-btn" title="Remove Condition">✕</span>
       `;
 
       chip.querySelector('.chip-del-btn').addEventListener('click', (e) => {
@@ -216,7 +216,7 @@ function renderTargetActiveEffectsList() {
   });
 
   if (container.children.length === 0) {
-    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">Seçili hedef(ler) üzerinde aktif efekt yok.</span>';
+    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">No active conditions on selected target(s).</span>';
   }
 }
 
@@ -326,11 +326,11 @@ function renderStatusPresets() {
 
   const countBadge = document.getElementById('status-presets-count-badge');
   if (countBadge) {
-    countBadge.textContent = `${filtered.length} / ${allList.length} Efekt`;
+    countBadge.textContent = `${filtered.length} / ${allList.length} Effects`;
   }
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 24px 10px; color: #888; font-size: 13px;">Bu kategoride veya aramada eşleşen durum efekti bulunamadı.</div>';
+    grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 24px 10px; color: #888; font-size: 13px;">No conditions match this search or category.</div>';
     return;
   }
 
@@ -338,7 +338,7 @@ function renderStatusPresets() {
     const card = document.createElement('div');
     card.className = 'status-preset-card';
 
-    const durLabel = preset.duration != null ? `${preset.duration} Tur` : 'Kalıcı';
+    const durLabel = preset.duration != null ? `${preset.duration} Rounds` : 'Permanent';
 
     card.innerHTML = `
       <div>
@@ -353,7 +353,7 @@ function renderStatusPresets() {
       </div>
       <div class="preset-actions">
         <button type="button" class="btn-apply-preset" title="Hedefe Uygula">⚡ Uygula</button>
-        <button type="button" class="btn-del-preset" title="Şablonu Sil">🗑️</button>
+        <button type="button" class="btn-del-preset" title="Delete Template">🗑️</button>
       </div>
     `;
 
@@ -502,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnRestoreStatusPresets = document.getElementById('btn-restore-status-presets');
   if (btnRestoreStatusPresets) {
     btnRestoreStatusPresets.addEventListener('click', () => {
-      if (confirm('Tüm BG3 durum efekti şablonları (88 adet) varsayılan listeyle senkronize edilsin mi?')) {
+      if (confirm('Sync all default BG3 condition presets?')) {
         socket.emit('restoreDefaultStatusPresets');
       }
     });
@@ -579,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnApplyCustom = document.getElementById('btn-apply-custom-status');
   if (btnApplyCustom) {
     btnApplyCustom.addEventListener('click', () => {
-      const effectObj = readCustomStatusFromBuilder('Özel Efekt');
+      const effectObj = readCustomStatusFromBuilder('Custom Effect');
       if (effectObj) applyEffectToCurrentTargets(effectObj);
     });
   }

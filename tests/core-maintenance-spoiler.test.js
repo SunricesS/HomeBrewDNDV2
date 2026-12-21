@@ -541,7 +541,7 @@ test('4. AI Importer: Varsayılan is_player_visible:false, saveAbility/saveStat 
   assert.equal(ab0.presetName, undefined);
   assert.ok(ab0.inlinePreset);
   assert.equal(ab0.inlinePreset.saveStat, 'DEX');
-  assert.ok(res.items[0].warnings.some(w => /hem presetName hem inlinePreset/i.test(w)));
+  assert.ok(res.items[0].warnings.some(w => /both presetName and inlinePreset/i.test(w)));
 
   // 3) consumable_data: presetName + inlinePreset çakışması + saveAbility -> saveStat
   const cd1 = res.items[1].normalized.consumable_data;
@@ -549,7 +549,7 @@ test('4. AI Importer: Varsayılan is_player_visible:false, saveAbility/saveStat 
   assert.ok(cd1.inlinePreset);
   assert.equal(cd1.saveStat, 'WIS');
   assert.equal(cd1.inlinePreset.saveStat, 'CON');
-  assert.ok(res.items[1].warnings.some(w => /hem presetName hem inlinePreset/i.test(w)));
+  assert.ok(res.items[1].warnings.some(w => /both presetName and inlinePreset/i.test(w)));
 
   // 4) presets: varsayılan is_player_visible:false, açıkça true ise true; saveAbility -> saveStat; spawnsSurface saveStat -> saveAbility
   const pHidden = res.presets[0].normalized;
@@ -588,13 +588,13 @@ test('4. AI Importer: Varsayılan is_player_visible:false, saveAbility/saveStat 
 
   // 8) buildAiSchemaPrompt kontrolleri
   const prompt = buildAiSchemaPrompt('full_bundle');
-  assert.match(prompt, /ikisini aynı objeye koyma/i);
+  assert.match(prompt, /never both in the same/i);
   assert.match(prompt, /spike_growth/);
   assert.match(prompt, /can_fly/);
   assert.match(prompt, /fly_speed/);
   assert.match(prompt, /can_hover/);
-  assert.match(prompt, /Kurtarma zarını geçen hedef yarı hasar alıyorsa/i);
-  assert.match(prompt, /alakasız.*alanları ekleme/i);
+  assert.match(prompt, /successful Saving Throw halves damage/i);
+  assert.match(prompt, /omit.*unrelated|never.*unrelated|do not.*add/i);
   assert.match(prompt, /"is_player_visible": false/);
 });
 

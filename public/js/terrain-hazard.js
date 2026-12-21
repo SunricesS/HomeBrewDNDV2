@@ -292,8 +292,8 @@
       ? S.formatSurfaceInspectInfo(surface)
       : {
           id: surface.id,
-          title: `${surface.icon || '⚠️'} ${surface.name || 'Zemin Yüzeyi'}`,
-          durationText: surface.durationRounds > 0 ? `${surface.remainingRounds} / ${surface.durationRounds} Tur` : 'Kalıcı',
+          title: `${surface.icon || '⚠️'} ${surface.name || 'Surface'}`,
+          durationText: surface.durationRounds > 0 ? `${surface.remainingRounds} / ${surface.durationRounds} Rounds` : 'Permanent',
           tags: [],
           description: surface.description || ''
         };
@@ -309,7 +309,7 @@
     const dmFooterHtml = isClientDm()
       ? `<div class="bg3-surface-inspect-dm-actions">
            <button type="button" class="bg3-surface-dm-btn" data-action="pulse">⚡ Tetikle</button>
-           <button type="button" class="bg3-surface-dm-btn is-danger" data-action="delete">🗑️ Kaldır</button>
+           <button type="button" class="bg3-surface-dm-btn is-danger" data-action="delete">🗑️ Remove</button>
          </div>`
       : '';
 
@@ -437,19 +437,19 @@
 
     bar.innerHTML = `
       <div class="bg3-surface-draw-header">
-        <span style="font-weight:700; color:#fde68a;">🌊 BG3 Zemin Yüzeyi Çiz</span>
+        <span style="font-weight:700; color:#fde68a;">🌊 Draw BG3 Surface</span>
         <div style="display:flex; gap:4px; align-items:center;">
           <button type="button" class="bg3-surface-shape-btn active" data-shape="polygon">⬡ Poligon</button>
           <button type="button" class="bg3-surface-shape-btn" data-shape="circle">⭕ Daire</button>
-          <button type="button" id="bg3-surface-draw-close" class="bg3-surface-close-btn" title="Kapat (ESC)">✕</button>
+          <button type="button" id="bg3-surface-draw-close" class="bg3-surface-close-btn" title="Close (ESC)">✕</button>
         </div>
       </div>
       <div class="bg3-surface-chips-grid">${chipsHtml}</div>
       <div class="bg3-surface-draw-opts">
-        <label>Süre (0=Kalıcı): <input type="number" id="bg3-surface-quick-dur" value="3" min="0" max="99" style="width:52px;"></label>
+        <label>Duration (0=Perm): <input type="number" id="bg3-surface-quick-dur" value="3" min="0" max="99" style="width:52px;"></label>
         <label>Save DC: <input type="number" id="bg3-surface-quick-dc" value="12" min="0" max="30" style="width:48px;"></label>
       </div>
-      <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Haritada sürükleyerek çizin (ESC ile iptal).</div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Drag on the map to draw (ESC to cancel).</div>
     `;
     document.body.appendChild(bar);
 
@@ -513,7 +513,7 @@
     if (!keepBar) {
       previewHintBanner = document.createElement('div');
       previewHintBanner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(15,23,42,0.92);border:1px solid #f59e0b;color:#fde68a;padding:8px 16px;border-radius:10px;font-weight:700;font-size:12px;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,0.45);';
-      previewHintBanner.textContent = '🖌️ Zemin alanını sürükleyerek çizin (ESC: İptal)';
+      previewHintBanner.textContent = '🖌️ Drag to draw surface (ESC: Cancel)';
       document.body.appendChild(previewHintBanner);
     }
 

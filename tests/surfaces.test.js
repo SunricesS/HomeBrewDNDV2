@@ -94,7 +94,7 @@ test('All 8 BG3 surface presets and legacy Hazard Zone compatibility normalize c
   assert.equal(normLegacy.remainingRounds, 0);
 
   const info = surfacesLib.formatSurfaceInspectInfo(normLegacy);
-  assert.equal(info.durationText, 'Kalıcı');
+  assert.equal(info.durationText, 'Permanent');
 });
 
 test('Elemental reactions cover Grease/Web+Fire, Ice+Fire, Fire/Acid+Water, Water+Cold, Water+Fire and loop guard', () => {

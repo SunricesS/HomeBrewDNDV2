@@ -45,7 +45,7 @@ test('Action Economy pure engine: cost normalization, extra attack sequencing, D
   assert.equal(normalizeActionCost('Tepki'), 'reaction');
   assert.equal(normalizeActionCost('free'), 'free');
   assert.equal(normalizeActionCost('serbest'), 'free');
-  assert.equal(getActionCostLabel('bonus'), 'Bonus Aksiyon');
+  assert.equal(getActionCostLabel('bonus'), 'Bonus Action');
 
   // Boss / özel karakter varsayılanları
   const bossRes = createTurnResources({
@@ -80,7 +80,7 @@ test('Action Economy pure engine: cost normalization, extra attack sequencing, D
   // Büyü Action harcar mı? Action 0 olduğu için ekstra saldırıyı büyü için KULLANAMAZ!
   const blockedSpell = evaluateActionSpend(fighterRes, { actionCost: 'action', attackType: 'spell', consumesSpellSlot: true }, { isDm: false, strictRules: true });
   assert.equal(blockedSpell.allowed, false);
-  assert.equal(blockedSpell.reason, 'Aksiyon gerekli');
+  assert.equal(blockedSpell.reason, 'Action required');
 
   // 2. Ekstra saldırı -> Action değil, extraAttacks.remaining düşer
   const secondAtk = applyActionSpend(fighterRes, { actionCost: 'action', isWeaponAutoAction: true }, { isDm: false, strictRules: true });

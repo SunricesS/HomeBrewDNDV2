@@ -881,7 +881,7 @@ test('Bug Fix #3: Item ability charges show Remaining/Max (2/2) cleanly when unu
     assert.ok(abLine);
     assert.equal(abLine.remainingCharges, 2);
     assert.equal(abLine.maxCharges, 2);
-    assert.match(abLine.text, /\(2\/2 \(Kısa Dinlenme\)\)/);
+    assert.match(abLine.text, /\(2\/2 \(Short Rest\)\)/);
   });
 
   let abs = generateItemGrantedAbilities(freshEntity, [frostOrb], []);
@@ -896,7 +896,7 @@ test('Bug Fix #3: Item ability charges show Remaining/Max (2/2) cleanly when unu
   assert.equal(use1.remaining, 1);
   freshEntity.item_ability_uses = use1.nextUses;
   const lineAfter1 = formatItemEffectsSummary(frostOrb, freshEntity).find(l => l.kind === 'ability');
-  assert.match(lineAfter1.text, /\(1\/2 \(Kısa Dinlenme\)\)/);
+  assert.match(lineAfter1.text, /\(1\/2 \(Short Rest\)\)/);
   abs = generateItemGrantedAbilities(freshEntity, [frostOrb], []);
   assert.equal(abs[0].remainingCharges, 1);
   assert.equal(abs[0].isOnCooldown, false);
@@ -906,7 +906,7 @@ test('Bug Fix #3: Item ability charges show Remaining/Max (2/2) cleanly when unu
   assert.equal(use2.remaining, 0);
   freshEntity.item_ability_uses = use2.nextUses;
   const lineAfter2 = formatItemEffectsSummary(frostOrb, freshEntity).find(l => l.kind === 'ability');
-  assert.match(lineAfter2.text, /\(0\/2 \(Kısa Dinlenme\)\)/);
+  assert.match(lineAfter2.text, /\(0\/2 \(Short Rest\)\)/);
   abs = generateItemGrantedAbilities(freshEntity, [frostOrb], []);
   assert.equal(abs[0].remainingCharges, 0);
   assert.equal(abs[0].isOnCooldown, true);
@@ -917,7 +917,7 @@ test('Bug Fix #3: Item ability charges show Remaining/Max (2/2) cleanly when unu
   const chargeAfterReset = computeItemAbilityChargeState(frostOrb, ability, freshEntity.item_ability_uses);
   assert.equal(chargeAfterReset.remainingCharges, 2);
   const lineReset = formatItemEffectsSummary(frostOrb, freshEntity).find(l => l.kind === 'ability');
-  assert.match(lineReset.text, /\(2\/2 \(Kısa Dinlenme\)\)/);
+  assert.match(lineReset.text, /\(2\/2 \(Short Rest\)\)/);
 });
 
 test('Bug Fix #1/#2/#3 E2E: Importing & spawning "Buzul Engizitörü Veyra" preserves armor AC (19), uses_death_saves=true & 2/2 charges', async () => {
@@ -1050,7 +1050,7 @@ test('Bug Fix #1/#2/#3 E2E: Importing & spawning "Buzul Engizitörü Veyra" pres
   // Verify item summary & hotbar abilities on spawned token both report 2/2 charges
   const veyraArmor = h.state.bg3Items.find(it => it.name === 'Engizitör Buzul Zırhı +1');
   const cardLine = formatItemEffectsSummary(veyraArmor, spawnedEntry).find(l => l.kind === 'ability');
-  assert.match(cardLine.text, /\(2\/2 \(Kısa Dinlenme\)\)/);
+  assert.match(cardLine.text, /\(2\/2 \(Short Rest\)\)/);
   const hotbarAbs = generateItemGrantedAbilities(spawnedEntry, h.state.bg3Items, h.state.attackPresets);
   assert.equal(hotbarAbs.length, 1);
   assert.equal(hotbarAbs[0].remainingCharges, 2);

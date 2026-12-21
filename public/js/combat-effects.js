@@ -417,7 +417,7 @@
       // Yüzen bilgi rozeti
       const badge = document.createElement('div');
       badge.className = 'targeting-floating-badge';
-      badge.innerHTML = `<span>💥 Hedef Alanı Seç: <strong>${aoeMeters}m (~${Math.round(aoeRadiusPx / cellSize)} hücre)</strong></span><span style="opacity:0.6;">(Tıkla: Onayla • ESC: İptal)</span>`;
+      badge.innerHTML = `<span>💥 Select Target Area: <strong>${aoeMeters}m (~${Math.round(aoeRadiusPx / cellSize)} cells)</strong></span><span style="opacity:0.6;">(Click: Confirm • ESC: Cancel)</span>`;
       document.body.appendChild(badge);
 
       const updatePos = (e) => {
@@ -516,7 +516,7 @@
       // Yüzen bilgi rozeti
       const badge = document.createElement('div');
       badge.className = 'targeting-floating-badge';
-      badge.innerHTML = `<span>⚡ Atılma Hedefi Seç</span>`;
+      badge.innerHTML = `<span>⚡ Select Dash Destination</span>`;
       document.body.appendChild(badge);
 
       const updatePos = (e) => {
@@ -552,7 +552,7 @@
 
         // Koridor üzerindeki hedefleri bul
         const caughtTargets = this.highlightTokensInCorridor(from, { x: targetX, y: targetY }, dashWidth);
-        badge.innerHTML = `<span>⚡ Atılma: <strong>${cellCount} Hücre (${cellCount * 5} ft)</strong> • <strong>${caughtTargets.length} Hedef</strong></span><span style="opacity:0.6;">(Tıkla: Onayla • ESC: İptal)</span>`;
+        badge.innerHTML = `<span>⚡ Dash: <strong>${cellCount} Cells (${cellCount * 5} ft)</strong> • <strong>${caughtTargets.length} Target(s)</strong></span><span style="opacity:0.6;">(Click: Confirm • ESC: Cancel)</span>`;
       };
 
       const onClick = (e) => {

@@ -51,10 +51,10 @@
         document.execCommand('copy');
         ta.remove();
       }
-      showImporterToast(successMsg || '📋 Panoya kopyalandı!');
+      showImporterToast(successMsg || '📋 Copied to clipboard!');
       return true;
     } catch (err) {
-      showImporterToast(`⚠️ Kopyalanamadı: ${escapeHtml(err.message)}`, true);
+      showImporterToast(`⚠️ Copy failed: ${escapeHtml(err.message)}`, true);
       return false;
     }
   }
@@ -62,7 +62,7 @@
   window.__webdnd_copyEntityJson = async function (entityType, entity) {
     const CI = getCI();
     if (!CI || typeof CI.exportEntityToBundleJson !== 'function') {
-      showImporterToast('⚠️ İçerik modülü henüz hazır değil.', true);
+      showImporterToast('⚠️ Content importer module not ready.', true);
       return;
     }
     const itemsCatalog = window.__bg3UiHelpers?.getBg3ItemsCatalog?.() || [];
@@ -71,10 +71,10 @@
       || window.__webdnd_attackPresetsCache
       || [];
     const jsonStr = CI.exportEntityToBundleJson(entityType, entity, { itemsCatalog, presetsCatalog });
-    const labelMap = { item: 'Eşya', preset: 'Büyü/Preset', npc: 'NPC Şablonu' };
+    const labelMap = { item: 'Item', preset: 'Spell/Preset', npc: 'NPC Template' };
     await copyTextToClipboard(
       jsonStr,
-      `📋 <strong>${escapeHtml(entity?.name || labelMap[entityType] || 'Kayıt')}</strong> JSON paketi panoya kopyalandı!`
+      `📋 <strong>${escapeHtml(entity?.name || labelMap[entityType] || 'Entry')}</strong> JSON bundle copied to clipboard!`
     );
   };
 
@@ -114,7 +114,7 @@
 
   function openAiImporterModal(templateType = 'full_bundle') {
     if (!isDmUser()) {
-      showImporterToast('🚫 Bu araç yalnızca DM yetkisine açıktır.', true);
+      showImporterToast('🚫 This tool is restricted to the DM.', true);
       return;
     }
     const modal = getEl('dm-ai-importer-modal');
@@ -143,18 +143,18 @@
 
   function getStatusBadgeHtml(entry) {
     if (entry.status === 'error') {
-      return `<span class="dm-imp-status-badge is-error">Hatalı</span>`;
+      return `<span class="dm-imp-status-badge is-error">Error</span>`;
     }
     if (entry.status === 'new') {
       return `<span class="dm-imp-status-badge is-new">Yeni</span>`;
     }
     if (entry.resolutionAction === 'overwrite') {
-      return `<span class="dm-imp-status-badge is-overwrite">Üzerine Yazılacak</span>`;
+      return `<span class="dm-imp-status-badge is-overwrite">Overwrite</span>`;
     }
     if (entry.resolutionAction === 'duplicate') {
       return `<span class="dm-imp-status-badge is-duplicate">Kopya Eklenecek</span>`;
     }
-    return `<span class="dm-imp-status-badge is-reuse">Mevcut Kullanılacak</span>`;
+    return `<span class="dm-imp-status-badge is-reuse">Reuse Existing</span>`;
   }
 
   function formatDiceObjSummary(diceObj, bonus) {
@@ -192,7 +192,7 @@
     }
     if (Number(sb.acBonus)) chips.push(`<span class="dm-imp-chip">+${sb.acBonus} AC</span>`);
     if (Array.isArray(sb.resistances) && sb.resistances.length > 0) {
-      chips.push(`<span class="dm-imp-chip">🛡️ Direnç: ${escapeHtml(sb.resistances.join(', '))}</span>`);
+      chips.push(`<span class="dm-imp-chip">🛡️ Resist: ${escapeHtml(sb.resistances.join(', '))}</span>`);
     }
 
     const itemEffectsHelper = window.WebDndItemEffects || null;
@@ -212,13 +212,13 @@
     abilityRefs.forEach(ref => {
       const cls = ref.resolved ? 'is-resolved' : (ref.hasInlinePreset ? 'is-accent' : 'is-unresolved');
       const badgeTxt = ref.resolved
-        ? (ref.source === 'bundle' ? 'Pakette' : 'Kütüphanede')
-        : (ref.hasInlinePreset ? 'Inline Şablon' : 'Bulunamadı');
+        ? (ref.source === 'bundle' ? 'In Bundle' : 'In Library')
+        : (ref.hasInlinePreset ? 'Inline Preset' : 'Not Found');
       chips.push(`<span class="dm-imp-chip ${cls}">🔗 ${escapeHtml(ref.presetName)} (${badgeTxt})</span>`);
     });
 
     const isVis = Boolean(it.is_player_visible);
-    const visBtn = `<button type="button" class="dm-imp-chip dm-imp-vis-toggle ${isVis ? 'is-resolved' : 'is-unresolved'}" data-vis-entry-key="${escapeHtml(entry.key)}" style="cursor:pointer; font-weight:700;" title="Tıkla: Oyuncu görünürlüğünü aç/kapat">${isVis ? '🌐 Açık' : '🔒 Sadece DM (Gizli)'}</button>`;
+    const visBtn = `<button type="button" class="dm-imp-chip dm-imp-vis-toggle ${isVis ? 'is-resolved' : 'is-unresolved'}" data-vis-entry-key="${escapeHtml(entry.key)}" style="cursor:pointer; font-weight:700;" title="Click to toggle player visibility">${isVis ? '🌐 Player Visible' : '🔒 DM Only (Hidden)'}</button>`;
 
     const msgHtml = [
       ...entry.errors.map(e => `<div class="dm-imp-card-msg is-error">⛔ ${escapeHtml(e)}</div>`),
@@ -248,14 +248,14 @@
     const p = entry.normalized || {};
     const checked = selectedKeysSet.has(entry.key);
     const costMap = {
-      action: '🟢 Aksiyon',
+      action: '🟢 Action',
       bonus_action: '🟠 Bonus',
-      reaction: '🟣 Tepki',
+      reaction: '🟣 Reaction',
       free: '⚪ Serbest'
     };
-    const tgtMap = { single: '🎯 Tek', multi: '🎯 Çoklu', aoe: '💥 AoE' };
+    const tgtMap = { single: '🎯 Single', multi: '🎯 Multi', aoe: '💥 AoE' };
     const chips = [];
-    chips.push(`<span class="dm-imp-chip">${costMap[p.actionCost] || '🟢 Aksiyon'}</span>`);
+    chips.push(`<span class="dm-imp-chip">${costMap[p.actionCost] || '🟢 Action'}</span>`);
     chips.push(`<span class="dm-imp-chip">${tgtMap[p.targetType] || '🎯 Tek'}${p.targetType === 'aoe' ? ` (${escapeHtml(p.aoeShape || 'circle')} ${p.aoeRadius || 2})` : ''}</span>`);
     if (p.isSpell) {
       const lvl = Number(p.baseSpellLevel) || 0;
@@ -275,14 +275,14 @@
     if (poolStr) chips.push(`<span class="dm-imp-chip">🎲 ${escapeHtml(poolStr)} (${escapeHtml(p.physicalDamageType || '')})</span>`);
     if (p.healPool) {
       const hStr = formatDiceObjSummary(p.healPool.dice, p.healPool.bonus);
-      if (hStr) chips.push(`<span class="dm-imp-chip is-resolved">💚 Şifa ${escapeHtml(hStr)}</span>`);
+      if (hStr) chips.push(`<span class="dm-imp-chip is-resolved">💚 Heal ${escapeHtml(hStr)}</span>`);
     }
     (p.appliedConditions || []).forEach(c => {
       chips.push(`<span class="dm-imp-chip is-accent">✨ ${escapeHtml(c.key)}${c.duration ? ` (${c.duration}t)` : ''}</span>`);
     });
 
     const isVis = Boolean(p.is_player_visible);
-    const visBtn = `<button type="button" class="dm-imp-chip dm-imp-vis-toggle ${isVis ? 'is-resolved' : 'is-unresolved'}" data-vis-entry-key="${escapeHtml(entry.key)}" style="cursor:pointer; font-weight:700;" title="Tıkla: Oyuncu görünürlüğünü aç/kapat">${isVis ? '🌐 Açık' : '🔒 Sadece DM (Gizli)'}</button>`;
+    const visBtn = `<button type="button" class="dm-imp-chip dm-imp-vis-toggle ${isVis ? 'is-resolved' : 'is-unresolved'}" data-vis-entry-key="${escapeHtml(entry.key)}" style="cursor:pointer; font-weight:700;" title="Click to toggle player visibility">${isVis ? '🌐 Player Visible' : '🔒 DM Only (Hidden)'}</button>`;
 
     const msgHtml = [
       ...entry.errors.map(e => `<div class="dm-imp-card-msg is-error">⛔ ${escapeHtml(e)}</div>`),
@@ -322,15 +322,15 @@
     const eqChips = [...(refs.equipment || []), ...(refs.inventory || [])].map(r => {
       const cls = r.resolved ? 'is-resolved' : 'is-unresolved';
       const icon = r.resolved ? '✅' : '⚠️';
-      const srcTag = r.resolved ? (r.source === 'bundle' ? 'Paket' : 'Kütüphane') : 'Bulunamadı';
+      const srcTag = r.resolved ? (r.source === 'bundle' ? 'Bundle' : 'Library') : 'Not Found';
       const slotPrefix = r.slot ? `${r.slot}: ` : '';
-      return `<span class="dm-imp-chip ${cls}" title="${r.resolved ? `Eşleşen ID: ${escapeHtml(r.matchedId || '')}` : 'Kütüphanede veya pakette bulunamadı'}">${icon} ${escapeHtml(slotPrefix + r.name)} (${srcTag})</span>`;
+      return `<span class="dm-imp-chip ${cls}" title="${r.resolved ? `Matched ID: ${escapeHtml(r.matchedId || '')}` : 'Not found in bundle or library'}">${icon} ${escapeHtml(slotPrefix + r.name)} (${srcTag})</span>`;
     });
 
     const presetChips = (refs.presets || []).map(r => {
       const cls = r.resolved ? 'is-resolved' : 'is-unresolved';
       const icon = r.resolved ? '✅' : '⚠️';
-      const srcTag = r.resolved ? (r.source === 'bundle' ? 'Paket' : 'Kütüphane/Wiki') : 'Bulunamadı';
+      const srcTag = r.resolved ? (r.source === 'bundle' ? 'Bundle' : 'Library/Wiki') : 'Not Found';
       return `<span class="dm-imp-chip ${cls}">${icon} ${escapeHtml(r.name)} (${srcTag})</span>`;
     });
 
@@ -351,15 +351,15 @@
         <div class="dm-imp-chip-row">
           <span class="dm-imp-chip">❤️ HP ${n.max_hp || 20}</span>
           <span class="dm-imp-chip">🛡️ AC ${n.ac ?? 12}</span>
-          <span class="dm-imp-chip">👁️ Görüş ${n.vision_range ?? 6}h</span>
-          <span class="dm-imp-chip">⚔️ Ekstra Saldırı: ${n.extra_attacks ?? 1}</span>
-          <span class="dm-imp-chip">🟢 Aksiyon: ${n.max_actions ?? 1}</span>
+          <span class="dm-imp-chip">👁️ Vision ${n.vision_range ?? 6}c</span>
+          <span class="dm-imp-chip">⚔️ Extra Attacks: ${n.extra_attacks ?? 1}</span>
+          <span class="dm-imp-chip">🟢 Actions: ${n.max_actions ?? 1}</span>
         </div>
         <div class="dm-imp-stat-grid">${statLine}</div>
         ${(eqChips.length > 0 || presetChips.length > 0) ? `
           <div class="dm-imp-ref-section">
             ${eqChips.length > 0 ? `<div class="dm-imp-ref-row"><span class="dm-imp-ref-lbl">Ekipman/Envanter:</span>${eqChips.join('')}</div>` : ''}
-            ${presetChips.length > 0 ? `<div class="dm-imp-ref-row"><span class="dm-imp-ref-lbl">Büyüler/Aksiyonlar:</span>${presetChips.join('')}</div>` : ''}
+            ${presetChips.length > 0 ? `<div class="dm-imp-ref-row"><span class="dm-imp-ref-lbl">Spells/Actions:</span>${presetChips.join('')}</div>` : ''}
           </div>
         ` : ''}
         ${msgHtml}
@@ -387,12 +387,12 @@
 
     if (summaryEl) {
       summaryEl.innerHTML = `
-        <span class="dm-imp-sum-pill">⚔️ ${selectedItems.length}/${items.length} Eşya</span>
-        <span class="dm-imp-sum-pill">✨ ${selectedPresets.length}/${presets.length} Büyü</span>
+        <span class="dm-imp-sum-pill">⚔️ ${selectedItems.length}/${items.length} Items</span>
+        <span class="dm-imp-sum-pill">✨ ${selectedPresets.length}/${presets.length} Spells</span>
         <span class="dm-imp-sum-pill">🐉 ${selectedNpcs.length}/${npcs.length} NPC</span>
         <span class="dm-imp-sum-pill is-new">🟢 ${selectedEntries.filter(x => x.status === 'new').length} Yeni</span>
-        <span class="dm-imp-sum-pill is-conflict">🟡 ${selectedEntries.filter(x => x.status === 'conflict').length} Çakışma</span>
-        ${analysis.warnings?.length ? `<span class="dm-imp-sum-pill is-warn">⚠️ ${analysis.warnings.length} Uyarı</span>` : ''}
+        <span class="dm-imp-sum-pill is-conflict">🟡 ${selectedEntries.filter(x => x.status === 'conflict').length} Conflicts</span>
+        ${analysis.warnings?.length ? `<span class="dm-imp-sum-pill is-warn">⚠️ ${analysis.warnings.length} Warnings</span>` : ''}
       `;
     }
 
@@ -400,7 +400,7 @@
     if (analysis.parseError) activeErrs.push(analysis.parseError);
     selectedEntries.forEach(e => (e.errors || []).forEach(msg => activeErrs.push(`[${e.rawName}] ${msg}`)));
     if (selectedEntries.length === 0 && !analysis.parseError) {
-      activeErrs.push('İçe aktarmak için en az bir geçerli kayıt seçmelisiniz.');
+      activeErrs.push('Select at least one valid entry to import.');
     }
 
     if (errBox) {
@@ -414,16 +414,16 @@
     if (warnBox) {
       warnBox.classList.toggle('hidden', warns.length === 0);
       warnBox.innerHTML = warns.length > 0
-        ? `<strong>⚠️ Otomatik Düzeltme & Referans Uyarıları (${warns.length}):</strong><ul>${warns.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>`
+        ? `<strong>⚠️ Auto-Fix & Reference Warnings (${warns.length}):</strong><ul>${warns.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>`
         : '';
     }
 
     document.querySelectorAll('#dm-imp-preview-tabs .dm-imp-tab-btn').forEach(btn => {
       const tab = btn.dataset.impTab;
       btn.classList.toggle('is-active', tab === activePreviewTab);
-      if (tab === 'all') btn.textContent = `Tümü (${items.length + presets.length + npcs.length})`;
-      if (tab === 'items') btn.textContent = `Eşyalar (${items.length})`;
-      if (tab === 'presets') btn.textContent = `Büyüler (${presets.length})`;
+      if (tab === 'all') btn.textContent = `All (${items.length + presets.length + npcs.length})`;
+      if (tab === 'items') btn.textContent = `Items (${items.length})`;
+      if (tab === 'presets') btn.textContent = `Spells (${presets.length})`;
       if (tab === 'npcs') btn.textContent = `NPC'ler (${npcs.length})`;
     });
 
@@ -440,7 +440,7 @@
       }
       gridEl.innerHTML = cards.length > 0
         ? cards.join('')
-        : '<div style="padding:20px; text-align:center; color:#94a3b8;">Bu kategoride kayıt bulunamadı.</div>';
+        : '<div style="padding:20px; text-align:center; color:#94a3b8;">No entries in this category.</div>';
 
       gridEl.querySelectorAll('.dm-imp-card-cb').forEach(cb => {
         cb.addEventListener('change', () => {
@@ -468,7 +468,7 @@
 
     if (confirmBtn) {
       confirmBtn.disabled = hasBlockingError;
-      confirmBtn.title = hasBlockingError ? 'Devam etmek için engelleyici hataları düzeltin veya hatalı kartın seçimini kaldırın.' : 'Seçili içerikleri veritabanına aktar';
+      confirmBtn.title = hasBlockingError ? 'Fix blocking errors or uncheck invalid cards to continue.' : 'Import selected entries into the database';
     }
   }
 
@@ -506,7 +506,7 @@
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setImporterInlineError(data.error || data.parseError || 'Analiz başarısız oldu.');
+        setImporterInlineError(data.error || data.parseError || 'Analysis failed.');
         return;
       }
 
@@ -519,11 +519,11 @@
       renderPreviewStep(data);
       switchImporterStep(2);
     } catch (err) {
-      setImporterInlineError(`Sunucu bağlantı hatası: ${err.message}`);
+      setImporterInlineError(`Server connection error: ${err.message}`);
     } finally {
       if (analyzeBtn) {
         analyzeBtn.disabled = false;
-        analyzeBtn.textContent = '🔍 Analiz Et ve Önizle';
+        analyzeBtn.textContent = '🔍 Analyze & Preview';
       }
     }
   }
@@ -574,7 +574,7 @@
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showImporterToast(`⛔ ${escapeHtml(data.error || 'İçe aktarma başarısız.')}`, true);
+        showImporterToast(`⛔ ${escapeHtml(data.error || 'Import failed.')}`, true);
         if (data.items || data.presets || data.npcs) {
           renderPreviewStep(data);
         }
@@ -588,14 +588,14 @@
 
       closeAiImporterModal();
       showImporterToast(
-        `✅ İçerik aktarıldı! <strong>${sum.itemsCount || 0} Eşya</strong>, <strong>${sum.presetsCount || 0} Büyü</strong>, <strong>${sum.npcsCount || 0} NPC</strong> işlendi.`
+        `✅ Import complete! <strong>${sum.itemsCount || 0} Items</strong>, <strong>${sum.presetsCount || 0} Spells</strong>, <strong>${sum.npcsCount || 0} NPCs</strong> processed.`
       );
     } catch (err) {
-      showImporterToast(`⛔ Kayıt hatası: ${escapeHtml(err.message)}`, true);
+      showImporterToast(`⛔ Save error: ${escapeHtml(err.message)}`, true);
     } finally {
       if (confirmBtn) {
         confirmBtn.disabled = false;
-        confirmBtn.textContent = '✅ Onayla ve Kaydet';
+        confirmBtn.textContent = '✅ Confirm & Import';
       }
     }
   }
@@ -622,7 +622,7 @@
       if (!CI?.buildAiSchemaPrompt) return;
       const tpl = getEl('dm-imp-template-type')?.value || 'full_bundle';
       const promptTxt = CI.buildAiSchemaPrompt(tpl);
-      await copyTextToClipboard(promptTxt, '🤖 Güncel BG3 AI Şema Promptu panoya kopyalandı! İstediğin AI sohbetine yapıştır.');
+      await copyTextToClipboard(promptTxt, '🤖 Live BG3 AI Schema Prompt copied! Paste it into your AI chat.');
     });
 
     getEl('dm-imp-fill-sample-btn')?.addEventListener('click', () => {

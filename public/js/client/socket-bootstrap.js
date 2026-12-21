@@ -449,7 +449,7 @@ socket.on('characterUpdated', (data) => {
   // DM editör kayıt butonu güncelle
   const btn = document.getElementById('dm-edit-save-btn');
   if (btn && !dmEditTimeout) {
-    btn.innerText = "Kayıtlı";
+    btn.innerText = "Saved";
     btn.style.backgroundColor = '#27ae60';
   }
 
@@ -570,7 +570,7 @@ socket.on('itemGrantedNotification', (data) => {
   const esc = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const rarityLabel = (bg3H?.BG3_RARITY_LABELS && bg3H.BG3_RARITY_LABELS[grantedItem.rarity]) || grantedItem.rarity || 'Common';
   const qtyText = Number(data.quantity) > 1 ? ` x${data.quantity}` : '';
-  const eqText = data.autoEquippedSlot ? ' (otomatik kuşanıldı)' : '';
+  const eqText = data.autoEquippedSlot ? ' (auto-equipped)' : '';
 
   if (isTargetMe && typeof renderMyCharacterCard === 'function' && role !== 'dm') {
     renderMyCharacterCard();
@@ -579,7 +579,7 @@ socket.on('itemGrantedNotification', (data) => {
   if (isTargetMe || (typeof role !== 'undefined' && role === 'dm')) {
     const grantMsg = isTargetMe
       ? `🎁 DM sana <strong>[${esc(grantedItem.name)}]</strong> (${esc(rarityLabel)})${qtyText} verdi!${esc(eqText)}`
-      : `🎁 <strong>${esc(grantedItem.name)}</strong>${qtyText} → <strong>${esc(data.characterName || 'Oyuncu')}</strong> çantasına verildi!`;
+      : `🎁 <strong>${esc(grantedItem.name)}</strong>${qtyText} → <strong>${esc(data.characterName || 'Player')}</strong> inventory!`;
     if (window.__webdnd_toast?.show) {
       window.__webdnd_toast.show(grantMsg, {
         variant: 'success',
@@ -867,7 +867,7 @@ socket.on('tokenAltitudeUpdated', (data) => {
 // Socket batch atama sonucu dinleyicisi
 socket.on('batchAssignAttacksResult', (res) => {
   if (res && res.success) {
-    const msg = `⚡ <strong>${res.count} adet tokene</strong> toplu saldırı başarıyla atandı!`;
+    const msg = `⚡ Batch-assigned actions to <strong>${res.count} token(s)</strong>!`;
     if (window.__webdnd_toast?.show) {
       window.__webdnd_toast.show(msg, { variant: 'success', category: 'save', groupKey: 'batch_assign', html: true, durationMs: 2800 });
     }
@@ -1004,7 +1004,7 @@ socket.on('spawnerSpawned', (data) => {
 
     const floatText = document.createElement('div');
     floatText.className = `token-floating-dmg ${isCritical ? 'is-critical' : ''}`;
-    floatText.textContent = isCritical ? `💥 KRİTİK! -${damage}` : `-${damage}`;
+    floatText.textContent = isCritical ? `💥 CRIT! -${damage}` : `-${damage}`;
     floatText.style.left = `${cx + (offset?.dx || 0)}px`;
     floatText.style.top = `${tokenTop + (offset?.dy || 0)}px`;
 
@@ -1328,12 +1328,21 @@ function spawnMapTokenFloatingText(data) {
 
 socket.on('commonActionFeedback', spawnMapTokenFloatingText);
 socket.on('statusFloatingText', (data) => {
-  if (data && data.text) {
-    const txt = String(data.text);
-    if (/odak bozuldu/i.test(txt)) {
+  if (data) {
+    // Structural codes first (never depend solely on localized display strings)
+    const cue = String(data.sfxCue || '').toLowerCase();
+    const evt = String(data.eventType || '').toLowerCase();
+    if (cue === 'concentration_break' || evt === 'concentration_break') {
       window.__webdnd_sfx?.play?.('concentration_break');
-    } else if (/bağışık|kalkan|shield/i.test(txt)) {
+    } else if (cue === 'immune_block' || evt === 'immune_block' || evt === 'shield_block' || data.status === 'immune') {
       window.__webdnd_sfx?.play?.('immune_block');
+    } else if (data.text) {
+      const txt = String(data.text);
+      if (/concentration broken|odak bozuldu/i.test(txt)) {
+        window.__webdnd_sfx?.play?.('concentration_break');
+      } else if (/immune|blocked|shield|bağışık|kalkan/i.test(txt)) {
+        window.__webdnd_sfx?.play?.('immune_block');
+      }
     }
   }
   spawnMapTokenFloatingText(data);
@@ -1345,7 +1354,13 @@ socket.on('itemEffectTriggered', (data) => {
   if (!data) return;
   const text = data.floatingText || data.text || (data.itemName ? `✨ ${data.itemName}` : '');
   if (!text) return;
-  if (/bağışık|immune/i.test(String(text))) {
+  if (
+    data.sfxCue === 'immune_block' ||
+    data.eventType === 'immune_block' ||
+    data.status === 'immune' ||
+    data.trigger === 'immunity' ||
+    /immune|bağışık/i.test(String(text))
+  ) {
     window.__webdnd_sfx?.play?.('immune_block');
   }
   spawnMapTokenFloatingText({ ...data, text, color: data.color || '#c084fc' });
@@ -1384,10 +1399,10 @@ socket.on('concentrationCheckPrompt', (data) => {
   const promptEl = document.createElement('div');
   promptEl.className = 'bg3-conc-dm-prompt';
   promptEl.innerHTML = `
-    <div style="font-weight:800; color:#e9d5ff; margin-bottom:4px;">🔮 Odaklanma Kontrolü (DC ${data.dc})</div>
-    <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">${data.targetName || 'Hedef'} (${data.spellName || 'Büyü'}) — ${data.damageTaken || 0} hasar aldı</div>
+    <div style="font-weight:800; color:#e9d5ff; margin-bottom:4px;">🔮 Concentration Check (DC ${data.dc})</div>
+    <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">${data.targetName || 'Target'} (${data.spellName || 'Spell'}) — took ${data.damageTaken || 0} damage</div>
     <div style="display:flex; gap:6px;">
-      <button type="button" class="bg3-dm-mini-pill" data-conc-act="roll_save">🎲 Zar At</button>
+      <button type="button" class="bg3-dm-mini-pill" data-conc-act="roll_save">🎲 Roll Save</button>
       <button type="button" class="bg3-dm-mini-pill" data-conc-act="maintain">🛡️ Koru</button>
       <button type="button" class="bg3-dm-mini-pill" data-conc-act="break" style="background:rgba(239,68,68,0.28);border-color:#ef4444;">💔 Boz</button>
     </div>
@@ -1418,8 +1433,8 @@ socket.on('deathSaveRolled', (data) => {
   const isNat1 = r.d20 === 1;
   const isPositive = isNat20 || r.outcome === 'stabilized' || r.outcome === 'success';
   const rollTxt = isNat20
-    ? '✨ Nat 20! +1 HP ile Uyandı!'
-    : (isNat1 ? '💀 Nat 1! (+2 Hata)' : `🎲 Ölüm Zarı: ${r.total ?? r.d20 ?? '?'} (${isPositive ? 'Başarılı' : 'Başarısız'})`);
+    ? '✨ Nat 20! Revived (+1 HP)!'
+    : (isNat1 ? '💀 Nat 1! (+2 Failures)' : `🎲 Death Save: ${r.total ?? r.d20 ?? '?'} (${isPositive ? 'Success' : 'Failure'})`);
   const tType = data.targetType || 'character';
   const tId = data.targetId;
   if (typeof spawnMapTokenFloatingText === 'function' && tId) {
@@ -1437,7 +1452,7 @@ socket.on('deathSaveRolled', (data) => {
 
 socket.on('restCompleted', (data) => {
   if (!data) return;
-  const label = data.restType === 'long' ? '🔥 Uzun Dinlenme Tamamlandı!' : '⛺ Kısa Dinlenme Tamamlandı!';
+  const label = data.restType === 'long' ? '🔥 Long Rest Complete!' : '⛺ Short Rest Complete!';
   const cnt = Array.isArray(data.results) ? data.results.filter(r => r.applied).length : 0;
   if (window.__webdnd_toast?.show) {
     window.__webdnd_toast.show(`${label} (${cnt} hedef yenilendi)`, {

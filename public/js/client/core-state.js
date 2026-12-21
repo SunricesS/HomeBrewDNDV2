@@ -90,29 +90,43 @@ function matchesCombatLogFilter(entry, filter) {
   return cat === filter;
 }
 
-function getCombatLogBadgeClass(badge) {
+function getCombatLogBadgeClass(badge, badgeCode) {
+  const code = String(badgeCode || '').toLowerCase();
+  if (code === 'crit' || code === 'death') return 'is-crit';
+  if (code === 'miss') return 'is-miss';
+  if (code === 'immune') return 'is-immune';
+  if (code === 'concentration') return 'is-conc';
+  if (code === 'reaction') return 'is-reaction';
+  if (code === 'heal') return 'is-heal';
+  if (code === 'rest') return 'is-rest';
+
   const b = String(badge || '').toUpperCase();
-  if (b === 'KRİTİK' || b === 'KRITIK' || b === 'ÖLÜM' || b === 'OLUM') return 'is-crit';
-  if (b === 'ISKA') return 'is-miss';
-  if (b === 'BAĞIŞIK' || b === 'BAGISIK') return 'is-immune';
-  if (b === 'ODAK') return 'is-conc';
-  if (b === 'TEPKİ' || b === 'TEPKI') return 'is-reaction';
-  if (b === 'ŞİFA' || b === 'SIFA') return 'is-heal';
-  if (b === 'DİNLENME' || b === 'DINLENME') return 'is-rest';
+  if (b === 'CRIT' || b === 'DEATH' || b === 'KRİTİK' || b === 'KRITIK' || b === 'ÖLÜM' || b === 'OLUM') return 'is-crit';
+  if (b === 'MISS' || b === 'ISKA') return 'is-miss';
+  if (b === 'IMMUNE' || b === 'BLOCKED' || b === 'BAĞIŞIK' || b === 'BAGISIK') return 'is-immune';
+  if (b === 'CONC' || b === 'ODAK') return 'is-conc';
+  if (b === 'REACTION' || b === 'TEPKİ' || b === 'TEPKI') return 'is-reaction';
+  if (b === 'HEAL' || b === 'ŞİFA' || b === 'SIFA') return 'is-heal';
+  if (b === 'REST' || b === 'DİNLENME' || b === 'DINLENME') return 'is-rest';
   return 'is-default';
 }
 
 function getDamageTypeLabelForLog(type) {
-  if (window.WebDndCombatPreview && typeof window.WebDndCombatPreview.getDamageTypeTurkish === 'function') {
-    return window.WebDndCombatPreview.getDamageTypeTurkish(type);
+  if (window.WebDndCombatPreview) {
+    if (typeof window.WebDndCombatPreview.getDamageTypeLabel === 'function') {
+      return window.WebDndCombatPreview.getDamageTypeLabel(type);
+    }
+    if (typeof window.WebDndCombatPreview.getDamageTypeTurkish === 'function') {
+      return window.WebDndCombatPreview.getDamageTypeTurkish(type);
+    }
   }
-  return String(type || 'Hasar');
+  return String(type || 'Damage');
 }
 
 function formatLogTime(ts) {
   const d = ts ? new Date(ts) : new Date();
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 function buildCombatLogDetailsHtml(entry) {
@@ -121,7 +135,7 @@ function buildCombatLogDetailsHtml(entry) {
   const rows = [];
 
   if (details.actionName) {
-    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Eylem</span><span class="clog-detail-val">${escapeHtml(details.actionName)}</span></div>`);
+    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Action</span><span class="clog-detail-val">${escapeHtml(details.actionName)}</span></div>`);
   }
 
   const advState = String(details.advantageState || '');
@@ -131,7 +145,7 @@ function buildCombatLogDetailsHtml(entry) {
     if (advState === 'advantage') advHtml = '<span class="clog-adv-pill is-adv">Avantaj</span>';
     else if (advState === 'disadvantage') advHtml = '<span class="clog-adv-pill is-dis">Dezavantaj</span>';
     const reasonsText = advReasons.length > 0 ? ` <span class="clog-reasons">(${escapeHtml(advReasons.join(', '))})</span>` : '';
-    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Zar</span><span class="clog-detail-val">${escapeHtml(details.rollBreakdown || 'Otomatik')} ${advHtml}${reasonsText}</span></div>`);
+    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Roll</span><span class="clog-detail-val">${escapeHtml(details.rollBreakdown || 'Otomatik')} ${advHtml}${reasonsText}</span></div>`);
   }
 
   const dmgParts = Array.isArray(details.damageParts) ? details.damageParts : [];
@@ -139,9 +153,9 @@ function buildCombatLogDetailsHtml(entry) {
     const trs = dmgParts.map(p => {
       const multTag = p.modifierTag
         ? `<span class="clog-mult-pill">${escapeHtml(p.modifierTag)}</span>`
-        : (Number(p.multiplier) === 0 ? '<span class="clog-mult-pill">Bağışık</span>' : (Number(p.multiplier) === 0.5 ? '<span class="clog-mult-pill">½</span>' : (Number(p.multiplier) === 2 ? '<span class="clog-mult-pill">2x</span>' : '')));
+        : (Number(p.multiplier) === 0 ? '<span class="clog-mult-pill">Immune</span>' : (Number(p.multiplier) === 0.5 ? '<span class="clog-mult-pill">½</span>' : (Number(p.multiplier) === 2 ? '<span class="clog-mult-pill">2x</span>' : '')));
       return `<tr>
-        <td>${escapeHtml(p.label || 'Hasar')}</td>
+        <td>${escapeHtml(p.label || 'Damage')}</td>
         <td>${escapeHtml(p.formula || String(p.raw ?? 0))}</td>
         <td>${escapeHtml(getDamageTypeLabelForLog(p.type))}</td>
         <td class="clog-dmg-final">${Number(p.final) || 0} ${multTag}</td>
@@ -149,17 +163,17 @@ function buildCombatLogDetailsHtml(entry) {
     }).join('');
     rows.push(`
       <table class="clog-dmg-table">
-        <thead><tr><th>Kaynak</th><th>Zar</th><th>Tür</th><th>Net</th></tr></thead>
+        <thead><tr><th>Kaynak</th><th>Roll</th><th>Type</th><th>Net</th></tr></thead>
         <tbody>${trs}</tbody>
       </table>
     `);
   }
 
   if (Number(details.tempHpAbsorbed) > 0) {
-    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Geçici HP</span><span class="clog-detail-val">${Number(details.tempHpAbsorbed)} emildi</span></div>`);
+    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Temp HP</span><span class="clog-detail-val">${Number(details.tempHpAbsorbed)} absorbed</span></div>`);
   }
   if (details.hpChange) {
-    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">Can</span><span class="clog-detail-val">${escapeHtml(details.hpChange)}</span></div>`);
+    rows.push(`<div class="clog-detail-row"><span class="clog-detail-key">HP</span><span class="clog-detail-val">${escapeHtml(details.hpChange)}</span></div>`);
   }
 
   const sideEffects = Array.isArray(details.sideEffects) ? details.sideEffects.filter(Boolean) : [];
@@ -196,7 +210,7 @@ function createCombatLogElement(entry) {
   const isExpanded = hasDetails && combatLogExpandedIds.has(entry.id);
   const roundHtml = Number(entry.round) > 0 ? `<span class="clog-round">T${Number(entry.round)}</span>` : '';
   const badgeHtml = entry.badge
-    ? `<span class="clog-badge ${getCombatLogBadgeClass(entry.badge)}">${escapeHtml(entry.badge)}</span>`
+    ? `<span class="clog-badge ${getCombatLogBadgeClass(entry.badge, entry.badgeCode)}">${escapeHtml(entry.badge)}</span>`
     : '';
   const caretHtml = hasDetails ? `<span class="clog-caret">${isExpanded ? '▾' : '▸'}</span>` : '';
   const colorStyle = entry.color ? ` style="color:${escapeHtml(entry.color)}"` : '';
@@ -248,7 +262,7 @@ function renderCombatLogs() {
   if (visible.length === 0) {
     const emptyLi = document.createElement('li');
     emptyLi.className = 'clog-empty';
-    emptyLi.textContent = combatLogEntries.length === 0 ? t('logs_waiting', null, 'Kayıt bekleniyor...') : 'Bu filtrede kayıt yok.';
+    emptyLi.textContent = combatLogEntries.length === 0 ? t('logs_waiting', null, 'Waiting for logs...') : 'No entries match this filter.';
     logs.appendChild(emptyLi);
     return;
   }
@@ -509,15 +523,15 @@ function renderKenanTurnInfo(combatant) {
     container.innerHTML = `
       <div class="kenan-turn-idle-state">
         <span class="idle-icon">⚔️</span>
-        <span class="idle-text">Savaş modu başladığında sıradaki savaşçının detayları burada görüntülenir.</span>
+        <span class="idle-text">The active combatant's details appear here when Combat Mode begins.</span>
       </div>
     `;
     return;
   }
 
   const isEnemy = Boolean(combatant.isMarker);
-  const name = combatant.name || (isEnemy ? 'NPC' : 'Oyuncu');
-  const roleBadge = isEnemy ? '👹 Canavar / NPC' : '🛡️ Oyuncu';
+  const name = combatant.name || (isEnemy ? 'NPC' : 'Player');
+  const roleBadge = isEnemy ? '👹 Enemy / NPC' : '🛡️ Player';
   const hpCur = combatant.hpCurrent != null ? combatant.hpCurrent : (combatant.hp != null ? combatant.hp : 0);
   const hpMax = combatant.hpMax != null ? combatant.hpMax : (combatant.maxHp != null ? combatant.maxHp : 100);
   const hpPct = hpMax > 0 ? Math.min(100, Math.max(0, (hpCur / hpMax) * 100)) : 0;
@@ -551,7 +565,7 @@ function renderKenanTurnInfo(combatant) {
     darknessBarHtml = `
       <div class="kenan-turn-bar-item">
         <div class="kenan-turn-bar-header">
-          <span style="color:#c084fc;">🌑 Karanlık</span>
+          <span style="color:#c084fc;">🌑 Darkness</span>
           <span style="color:#e9d5ff;">${darkCur} / ${darkMax}</span>
         </div>
         <div class="kenan-turn-bar-track">
@@ -573,7 +587,7 @@ function renderKenanTurnInfo(combatant) {
     <div class="kenan-turn-card-bars">
       <div class="kenan-turn-bar-item">
         <div class="kenan-turn-bar-header">
-          <span style="color:#4ade80;">❤️ Can (HP)</span>
+          <span style="color:#4ade80;">❤️ HP</span>
           <span style="color:#bbf7d0;">${hpCur} / ${hpMax}</span>
         </div>
         <div class="kenan-turn-bar-track">
@@ -636,7 +650,7 @@ function throttle(fn, delay) {
 function getPlayerDisplayName(playerData) {
   if (playerData.role === 'dm') return 'DM';
   if (playerData.character && playerData.character.name) return playerData.character.name;
-  return 'Bir Oyuncu';
+  return 'A Player';
 }
 
 /**
@@ -715,9 +729,9 @@ function getTokenInitial(playerData) {
       btnGroup.className = 'bg3-defense-btns';
 
       const modes = [
-        { code: 'resist', label: 'R', title: 'Resistance (Yarı Hasar)', active: resSet.has(key) },
-        { code: 'vuln', label: 'V', title: 'Vulnerability (2x Hasar)', active: vulnSet.has(key) },
-        { code: 'immune', label: 'I', title: 'Immunity (0 Hasar)', active: immSet.has(key) }
+        { code: 'resist', label: 'R', title: 'Resistant (½ Damage)', active: resSet.has(key) },
+        { code: 'vuln', label: 'V', title: 'Vulnerable (2x Damage)', active: vulnSet.has(key) },
+        { code: 'immune', label: 'I', title: 'Immune (0 Damage)', active: immSet.has(key) }
       ];
 
       modes.forEach(m => {
@@ -877,11 +891,11 @@ function getTokenInitial(playerData) {
     mainHand: '⚔️ Ana El',
     offHand: '🛡️ Yan El',
     ranged: '🏹 Menzilli',
-    armor: '🦺 Zırh',
+    armor: '🦺 Armor',
     cloak: '🧥 Pelerin',
-    amulet: '📿 Tılsım',
-    ring1: '💍 Yüzük 1',
-    ring2: '💍 Yüzük 2'
+    amulet: '📿 Amulet',
+    ring1: '💍 Ring 1',
+    ring2: '💍 Ring 2'
   };
   const RARITY_LABELS = {
     common: 'Common',
@@ -1038,20 +1052,20 @@ function getTokenInitial(playerData) {
       entry = inv[inv.length - 1];
     }
     if (!entry || !resolvedItem) {
-      return { ok: false, error: 'Eşya bulunamadı.', inventory: inv, equipment: eq, warnings };
+      return { ok: false, error: 'Item not found.', inventory: inv, equipment: eq, warnings };
     }
     if (!entry.item) entry.item = cloneJsonClient(resolvedItem);
 
     const allowed = getAllowedSlotsForItemClient(resolvedItem);
     if (allowed.length === 0) {
-      return { ok: false, error: 'Bu eşya ekipman slotuna kuşanılmaz.', inventory: inv, equipment: eq, warnings };
+      return { ok: false, error: 'This item cannot be equipped.', inventory: inv, equipment: eq, warnings };
     }
     let slot = targetSlot;
     if (!slot) {
       slot = (allowed.includes('ring1') && eq.ring1 && !eq.ring2) ? 'ring2' : allowed[0];
     }
     if (!allowed.includes(slot)) {
-      return { ok: false, error: `"${resolvedItem.name}" bu slota kuşanılmaz.`, inventory: inv, equipment: eq, warnings };
+      return { ok: false, error: `"${resolvedItem.name}" cannot be equipped in this slot.`, inventory: inv, equipment: eq, warnings };
     }
 
     if (entry.quantity > 1 && entry.equippedSlot !== slot) {
@@ -1071,7 +1085,7 @@ function getTokenInitial(playerData) {
       const prevOff = inv.find(e => e.invId === eq.offHand);
       if (prevOff) prevOff.equippedSlot = null;
       eq.offHand = null;
-      warnings.push(`"${resolvedItem.name}" çift elli olduğu için yan el eşyası çantaya çıkarıldı.`);
+      warnings.push(`Off-hand item moved to bag because "${resolvedItem.name}" is two-handed.`);
     }
     if (slot === 'offHand') {
       if (eq.mainHand) {
@@ -1080,11 +1094,11 @@ function getTokenInitial(playerData) {
         if (mainItem?.weapon_data?.properties?.includes('two_handed')) {
           if (mainEntry) mainEntry.equippedSlot = null;
           eq.mainHand = null;
-          warnings.push(`Ana eldeki çift elli "${mainItem.name}" çantaya çıkarıldı.`);
+          warnings.push(`Two-handed "${mainItem.name}" unequipped to bag.`);
         }
       }
       if (resolvedItem.item_type === 'weapon' && !resolvedItem.weapon_data?.properties?.includes('light')) {
-        warnings.push(`Bilgi: "${resolvedItem.name}" Light (Hafif) özelliğine sahip değil; yan elde Dual Wielder gerektirebilir.`);
+        warnings.push(`Note: "${resolvedItem.name}" lacks the Light property; off-hand may require Dual Wielder.`);
       }
     }
 
@@ -1189,11 +1203,11 @@ function getTokenInitial(playerData) {
           acParts.push(`${dexContrib >= 0 ? '+' : ''}${dexContrib} (${dLbl})`);
         }
         if (aData.minStrength && effectiveAbilities.str < aData.minStrength) {
-          minStrengthWarning = `"${armorItem.name}" için Min STR ${aData.minStrength} gerekir (Mevcut STR: ${effectiveAbilities.str}).`;
+          minStrengthWarning = `"${armorItem.name}" requires STR ${aData.minStrength} (Current: ${effectiveAbilities.str}).`;
         }
       } else {
         effectiveBaseAC = 10 + effectiveMods.dex;
-        acParts.push('10 (Zırhsız)');
+        acParts.push('10 (Unarmored)');
         if (effectiveMods.dex !== 0) acParts.push(`${effectiveMods.dex >= 0 ? '+' : ''}${effectiveMods.dex} (DEX)`);
       }
 
@@ -1349,7 +1363,7 @@ function getTokenInitial(playerData) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        const msg = data.error || 'Sarf eşyası kullanılamadı.';
+        const msg = data.error || 'Failed to use consumable.';
         if (window.__webdnd_toast?.show) {
           window.__webdnd_toast.show(`🚫 ${msg}`, { variant: 'error', durationMs: 2800 });
         } else if (typeof alert === 'function') {
@@ -1363,7 +1377,7 @@ function getTokenInitial(playerData) {
       return { ok: true, data };
     } catch (err) {
       if (window.__webdnd_toast?.show) {
-        window.__webdnd_toast.show(`🚫 Bağlantı hatası: ${err.message}`, { variant: 'error', durationMs: 2600 });
+        window.__webdnd_toast.show(`🚫 Connection error: ${err.message}`, { variant: 'error', durationMs: 2600 });
       }
       return { ok: false, error: err.message };
     } finally {
@@ -1405,7 +1419,7 @@ function getTokenInitial(playerData) {
         id: actorId,
         characterId: actorId,
         socketId: (actorType !== 'npc' && actorType !== 'marker') ? (window.socket?.id || null) : null,
-        name: actorEntity?.name || 'Kullanıcı'
+        name: actorEntity?.name || 'User'
       };
       window.__webdnd_targeting.startTargeting({
         preset: spec,
@@ -1469,7 +1483,7 @@ function getTokenInitial(playerData) {
 
       const allWarnings = [...(entityState._warnings || [])];
       if (eff.minStrengthWarning) allWarnings.push(eff.minStrengthWarning);
-      if (eff.stealthDisadvantage) allWarnings.push('Uyarı: Kuşanılan zırh Gizlilik (Stealth) zarlarında Dezavantaj veriyor.');
+      if (eff.stealthDisadvantage) allWarnings.push('Warning: Equipped armor imposes Disadvantage on Stealth.');
 
       const ovVal = entityState.ac_override !== null ? entityState.ac_override : '';
 
@@ -1482,10 +1496,10 @@ function getTokenInitial(playerData) {
           <div class="bg3-equip-slot-card ${rarityCls}">
             <div class="bg3-equip-slot-head">
               <span class="bg3-equip-slot-label">${SLOT_LABELS[slot]}</span>
-              ${it && !readOnly ? `<button type="button" class="bg3-slot-unequip-btn" data-unequip-slot="${slot}" title="Çıkar">✕</button>` : ''}
+              ${it && !readOnly ? `<button type="button" class="bg3-slot-unequip-btn" data-unequip-slot="${slot}" title="Unequip">✕</button>` : ''}
             </div>
             <div class="bg3-equip-slot-body">
-              ${it ? `<div class="bg3-equip-item-name" title="${escapeClientHtml(tip)}">${escapeClientHtml(it.name)}</div><div class="bg3-equip-item-spec">${escapeClientHtml(formatItemShortSpec(it))}</div>${fxHtml}` : '<span class="bg3-equip-empty">— Boş —</span>'}
+              ${it ? `<div class="bg3-equip-item-name" title="${escapeClientHtml(tip)}">${escapeClientHtml(it.name)}</div><div class="bg3-equip-item-spec">${escapeClientHtml(formatItemShortSpec(it))}</div>${fxHtml}` : '<span class="bg3-equip-empty">— Empty —</span>'}
             </div>
           </div>
         `;
@@ -1498,7 +1512,7 @@ function getTokenInitial(playerData) {
         : (starterCatalogAllowed ? catalog.filter(it => it && it.is_player_visible === true) : []);
 
       const bagHtml = entityState.inventory.length === 0
-        ? `<div class="bg3-bag-empty">${isDmViewer || starterCatalogAllowed ? 'Çanta boş. Aşağıdan kütüphaneden eşya ekleyebilirsiniz.' : 'Çanta boş. DM sana eşya verdiğinde burada görünecek.'}</div>`
+        ? `<div class="bg3-bag-empty">${isDmViewer || starterCatalogAllowed ? 'Inventory is empty. Add items from the catalog below.' : 'Inventory is empty. Items granted by the DM will appear here.'}</div>`
         : entityState.inventory.map(entry => {
             const it = entry.item || resolveCatalogItemClient(entry.itemId, catalog);
             if (!it) return '';
@@ -1517,28 +1531,28 @@ function getTokenInitial(playerData) {
             if (!readOnly) {
               if (it.item_type === 'consumable' && resolvedActorId && (Number(entry.quantity) || 0) >= 1) {
                 const subT = consData?.consumableType || 'potion';
-                const costTag = consData?.actionCost === 'bonus_action' ? 'Bonus' : (consData?.actionCost === 'free' ? 'Serbest' : 'Aksiyon');
+                const costTag = consData?.actionCost === 'bonus_action' ? 'Bonus' : (consData?.actionCost === 'free' ? 'Free' : 'Action');
                 if (subT === 'potion') {
-                  actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" data-force-self="1" title="${costTag} ile kendine iç">🧪 İç</button>`;
+                  actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" data-force-self="1" title="Drink on self (${costTag})">🧪 Drink</button>`;
                   if (consData?.targetType === 'single') {
-                    actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" title="${costTag} ile yakındaki müttefike uygula">🤝 Hedefe</button>`;
+                    actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" title="Use on nearby ally (${costTag})">🤝 Ally</button>`;
                   }
                 } else if (subT === 'scroll') {
-                  actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" title="${costTag} • Büyü Slotu Harcamaz">📜 Oku</button>`;
+                  actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" title="Cast (${costTag}) • No Spell Slot">📜 Cast</button>`;
                 } else {
-                  actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" title="${costTag} • Hedefe Fırlat">💣 Fırlat</button>`;
+                  actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-bag-use-cons="${escapeClientHtml(it.id)}" title="Throw at target (${costTag})">💣 Throw</button>`;
                 }
               }
               if (entry.equippedSlot) {
-                actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn" data-bag-unequip="${entry.equippedSlot}">Çıkar</button>`;
+                actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn" data-bag-unequip="${entry.equippedSlot}">Unequip</button>`;
               } else if (allowed.length === 1) {
-                actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-equip" data-bag-equip="${escapeClientHtml(entry.invId)}" data-slot="${allowed[0]}">Kuşan</button>`;
+                actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-equip" data-bag-equip="${escapeClientHtml(entry.invId)}" data-slot="${allowed[0]}">Equip</button>`;
               } else if (allowed.length > 1) {
                 actionBtns += allowed.slice(0, 2).map(sl =>
                   `<button type="button" class="atk-mini-btn bg3-bag-btn is-equip" data-bag-equip="${escapeClientHtml(entry.invId)}" data-slot="${sl}">${SLOT_LABELS[sl]?.replace(/^[^\s]+\s/, '') || sl}</button>`
                 ).join('');
               }
-              actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-del" data-bag-del="${escapeClientHtml(entry.invId)}" title="Çantadan Sil">🗑</button>`;
+              actionBtns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-del" data-bag-del="${escapeClientHtml(entry.invId)}" title="Remove from Bag">🗑</button>`;
             }
 
             const showQty = entry.quantity > 1 || it.item_type === 'consumable';
@@ -1569,29 +1583,29 @@ function getTokenInitial(playerData) {
       const showCatalogPicker = !readOnly && (isDmViewer || (starterCatalogAllowed && visiblePickerItems.length > 0));
       const catalogHtml = !showCatalogPicker ? '' : `
         <details class="dm-collapsible bg3-catalog-picker" ${entityState._catalogOpen ? 'open' : ''}>
-          <summary style="font-size:11px; color:#38bdf8; cursor:pointer;">➕ Kütüphaneden Eşya Ekle (${visiblePickerItems.length})</summary>
+          <summary style="font-size:11px; color:#38bdf8; cursor:pointer;">➕ Add Item from Catalog (${visiblePickerItems.length})</summary>
           <div style="margin-top:6px;">
             <div style="display:flex; gap:4px; margin-bottom:5px;">
-              <input type="text" class="input-light bg3-cat-search" value="${escapeClientHtml(entityState._invSearch)}" placeholder="Eşya ara..." style="flex:1; font-size:11px; padding:3px 6px;">
+              <input type="text" class="input-light bg3-cat-search" value="${escapeClientHtml(entityState._invSearch)}" placeholder="Search items..." style="flex:1; font-size:11px; padding:3px 6px;">
               <select class="atk-select bg3-cat-filter" style="font-size:11px; width:95px;">
-                <option value="all" ${flt === 'all' ? 'selected' : ''}>Tümü</option>
+                <option value="all" ${flt === 'all' ? 'selected' : ''}>All</option>
                 <option value="weapon" ${flt === 'weapon' ? 'selected' : ''}>Silah</option>
-                <option value="armor" ${flt === 'armor' ? 'selected' : ''}>Zırh</option>
-                <option value="shield" ${flt === 'shield' ? 'selected' : ''}>Kalkan</option>
-                <option value="accessory" ${flt === 'accessory' ? 'selected' : ''}>Takı</option>
-                <option value="consumable" ${flt === 'consumable' ? 'selected' : ''}>Tüketim</option>
+                <option value="armor" ${flt === 'armor' ? 'selected' : ''}>Armor</option>
+                <option value="shield" ${flt === 'shield' ? 'selected' : ''}>Shield</option>
+                <option value="accessory" ${flt === 'accessory' ? 'selected' : ''}>Accessory</option>
+                <option value="consumable" ${flt === 'consumable' ? 'selected' : ''}>Consumable</option>
               </select>
             </div>
             <div class="bg3-catalog-mini-list">
-              ${filteredCatalog.length === 0 ? '<div style="font-size:10px; color:#94a3b8; padding:4px;">Eşleşen eşya yok.</div>' : filteredCatalog.map(it => {
+              ${filteredCatalog.length === 0 ? '<div style="font-size:10px; color:#94a3b8; padding:4px;">No matching items.</div>' : filteredCatalog.map(it => {
                 const hasFx = window.WebDndItemEffects?.hasAnyItemEffects?.(it.item_effects);
                 return `
                 <div class="bg3-cat-mini-row is-rarity-${it.rarity || 'common'}" title="${escapeClientHtml(formatItemEffectsTitle(it, null))}">
                   <div style="min-width:0; flex:1;">
                     <div style="font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${isDmViewer && it.is_player_visible === false ? '🔒 ' : ''}${escapeClientHtml(it.name)}</div>
-                    <div style="font-size:9px; color:#94a3b8;">${escapeClientHtml(RARITY_LABELS[it.rarity] || 'Common')} • ${escapeClientHtml(formatItemShortSpec(it))}${hasFx ? ' • <span style="color:#e9d5ff;">✨ Özel Efektli</span>' : ''}</div>
+                    <div style="font-size:9px; color:#94a3b8;">${escapeClientHtml(RARITY_LABELS[it.rarity] || 'Common')} • ${escapeClientHtml(formatItemShortSpec(it))}${hasFx ? ' • <span style="color:#e9d5ff;">✨ Special Effects</span>' : ''}</div>
                   </div>
-                  <button type="button" class="atk-mini-btn bg3-cat-add-btn" data-add-item-id="${escapeClientHtml(it.id)}" style="font-size:10px; padding:2px 6px;">+ Ekle</button>
+                  <button type="button" class="atk-mini-btn bg3-cat-add-btn" data-add-item-id="${escapeClientHtml(it.id)}" style="font-size:10px; padding:2px 6px;">+ Add</button>
                 </div>
               `; }).join('')}
             </div>
@@ -1617,7 +1631,7 @@ function getTokenInitial(playerData) {
           </div>
           ${allWarnings.length > 0 ? `<div class="bg3-eq-warning-box">${allWarnings.map(w => `<div>⚠️ ${escapeClientHtml(w)}</div>`).join('')}</div>` : ''}
           <div class="bg3-equip-grid">${slotsHtml}</div>
-          <div class="bg3-bag-header">🎒 Çanta (${entityState.inventory.length} Eşya)</div>
+          <div class="bg3-bag-header">🎒 Bag (${entityState.inventory.length} Items)</div>
           <div class="bg3-bag-list">${bagHtml}</div>
           ${catalogHtml}
         </div>
@@ -1657,7 +1671,7 @@ function getTokenInitial(playerData) {
             targetSlot
           });
           if (!res.ok) {
-            entityState._warnings = [res.error || 'Kuşanılamadı.'];
+            entityState._warnings = [res.error || 'Failed to equip.'];
             render();
             return;
           }
@@ -1768,7 +1782,7 @@ function getTokenInitial(playerData) {
       maxTargets: 3,
       excludeAttacker: true,
       damageMultiplier: 0.5,
-      description: 'Önündeki geniş koni alanında en fazla 3 hedefe aynı anda saldırı zarı atar; isabet edenlere silah hasarının yarısını vurur.'
+      description: 'Sweeping cone attack hitting up to 3 targets for half weapon damage.'
     },
     lacerate: {
       id: 'lacerate',
@@ -1784,14 +1798,14 @@ function getTokenInitial(playerData) {
         effectName: 'Kanama (Bleeding)',
         icon: '🩸',
         duration: 2,
-        floatingText: '🩸 KANAMA (2 Tur)!',
+        floatingText: '🩸 BLEEDING (2 Rounds)!',
         effects: { dotDamage: { min: 2, max: 2, type: 'slashing' } }
       },
-      description: 'Derin kesici darbe: İsabet ederse hedef CON kurtarma zarı atar; başarısız olursa 2 tur Kanama (Bleeding) alır.'
+      description: 'Deep slash: target must pass a CON save or suffer Bleeding for 2 rounds.'
     },
     pommel_strike: {
       id: 'pommel_strike',
-      name: 'Kabza Vuruşu (Pommel Strike)',
+      name: 'Pommel Strike',
       englishName: 'Pommel Strike',
       icon: '🔨',
       actionCost: 'bonus_action',
@@ -1806,14 +1820,14 @@ function getTokenInitial(playerData) {
         effectName: 'Sersemledi (Dazed)',
         icon: '💫',
         duration: 1,
-        floatingText: '💫 SERSEMLEDİ (Dazed)!',
+        floatingText: '💫 DAZED!',
         effects: { disadvantageOnAttacks: true }
       },
-      description: 'Bonus Aksiyon yakın saldırı: 1d4 + Stat Mod ezici hasar vurur; hedef CON save başarısızsa 1 tur Sersemler (Dazed).'
+      description: 'Bonus Action melee hit dealing 1d4 + mod Bludgeoning; target must pass a CON save or become Dazed.'
     },
     piercing_strike: {
       id: 'piercing_strike',
-      name: 'Delici Vuruş (Piercing Strike)',
+      name: 'Piercing Strike',
       englishName: 'Piercing Strike',
       icon: '🗡️',
       actionCost: 'action',
@@ -1823,13 +1837,13 @@ function getTokenInitial(playerData) {
       onHitSave: {
         stat: 'CON',
         effectId: 'bg3_wa_gaping_wounds',
-        effectName: 'Açık Yara (Gaping Wounds)',
+        effectName: 'Gaping Wounds',
         icon: '🎯',
         duration: 2,
-        floatingText: '🎯 AÇIK YARA (2 Tur)!',
+        floatingText: '🎯 GAPING WOUNDS (2 Rounds)!',
         effects: { extraDamageTakenOnHit: { min: 2, max: 2, type: 'piercing' } }
       },
-      description: 'Delici zırh yarıcı saldırı: Hedef CON save başarısızsa 2 tur Açık Yara (isabette +2 Delici hasar) alır.'
+      description: 'Armor-piercing strike: failed CON save inflicts Gaping Wounds (+2 Piercing taken on hit).' 
     },
     topple: {
       id: 'topple',
@@ -1842,17 +1856,17 @@ function getTokenInitial(playerData) {
       onHitSave: {
         stat: 'DEX',
         effectId: 'bg3_wa_prone',
-        effectName: 'Yere Düştü (Prone)',
+        effectName: 'Prone',
         icon: '⬇️',
         duration: 1,
-        floatingText: '⬇️ YERE DÜŞTÜ (Prone)!',
+        floatingText: '⬇️ PRONE!',
         effects: { grantAdvantageToAttackers: true, disadvantageOnAttacks: true }
       },
-      description: 'Denge bozan darbe: İsabet halinde hedef DEX kurtarma zarı atar; başarısızsa 1 tur Yere Düşer (Prone).'
+      description: 'Unbalancing blow: failed DEX save knocks the target Prone for 1 round.'
     },
     concussive_smash: {
       id: 'concussive_smash',
-      name: 'Sarsıcı Darbe (Concussive Smash)',
+      name: 'Concussive Smash',
       englishName: 'Concussive Smash',
       icon: '💥',
       actionCost: 'action',
@@ -1864,14 +1878,14 @@ function getTokenInitial(playerData) {
         effectName: 'Sersemledi (Dazed)',
         icon: '💫',
         duration: 1,
-        floatingText: '💫 SERSEMLEDİ (Dazed)!',
+        floatingText: '💫 DAZED!',
         effects: { disadvantageOnAttacks: true }
       },
-      description: 'Ağır ezici darbe: Hedef CON save başarısızsa 1 tur Sersemler (Dazed).'
+      description: 'Heavy bludgeoning blow: failed CON save Dazes the target for 1 round.'
     },
     hamstring_shot: {
       id: 'hamstring_shot',
-      name: 'Tendon Atışı (Hamstring Shot)',
+      name: 'Hamstring Shot',
       englishName: 'Hamstring Shot',
       icon: '🏹',
       actionCost: 'action',
@@ -1881,13 +1895,13 @@ function getTokenInitial(playerData) {
       onHitSave: {
         stat: 'CON',
         effectId: 'bg3_wa_hamstrung',
-        effectName: 'Yavaşladı (Hamstrung)',
+        effectName: 'Hamstrung',
         icon: '🦶',
         duration: 2,
-        floatingText: '🦶 YAVAŞLADI (Hamstrung)!',
+        floatingText: '🦶 HAMSTRUNG!',
         effects: { movementMultiplier: 0.5 }
       },
-      description: 'Menzilli tendon atışı: İsabet ederse hedef CON save atar; başarısız olursa 2 tur Yavaşlar (Hamstrung).'
+      description: 'Ranged shot: failed CON save inflicts Hamstrung (halved speed) for 2 rounds.'
     }
   };
 
@@ -1964,9 +1978,9 @@ function getTokenInitial(playerData) {
 
   function dmgTrClient(t = 'slashing') {
     const m = {
-      slashing: 'Kesici', piercing: 'Delici', bludgeoning: 'Ezici', fire: 'Ateş',
-      cold: 'Buz', lightning: 'Yıldırım', thunder: 'Gök Gürült.', acid: 'Asit',
-      poison: 'Zehir', necrotic: 'Nekrotik', radiant: 'Işıltı', force: 'Kuvvet', psychic: 'Psişik'
+      slashing: 'Slashing', piercing: 'Piercing', bludgeoning: 'Bludgeoning', fire: 'Fire',
+      cold: 'Cold', lightning: 'Lightning', thunder: 'Thunder', acid: 'Acid',
+      poison: 'Poison', necrotic: 'Necrotic', radiant: 'Radiant', force: 'Force', psychic: 'Psychic'
     };
     return m[String(t || 'slashing').toLowerCase()] || t;
   }
@@ -2005,7 +2019,7 @@ function getTokenInitial(playerData) {
         if (mods.dex >= mods.str) return { stat: 'DEX', mod: mods.dex, reason: 'Finesse (DEX)' };
         return { stat: 'STR', mod: mods.str, reason: 'Finesse (STR)' };
       }
-      return { stat: 'STR', mod: mods.str, reason: isThrown ? 'Fırlatma (STR)' : 'Yakın (STR)' };
+      return { stat: 'STR', mod: mods.str, reason: isThrown ? 'Thrown (STR)' : 'Melee (STR)' };
     };
 
     const buildPools = (w, { diceStr, dmgBonus, dmgType, ignoreExtra = false }) => {
@@ -2047,23 +2061,23 @@ function getTokenInitial(playerData) {
       const enchant = Number(w.enchantBonus) || 0;
       const ae = typeof window !== 'undefined' ? window.WebDndActionEconomy : null;
       const normCost = ae ? ae.normalizeActionCost(actionCost) : (actionCost === 'bonus' ? 'bonus_action' : (actionCost || 'action'));
-      const costLabel = ae ? ae.getActionCostLabel(normCost) : (normCost === 'bonus_action' ? 'Bonus Aksiyon' : (normCost === 'reaction' ? 'Tepki' : (normCost === 'free' ? 'Serbest' : 'Aksiyon')));
+      const costLabel = ae ? ae.getActionCostLabel(normCost) : (normCost === 'bonus_action' ? 'Bonus Action' : (normCost === 'reaction' ? 'Reaction' : (normCost === 'free' ? 'Free' : 'Action')));
       const attackBonusTotal = statPick.mod + profBonus + enchant;
       const pools = buildPools(w, { diceStr, dmgBonus, dmgType, ignoreExtra });
       const dmgText = buildFormulaText(
         pools,
-        isVersatileActive ? 'İki Elli / Versatile Aktif' : (isOffHandAttack ? 'Yan El • Stat Mod Hasara Eklenmez' : '')
+        isVersatileActive ? 'Two-Handed / Versatile Active' : (isOffHandAttack ? 'Off-Hand • No Stat Mod to Damage' : '')
       );
       const props = Array.isArray(w.properties) ? [...w.properties] : [];
-      const slotMap = { mainHand: 'Ana El', offHand: 'Yan El', ranged: 'Menzilli', unarmed: 'Silahsız' };
+      const slotMap = { mainHand: 'Main Hand', offHand: 'Off-Hand', ranged: 'Ranged', unarmed: 'Unarmed' };
       const isCooldown = Boolean(weaponActionKey && usedSet.has(weaponActionKey));
       const saveDcVal = onHitSave ? (8 + profBonus + statPick.mod) : null;
       const resolvedSave = onHitSave ? { ...onHitSave, dc: saveDcVal } : null;
       const rangeText = deliveryType === 'projectile'
-        ? `${rangeNormal} / ${rangeLong} Kare${rangeLong > rangeNormal ? ` (${rangeNormal}+ Kare Disadvantage)` : ''}`
+        ? `${rangeNormal} / ${rangeLong} Cells${rangeLong > rangeNormal ? ` (${rangeNormal}+ Cells Disadvantage)` : ''}`
         : (targetType === 'aoe'
-          ? `Koni ${aoeRadius} Kare (Maks ${maxTargets} Hedef)`
-          : `${rangeNormal} Kare${props.includes('reach') ? ' (Reach)' : ''}`);
+          ? `Cone ${aoeRadius} Cells (Max ${maxTargets} Targets)`
+          : `${rangeNormal} Cells${props.includes('reach') ? ' (Reach)' : ''}`);
 
       return {
         id,
@@ -2116,12 +2130,12 @@ function getTokenInitial(playerData) {
           actionCostLabel: costLabel,
           statLabel: `${statPick.stat} (${formatSignedMod(statPick.mod)}) • ${statPick.reason}`,
           attackBonus: attackBonusTotal,
-          attackBonusText: `${formatSignedMod(attackBonusTotal)} İsabet (1d20 + ${statPick.stat}${profBonus ? ` + Prof +${profBonus}` : ''}${enchant ? ` + Büyü +${enchant}` : ''})`,
+          attackBonusText: `${formatSignedMod(attackBonusTotal)} to Hit (1d20 + ${statPick.stat}${profBonus ? ` + Prof +${profBonus}` : ''}${enchant ? ` + Enh +${enchant}` : ''})`,
           damageFormulaText: dmgText,
           rangeText,
           properties: props,
           saveDcText: resolvedSave ? `${resolvedSave.stat} Save DC ${saveDcVal} → ${resolvedSave.effectName}` : null,
-          cooldownText: weaponActionKey ? (isCooldown ? '🔒 Kullanıldı (Kısa Dinlenme Gerekli)' : '⏳ Kısa Dinlenme Başına 1 Kez') : null
+          cooldownText: weaponActionKey ? (isCooldown ? '🔒 Used (Short Rest Required)' : '⏳ Once per Short Rest') : null
         }
       };
     };
@@ -2153,7 +2167,7 @@ function getTokenInitial(playerData) {
         deliveryType: w.category === 'ranged' ? 'projectile' : 'melee',
         rangeNormal: meleeRange,
         rangeLong: w.category === 'ranged' ? Math.max(meleeRange, Number(w.rangeLong) || 16) : meleeRange,
-        description: `${mainItem.name} ile ana el saldırısı.${isVersatileActive ? ' (İki elli Versatile zarı aktif!)' : ''}`
+        description: `Main-hand attack with ${mainItem.name}.${isVersatileActive ? ' (Two-handed Versatile active!)' : ''}`
       }));
 
       if (props.includes('thrown')) {
@@ -2162,7 +2176,7 @@ function getTokenInitial(playerData) {
         const thrownPick = pickStat(w, true);
         actions.push(buildObj({
           id: 'bg3_auto_throw_main',
-          name: `Fırlat: ${mainItem.name}`,
+          name: `Throw: ${mainItem.name}`,
           slot: 'mainHand',
           item: mainItem,
           w,
@@ -2175,7 +2189,7 @@ function getTokenInitial(playerData) {
           rangeNormal: tNorm,
           rangeLong: tLong,
           iconEmoji: '🎯',
-          description: `${mainItem.name} silahını hedefe fırlat (${tNorm}/${tLong} Kare).`
+          description: `Throw ${mainItem.name} at target (${tNorm}/${tLong} Cells).`
         }));
       }
 
@@ -2187,9 +2201,9 @@ function getTokenInitial(playerData) {
       const unarmedDmg = Math.max(0, 1 + mods.str);
       actions.push({
         id: 'bg3_auto_unarmed',
-        name: 'Silahsız Saldırı (Unarmed Strike)',
+        name: 'Unarmed Strike',
         englishName: 'Unarmed Strike',
-        description: `Silahsız yakın saldırı: 1 + STR (${unarmedDmg}) Ezici hasar vurur.`,
+        description: `Unarmed melee strike: 1 + STR (${unarmedDmg}) Bludgeoning damage.`,
         category: 'weapon',
         actionNature: 'damage',
         attackType: 'physical',
@@ -2202,7 +2216,7 @@ function getTokenInitial(playerData) {
         allowDuplicateTargets: false,
         excludeAttacker: false,
         stat: 'STR',
-        statReason: 'Silahsız (STR)',
+        statReason: 'Unarmed (STR)',
         enchantBonus: 0,
         proficiencyBonus: profBonus,
         attackBonusTotal: mods.str + profBonus,
@@ -2221,7 +2235,7 @@ function getTokenInitial(playerData) {
         weaponActionKey: null,
         weaponSlot: 'unarmed',
         weaponItemId: null,
-        weaponName: 'Silahsız Saldırı',
+        weaponName: 'Unarmed Strike',
         rarity: 'common',
         iconUrl: null,
         iconEmoji: '👊',
@@ -2234,15 +2248,15 @@ function getTokenInitial(playerData) {
         isOnCooldown: false,
         weaponProperties: [],
         bg3TooltipMeta: {
-          weaponName: 'Silahsız Saldırı (Unarmed Strike)',
+          weaponName: 'Unarmed Strike',
           rarity: 'common',
-          slotLabel: 'Silahsız',
-          actionCostLabel: 'Aksiyon',
+          slotLabel: 'Unarmed',
+          actionCostLabel: 'Action',
           statLabel: `STR (${formatSignedMod(mods.str)})`,
           attackBonus: mods.str + profBonus,
-          attackBonusText: `${formatSignedMod(mods.str + profBonus)} İsabet`,
+          attackBonusText: `${formatSignedMod(mods.str + profBonus)} to Hit`,
           damageFormulaText: `${unarmedDmg} Ezici (1 + STR ${formatSignedMod(mods.str)})`,
-          rangeText: '1 Kare',
+          rangeText: '1 Cell',
           properties: [],
           saveDcText: null,
           cooldownText: null
@@ -2274,7 +2288,7 @@ function getTokenInitial(playerData) {
         deliveryType: 'melee',
         rangeNormal: meleeRange,
         rangeLong: meleeRange,
-        description: `Bonus Aksiyon ile yan el saldırısı. Hasara pozitif stat modifier eklenmez (${enchant ? `+${enchant} Büyü` : 'sadece zar'}).`
+        description: `Bonus Action off-hand strike (no stat mod added to damage; ${enchant ? `+${enchant} Enh` : 'dice only'}).`
       }));
 
       if (props.includes('thrown')) {
@@ -2283,7 +2297,7 @@ function getTokenInitial(playerData) {
         const thrownPick = pickStat(w, true);
         actions.push(buildObj({
           id: 'bg3_auto_throw_off',
-          name: `Yan El Fırlat: ${offItem.name}`,
+          name: `Off-Hand Throw: ${offItem.name}`,
           slot: 'offHand',
           item: offItem,
           w,
@@ -2298,7 +2312,7 @@ function getTokenInitial(playerData) {
           rangeNormal: tNorm,
           rangeLong: tLong,
           iconEmoji: '🎯',
-          description: `Bonus Aksiyon ile yan el silahını fırlat (${tNorm}/${tLong} Kare).`
+          description: `Throw off-hand weapon as Bonus Action (${tNorm}/${tLong} Cells).`
         }));
       }
 
@@ -2329,7 +2343,7 @@ function getTokenInitial(playerData) {
         rangeNormal: rNorm,
         rangeLong: rLong,
         iconEmoji: '🏹',
-        description: `${rangedItem.name} ile menzilli atış (${rNorm}/${rLong} Kare, DEX).`
+        description: `Ranged attack with ${rangedItem.name} (${rNorm}/${rLong} Cells, DEX).`
       }));
 
       const wActions = Array.isArray(w.weaponActions) ? w.weaponActions : deriveDefaultWeaponActionsClient(w);
@@ -2483,7 +2497,7 @@ function getTokenInitial(playerData) {
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'webdnd-toast-close';
-        closeBtn.setAttribute('aria-label', 'Kapat');
+        closeBtn.setAttribute('aria-label', 'Close');
         closeBtn.textContent = '×';
         closeBtn.addEventListener('click', (e) => {
           e.stopPropagation();

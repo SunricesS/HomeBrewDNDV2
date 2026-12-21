@@ -9,13 +9,13 @@ let activeContextMenuTarget = null; // { id, type: 'player' | 'marker' }
 const playerContextMenu = document.getElementById('player-token-context-menu');
 
 const STANDARD_STATUS_EFFECTS = {
-  burn: { id: 'preset_burn', key: 'burning', name: 'Yanıyor', icon: '🔥', duration: 2, tickTiming: 'turn_start', effects: { burning: true, dotDice: '1d4', dotDamage: { min: 1, max: 4, type: 'fire' } } },
+  burn: { id: 'preset_burn', key: 'burning', name: 'Burning', icon: '🔥', duration: 2, tickTiming: 'turn_start', effects: { burning: true, dotDice: '1d4', dotDamage: { min: 1, max: 4, type: 'fire' } } },
   bleed: { id: 'preset_bleed', key: 'bleeding', name: 'Kanama', icon: '🩸', duration: 2, tickTiming: 'turn_start', effects: { bleeding: true, dotDice: '1d4', dotDamage: { min: 1, max: 4, type: 'slashing' }, saveDisadvantage: ['con'] } },
-  blind: { id: 'preset_blind', key: 'blinded', name: 'Kör', icon: '🙈', duration: 2, effects: { blinded: true, disadvantageOnAttacks: true, grantAdvantageOnIncomingAttacks: true } },
-  paralyzed: { id: 'preset_paralyzed', key: 'paralyzed', name: 'Felçli', icon: '⚡', duration: 2, effects: { paralyzed: true, noAction: true, noBonusAction: true, noReaction: true, noMovement: true, autoFailSaves: ['str', 'dex'], grantAdvantageOnIncomingAttacks: true, meleeAutoCrit: true, breaksConcentration: true } },
-  shelter: { id: 'preset_shelter', name: 'Kalkan', icon: '🛡️', duration: 2, effects: { shelter: true } },
-  poison: { id: 'preset_poison', key: 'poisoned', name: 'Zehirlenmiş', icon: '🤢', duration: 2, effects: { poisoned: true, disadvantageOnAttacks: true } },
-  stun: { id: 'preset_stun', key: 'stunned', name: 'Sersemlemiş', icon: '💫', duration: 1, effects: { stunned: true, noAction: true, noBonusAction: true, noReaction: true, noMovement: true, autoFailSaves: ['str', 'dex'], grantAdvantageOnIncomingAttacks: true, breaksConcentration: true } },
+  blind: { id: 'preset_blind', key: 'blinded', name: 'Blinded', icon: '🙈', duration: 2, effects: { blinded: true, disadvantageOnAttacks: true, grantAdvantageOnIncomingAttacks: true } },
+  paralyzed: { id: 'preset_paralyzed', key: 'paralyzed', name: 'Paralyzed', icon: '⚡', duration: 2, effects: { paralyzed: true, noAction: true, noBonusAction: true, noReaction: true, noMovement: true, autoFailSaves: ['str', 'dex'], grantAdvantageOnIncomingAttacks: true, meleeAutoCrit: true, breaksConcentration: true } },
+  shelter: { id: 'preset_shelter', name: 'Sanctuary', icon: '🛡️', duration: 2, effects: { shelter: true } },
+  poison: { id: 'preset_poison', key: 'poisoned', name: 'Poisoned', icon: '🤢', duration: 2, effects: { poisoned: true, disadvantageOnAttacks: true } },
+  stun: { id: 'preset_stun', key: 'stunned', name: 'Stunned', icon: '💫', duration: 1, effects: { stunned: true, noAction: true, noBonusAction: true, noReaction: true, noMovement: true, autoFailSaves: ['str', 'dex'], grantAdvantageOnIncomingAttacks: true, breaksConcentration: true } },
   sleep: { id: 'preset_sleep', key: 'incapacitated', name: 'Etkisiz / Uyku', icon: '💤', duration: 5, effects: { incapacitated: true, noAction: true, noBonusAction: true, noReaction: true, breaksConcentration: true } }
 };
 
@@ -82,8 +82,8 @@ function openUniversalTokenContextMenu(clientX, clientY, targetId, targetType) {
       const dsSummaryEl = document.getElementById('token-context-death-summary');
       const succValEl = document.getElementById('ctx-ds-succ-val');
       const failValEl = document.getElementById('ctx-ds-fail-val');
-      const statusText = dsSt === 'dead' ? '💀 Öldü (Dead)' : (dsSt === 'stabilized' ? '🕊️ Stabil (0 HP)' : (dsSt === 'downed' ? '🩸 Yerde / Baygın (0 HP)' : '💚 Hayatta'));
-      if (dsSummaryEl) dsSummaryEl.textContent = `Durum: ${statusText}`;
+      const statusText = dsSt === 'dead' ? '💀 Dead' : (dsSt === 'stabilized' ? '🕊️ Stabilized (0 HP)' : (dsSt === 'downed' ? '🩸 Downed (0 HP)' : '💚 Alive'));
+      if (dsSummaryEl) dsSummaryEl.textContent = `Status: ${statusText}`;
       if (succValEl) succValEl.textContent = String(ds.successes || 0);
       if (failValEl) failValEl.textContent = String(ds.failures || 0);
     } else {
@@ -108,7 +108,7 @@ function openUniversalTokenContextMenu(clientX, clientY, targetId, targetType) {
     if (foundSurf) {
       groundSurfBtn.classList.remove('hidden');
       groundSurfBtn.dataset.surfaceId = String(foundSurf.id);
-      groundSurfBtn.innerHTML = `<span>🔍</span> <span>Altındaki Zemin: ${foundSurf.icon || ''} ${foundSurf.name}</span>`;
+      groundSurfBtn.innerHTML = `<span>🔍</span> <span>Surface: ${foundSurf.icon || ''} ${foundSurf.name}</span>`;
     } else {
       groundSurfBtn.classList.add('hidden');
       delete groundSurfBtn.dataset.surfaceId;
@@ -129,7 +129,7 @@ function openUniversalTokenContextMenu(clientX, clientY, targetId, targetType) {
       const toggleFlightBtn = document.getElementById('ctx-btn-toggle-flight');
       if (altValEl) altValEl.textContent = `${curAlt} ft`;
       if (toggleFlightBtn) {
-        toggleFlightBtn.textContent = canFly ? '🪽 Uçuş: Açık' : '🪽 Uçuş: Kapalı';
+        toggleFlightBtn.textContent = canFly ? '🪽 Flight: On' : '🪽 Flight: Off';
         toggleFlightBtn.classList.toggle('active', canFly);
       }
     } else {
@@ -151,19 +151,62 @@ function openUniversalTokenContextMenu(clientX, clientY, targetId, targetType) {
     btn.classList.toggle('active', parseInt(btn.dataset.size) === parseInt(size));
   });
 
-  // Konumlandırma
-  const mapRect = gameMapContainer ? gameMapContainer.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+  // Gerçek boyutu ölçüp ekran / harita sınırına tam yaslayarak konumlandır
+  positionPlayerTokenContextMenu(clientX, clientY);
+}
+
+function getContextMenuViewportMetrics() {
+  const mapRect = gameMapContainer
+    ? gameMapContainer.getBoundingClientRect()
+    : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+  const availW = Math.max(0, Math.min(mapRect.width, window.innerWidth - mapRect.left));
+  const availH = Math.max(0, Math.min(mapRect.height, window.innerHeight - mapRect.top));
+  return { mapRect, availW, availH };
+}
+
+function positionPlayerTokenContextMenu(clientX, clientY) {
+  if (!playerContextMenu) return;
+  const pad = 10;
+
+  // Gerçek genişlik ve yüksekliği ölçmek için önce görünür yap (aynı event turn içinde boyanmaz)
+  playerContextMenu.classList.remove('hidden');
+  const rect = playerContextMenu.getBoundingClientRect();
+  const menuW = Math.ceil(rect.width || playerContextMenu.offsetWidth || 260);
+  const menuH = Math.ceil(rect.height || playerContextMenu.offsetHeight || 360);
+
+  const { mapRect, availW, availH } = getContextMenuViewportMetrics();
   let posX = clientX - mapRect.left;
   let posY = clientY - mapRect.top;
 
-  if (posX + 230 > mapRect.width) posX = mapRect.width - 235;
-  if (posY + 320 > mapRect.height) posY = mapRect.height - 325;
-  if (posX < 10) posX = 10;
-  if (posY < 10) posY = 10;
+  if (posX + menuW > availW - pad) posX = availW - menuW - pad;
+  if (posY + menuH > availH - pad) posY = availH - menuH - pad;
+  posX = Math.max(pad, posX);
+  posY = Math.max(pad, posY);
 
-  playerContextMenu.style.left = `${posX}px`;
-  playerContextMenu.style.top = `${posY}px`;
-  playerContextMenu.classList.remove('hidden');
+  playerContextMenu.style.left = `${Math.round(posX)}px`;
+  playerContextMenu.style.top = `${Math.round(posY)}px`;
+}
+
+function clampOpenPlayerTokenContextMenu() {
+  if (!playerContextMenu || playerContextMenu.classList.contains('hidden')) return;
+  const pad = 10;
+  const rect = playerContextMenu.getBoundingClientRect();
+  const menuW = Math.ceil(rect.width || playerContextMenu.offsetWidth || 260);
+  const menuH = Math.ceil(rect.height || playerContextMenu.offsetHeight || 360);
+
+  const { availW, availH } = getContextMenuViewportMetrics();
+  let posX = Number.parseFloat(playerContextMenu.style.left);
+  let posY = Number.parseFloat(playerContextMenu.style.top);
+  if (!Number.isFinite(posX)) posX = pad;
+  if (!Number.isFinite(posY)) posY = pad;
+
+  if (posX + menuW > availW - pad) posX = availW - menuW - pad;
+  if (posY + menuH > availH - pad) posY = availH - menuH - pad;
+  posX = Math.max(pad, posX);
+  posY = Math.max(pad, posY);
+
+  playerContextMenu.style.left = `${Math.round(posX)}px`;
+  playerContextMenu.style.top = `${Math.round(posY)}px`;
 }
 
 function getTokenEffectsForContextMenu(tokenData) {
@@ -207,14 +250,14 @@ function refreshContextMenuStatusUI(activeEffects = []) {
         const durTxt = eff.duration != null ? `${eff.duration}T` : '∞';
         const richTip = window.WebDndConditions?.formatConditionRichTooltip
           ? window.WebDndConditions.formatConditionRichTooltip(eff)
-          : `${eff.name || 'Efekt'} (${durTxt})`;
+          : `${eff.name || 'Effect'} (${durTxt})`;
         chip.title = richTip;
         chip.style.cssText = 'display:inline-flex; align-items:center; gap:3px; font-size:9px; background:rgba(217,119,6,0.3); border:1px solid #f59e0b; color:#fef08a; padding:1px 5px; border-radius:4px;';
         chip.innerHTML = `<span>${eff.icon || '✨'} ${escapeHtml(eff.label || eff.name)} (${durTxt})</span>`
           + (role === 'dm'
-            ? `<button type="button" data-ctx-dur="-1" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:9px;padding:0 1px;" title="-1 Tur">-</button>`
-              + `<button type="button" data-ctx-dur="1" style="background:none;border:none;color:#86efac;cursor:pointer;font-size:9px;padding:0 1px;" title="+1 Tur">+</button>`
-              + `<button type="button" data-ctx-del="1" style="background:none;border:none;color:#fff;cursor:pointer;font-size:9px;font-weight:bold;padding:0 1px;" title="Kaldır">✕</button>`
+            ? `<button type="button" data-ctx-dur="-1" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:9px;padding:0 1px;" title="-1 Round">-</button>`
+              + `<button type="button" data-ctx-dur="1" style="background:none;border:none;color:#86efac;cursor:pointer;font-size:9px;padding:0 1px;" title="+1 Round">+</button>`
+              + `<button type="button" data-ctx-del="1" style="background:none;border:none;color:#fff;cursor:pointer;font-size:9px;font-weight:bold;padding:0 1px;" title="Remove">✕</button>`
             : '');
 
         const refreshCtx = () => setTimeout(() => {
@@ -250,6 +293,7 @@ function refreshContextMenuStatusUI(activeEffects = []) {
       });
     }
   }
+  clampOpenPlayerTokenContextMenu();
 }
 
 function closePlayerTokenContextMenu() {
@@ -571,15 +615,15 @@ function openTokenPresetManagerModal(tokenId, tokenType) {
   const avatarEl = document.getElementById('tpm-token-avatar');
   const searchInput = document.getElementById('tpm-search-input');
 
-  if (titleEl) titleEl.textContent = `${name} — Aksiyon & Büyü Yöneticisi`;
+  if (titleEl) titleEl.textContent = `${name} — Actions & Spells`;
   if (typeBadgeEl) {
     if (tokenType === 'player') {
-      typeBadgeEl.textContent = 'Karakter / Oyuncu';
+      typeBadgeEl.textContent = 'Player Character';
       typeBadgeEl.style.background = 'rgba(56,189,248,0.2)';
       typeBadgeEl.style.color = '#7dd3fc';
       typeBadgeEl.style.borderColor = 'rgba(56,189,248,0.4)';
     } else {
-      typeBadgeEl.textContent = 'Yaratık / NPC';
+      typeBadgeEl.textContent = 'Creature / NPC';
       typeBadgeEl.style.background = 'rgba(168,85,247,0.2)';
       typeBadgeEl.style.color = '#d8b4fe';
       typeBadgeEl.style.borderColor = 'rgba(168,85,247,0.4)';
@@ -683,8 +727,8 @@ function updateTokenPresetManagerSummary() {
   const allPresets = typeof window.__webdnd_getAttackPresets === 'function' ? window.__webdnd_getAttackPresets() : [];
 
   const count = tpmSelectedAttackIds.size;
-  if (countBadge) countBadge.textContent = `(${count} / ${allPresets.length} Seçili)`;
-  if (bottomSummary) bottomSummary.textContent = `Toplam ${count} aksiyon/büyü seçildi`;
+  if (countBadge) countBadge.textContent = `(${count} / ${allPresets.length} Selected)`;
+  if (bottomSummary) bottomSummary.textContent = `${count} action(s)/spell(s) selected`;
 }
 
 function renderTokenPresetManagerGrid() {
@@ -705,7 +749,7 @@ function renderTokenPresetManagerGrid() {
   if (filtered.length === 0) {
     container.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center; padding: 36px 12px; color: #64748b; font-size: 13px;">
-        ${query ? `"${escapeHtml(query)}" ile eşleşen aksiyon/büyü bulunamadı.` : 'Bu kategoride kayıtlı aksiyon/büyü bulunmuyor.'}
+        ${query ? `No actions/spells match "${escapeHtml(query)}".` : 'No actions/spells in this category.'}
       </div>
     `;
     return;
@@ -729,10 +773,10 @@ function renderTokenPresetManagerGrid() {
 
     let natureBadge = '';
     if (p.actionNature === 'hazard' || Boolean(p.spawnTerrainConfig)) natureBadge = '<span style="color:#f59e0b; font-size:10px; font-weight:600;">🌊 Alan (Hazard)</span>';
-    else if (p.actionNature === 'summon' || Boolean(p.spawnTokenConfig)) natureBadge = '<span style="color:#ec4899; font-size:10px; font-weight:600;">🐉 Çağrı (Summon)</span>';
-    else if (p.actionNature === 'heal') natureBadge = '<span style="color:#10b981; font-size:10px; font-weight:600;">💚 Şifa</span>';
+    else if (p.actionNature === 'summon' || Boolean(p.spawnTokenConfig)) natureBadge = '<span style="color:#ec4899; font-size:10px; font-weight:600;">🐉 Summon</span>';
+    else if (p.actionNature === 'heal') natureBadge = '<span style="color:#10b981; font-size:10px; font-weight:600;">💚 Heal</span>';
 
-    const rangeInfo = p.deliveryType === 'melee' ? '⚔️ Yakın' : (p.range ? `🎯 ${p.range}m` : '');
+    const rangeInfo = p.deliveryType === 'melee' ? '⚔️ Melee' : (p.range ? `🎯 ${p.range}m` : '');
     const aoeInfo = p.isAoe ? `💥 Alan: ${p.aoeRadius || 1}m` : '';
     const saveInfo = p.saveStat ? `🎲 DC ${p.saveStat}` : '';
     const descText = p.description ? escapeHtml(p.description) : 'Standart aksiyon etkisi.';
@@ -749,7 +793,7 @@ function renderTokenPresetManagerGrid() {
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:#cbd5e1; margin-top:1px;">
-          <span style="color:#ffd700; font-weight:700;">${diceFormula ? `🎲 ${diceFormula}` : 'Doğrudan Etki'}</span>
+          <span style="color:#ffd700; font-weight:700;">${diceFormula ? `🎲 ${diceFormula}` : 'Direct Effect'}</span>
           ${natureBadge}
           ${rangeInfo ? `<span style="color:#94a3b8;">${rangeInfo}</span>` : ''}
           ${aoeInfo ? `<span style="color:#f87171;">${aoeInfo}</span>` : ''}
@@ -845,7 +889,7 @@ async function saveTokenPresetManagerChanges() {
 
   // Toast bildirimi göster
   if (typeof addLogHtml === 'function') {
-    addLogHtml(`<span style="color:#4ade80; font-weight:700;">✅ Token aksiyonları güncellendi (${newAssignedList.length} aksiyon atandı).</span>`);
+    addLogHtml(`<span style="color:#4ade80; font-weight:700;">✅ Updated token actions (${newAssignedList.length} assigned).</span>`);
   }
 
   closeTokenPresetManagerModal();
@@ -930,7 +974,7 @@ function renderBatchAssignTokens(filterText = '') {
   if (filtered.length === 0) {
     container.innerHTML = `
       <div style="text-align: center; padding: 24px 8px; color: #64748b; font-size: 12px;">
-        ${query ? `"${escapeHtml(query)}" ile eşleşen token bulunamadı.` : 'Haritada henüz oluşturulmuş token bulunmuyor.'}
+        ${query ? `No tokens match "${escapeHtml(query)}".` : 'No tokens on the map yet.'}
       </div>
     `;
     return;
@@ -954,7 +998,7 @@ function renderBatchAssignTokens(filterText = '') {
         <span class="batch-item-name">${escapeHtml(m.name || 'Token')}</span>
         <div class="batch-item-meta">
           <span style="color:#64748b; margin-right:4px;">${hpText}</span>
-          <span class="batch-badge-count">${assignedCount} Saldırı</span>
+          <span class="batch-badge-count">${assignedCount} Actions</span>
         </div>
       </div>
     `;
@@ -1118,13 +1162,13 @@ function renderBatchAssignPresets(filterText = '') {
   });
 
   if (countBadge) {
-    countBadge.textContent = `${filtered.length} / ${allPresets.length} Saldırı`;
+    countBadge.textContent = `${filtered.length} / ${allPresets.length} Actions`;
   }
 
   if (filtered.length === 0) {
     container.innerHTML = `
       <div style="text-align: center; padding: 24px 8px; color: #64748b; font-size: 12px;">
-        ${query ? `"${escapeHtml(query)}" ile eşleşen saldırı preseti bulunamadı.` : 'Bu kategoride kayıtlı saldırı preseti yok.'}
+        ${query ? `No presets match "${escapeHtml(query)}".` : 'No presets in this category.'}
       </div>
     `;
     return;
@@ -1148,8 +1192,8 @@ function renderBatchAssignPresets(filterText = '') {
 
     let natureBadge = '';
     if (p.actionNature === 'hazard' || Boolean(p.spawnTerrainConfig)) natureBadge = '<span style="color:#f59e0b; font-size:9px; font-weight:600;">🌊 Alan</span>';
-    else if (p.actionNature === 'summon' || Boolean(p.spawnTokenConfig)) natureBadge = '<span style="color:#ec4899; font-size:9px; font-weight:600;">🐉 Çağrı</span>';
-    else if (p.actionNature === 'heal') natureBadge = '<span style="color:#10b981; font-size:9px; font-weight:600;">💚 Şifa</span>';
+    else if (p.actionNature === 'summon' || Boolean(p.spawnTokenConfig)) natureBadge = '<span style="color:#ec4899; font-size:9px; font-weight:600;">🐉 Summon</span>';
+    else if (p.actionNature === 'heal') natureBadge = '<span style="color:#10b981; font-size:9px; font-weight:600;">💚 Heal</span>';
 
     card.innerHTML = `
       <input type="checkbox" value="${escapeHtml(p.id)}" ${isSelected ? 'checked' : ''} style="margin:0 4px 0 0; cursor:pointer;">
@@ -1208,7 +1252,7 @@ function updateBatchAssignSummary() {
   const attackCount = batchSelectedAttackIds.size;
 
   if (badge) {
-    badge.textContent = `${tokenCount} Token | ${attackCount} Saldırı seçildi`;
+    badge.textContent = `${tokenCount} Token(s) | ${attackCount} Action(s) selected`;
   }
 
   if (btnSubmit) {
@@ -1247,7 +1291,7 @@ function populateCreateTokenAttacksList() {
 
   const allPresets = typeof window.__webdnd_getAttackPresets === 'function' ? window.__webdnd_getAttackPresets() : [];
   if (allPresets.length === 0) {
-    container.innerHTML = '<span style="font-size: 11px; color: #64748b;">Henüz kayıtlı saldırı preseti yok.</span>';
+    container.innerHTML = '<span style="font-size: 11px; color: #64748b;">No attack presets saved yet.</span>';
     return;
   }
 

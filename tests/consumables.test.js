@@ -370,7 +370,7 @@ test('Potion of Speed (Hasted without Concentration), Cleanse Potion & Spell Slo
   assert.equal(combatEngine.getCombatantConcentration('character', 'char_m'), null, 'Potion Hasted must NOT require Concentration');
   assert.ok(combatEngine.getTokenActiveEffects('character', 'char_m').some(e => e.key === 'hasted'));
   assert.ok(emitted.some(e => e.ev === 'combatImpactBatch'));
-  assert.ok(emitted.some(e => e.ev === 'combatLogEntry' && e.payload.badge === 'İKSİR'));
+  assert.ok(emitted.some(e => e.ev === 'combatLogEntry' && e.payload.badge === 'POTION' && e.payload.badgeCode === 'potion'));
 
   // Second bonus action potion in same turn rejected -> restore bonusAction & use Antidote+Mana
   const blockedRes = await postUseConsumable({ actorType: 'character', actorId: 'char_m', itemId: antidoteAndMana.id, socketId: 'sock_m' }, { 'x-dnd-role': 'player' });

@@ -301,7 +301,7 @@ if (btnAddMarker) {
         const btnDraw = document.getElementById('dm-marker-btn-draw-terrain');
         const statusWrap = document.getElementById('dm-marker-terrain-drawn-status');
         if (btnDraw) {
-          btnDraw.innerHTML = '<span>🖌️</span> <span>Haritada Araziyi Çiz (Fare ile Serbest Alan)</span>';
+          btnDraw.innerHTML = '<span>🖌️</span> <span>Draw Surface on Map (Freehand)</span>';
           btnDraw.style.background = '';
           btnDraw.style.borderColor = '';
         }
@@ -370,12 +370,12 @@ function renderTokenPresetsDropdown(presets) {
   const delBtn = document.getElementById('btn-delete-token-preset');
 
   if (badge) {
-    badge.textContent = `${currentTokenPresets.length} Şema`;
+    badge.textContent = `${currentTokenPresets.length} Templates`;
   }
 
   if (select) {
     const currentVal = select.value;
-    select.innerHTML = '<option value="">— Hazır Şema Seç (Değerleri Doldur) —</option>';
+    select.innerHTML = '<option value="">— Choose Template (Autofill) —</option>';
     currentTokenPresets.forEach(preset => {
       const opt = document.createElement('option');
       opt.value = preset.id;
@@ -399,7 +399,7 @@ function renderTokenPresetsDropdown(presets) {
     const spSelect = document.getElementById(elId);
     if (!spSelect) return;
     const oldVal = spSelect.value;
-    spSelect.innerHTML = '<option value="">— Doğurulacak Düşman Seçin —</option>';
+    spSelect.innerHTML = '<option value="">— Choose Creature to Spawn —</option>';
     currentTokenPresets
       .filter(p => p.objectType === 'creature' || !p.objectType)
       .forEach(p => {
@@ -433,18 +433,18 @@ function renderQuickPresetShelf(presets, filterQuery = '') {
   const q = (filterQuery || '').toLowerCase().trim();
   const filtered = q ? list.filter(p => (p.name || '').toLowerCase().includes(q)) : list;
 
-  if (countBadge) countBadge.textContent = `${filtered.length} Şema`;
+  if (countBadge) countBadge.textContent = `${filtered.length} Templates`;
 
   shelf.innerHTML = '';
   if (filtered.length === 0) {
-    shelf.innerHTML = `<div style="text-align:center; padding:12px; font-size:11px; color:#94a3b8;">${q ? 'Eşleşen şema bulunamadı.' : 'Henüz kayıtlı şema yok.'}</div>`;
+    shelf.innerHTML = `<div style="text-align:center; padding:12px; font-size:11px; color:#94a3b8;">${q ? 'No matching templates.' : 'No saved templates yet.'}</div>`;
     return;
   }
 
   filtered.forEach(preset => {
     const item = document.createElement('div');
     item.className = 'quick-preset-item';
-    item.title = `${preset.name} — Tıkla: Değerleri forma aktar`;
+    item.title = `${preset.name} — Click to load into form`;
 
     const avatarHtml = preset.imgUrl 
       ? `<img src="${escapeHtml(preset.imgUrl)}" alt="" onerror="this.parentNode.textContent='${escapeHtml((preset.name || 'M')[0])}'">`
@@ -471,10 +471,10 @@ function renderQuickPresetShelf(presets, filterQuery = '') {
         </div>
       </div>
       <div class="quick-preset-btn-group">
-        <button type="button" class="quick-spawn-btn" title="Merkeze Hızlı Spawn Et">⚡ Spawn</button>
-        <button type="button" class="quick-place-btn" title="Haritada Tıkladığın Yere Bırak">🎯 Yerleştir</button>
+        <button type="button" class="quick-spawn-btn" title="Quick Spawn at Center">⚡ Spawn</button>
+        <button type="button" class="quick-place-btn" title="Click Map to Place">🎯 Place</button>
         <button type="button" class="quick-json-btn atk-mini-btn" title="JSON olarak kopyala">📋 JSON</button>
-        <button type="button" class="quick-del-btn" style="background:none; border:none; color:#ef4444; font-size:11px; cursor:pointer; opacity:0.6; padding:2px 4px;" title="Şablonu Sil">✕</button>
+        <button type="button" class="quick-del-btn" style="background:none; border:none; color:#ef4444; font-size:11px; cursor:pointer; opacity:0.6; padding:2px 4px;" title="Delete Template">✕</button>
       </div>
     `;
 
@@ -507,7 +507,7 @@ function renderQuickPresetShelf(presets, filterQuery = '') {
     // ✕ Sil
     item.querySelector('.quick-del-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      if (confirm(`"${preset.name}" şemasını kalıcı olarak silmek istiyor musunuz?`)) {
+      if (confirm(`Permanently delete template "${preset.name}"?`)) {
         socket.emit('deleteTokenPreset', preset.id);
       }
     });
@@ -608,7 +608,7 @@ function activateTokenPlacementMode(preset) {
   const mapContainer = document.getElementById('game-map');
 
   if (indicator) indicator.classList.remove('hidden');
-  if (textEl) textEl.textContent = `🎯 "${preset.name}" seçildi. Haritada istediğiniz yere tıklayın!`;
+  if (textEl) textEl.textContent = `🎯 "${preset.name}" selected. Click anywhere on the map to place!`;
   if (mapContainer) mapContainer.classList.add('cursor-placement-mode');
 }
 
@@ -850,8 +850,8 @@ function setupTokenPresetControls() {
       const presetId = select ? select.value : '';
       if (!presetId) return;
       const preset = currentTokenPresets.find(p => p.id === presetId);
-      const name = preset ? preset.name : 'Bu şemayı';
-      if (confirm(`"${name}" şablonunu kalıcı olarak silmek istediğinize emin misiniz?`)) {
+      const name = preset ? preset.name : 'this template';
+      if (confirm(`Permanently delete template "${name}"?`)) {
         socket.emit('deleteTokenPreset', presetId);
         if (select) select.value = '';
         delBtn.style.display = 'none';
@@ -866,7 +866,7 @@ function setupTokenPresetControls() {
       let name = (nameEl ? nameEl.value : '').trim();
 
       if (!name) {
-        name = prompt('Lütfen bu şema için bir isim girin (Örn: Goblin Okçu):', 'Yeni Şema');
+        name = prompt('Enter a name for this template (e.g. Goblin Archer):', 'New Template');
         if (!name || !name.trim()) return;
         name = name.trim();
         if (nameEl) nameEl.value = name;
@@ -1046,7 +1046,7 @@ function setupTokenPresetControls() {
       socket.emit('saveTokenPreset', presetData);
 
       // Toast bildirim göster
-      const saveMsg = `💾 <strong>"${escapeHtml(name)}"</strong> şeması başarıyla kaydedildi!`;
+      const saveMsg = `💾 Template <strong>"${escapeHtml(name)}"</strong> saved!`;
       if (window.__webdnd_toast?.show) {
         window.__webdnd_toast.show(saveMsg, { variant: 'success', category: 'save', groupKey: 'preset_save', html: true, durationMs: 2800 });
       }
@@ -1149,7 +1149,7 @@ function renderObjSelectedEffects(containerEl, effectsArray) {
   if (!containerEl) return;
   containerEl.innerHTML = '';
   if (!effectsArray || effectsArray.length === 0) {
-    containerEl.innerHTML = '<span style="font-size:10px; color:#64748b; font-style:italic;">Seçili durum efekti yok.</span>';
+    containerEl.innerHTML = '<span style="font-size:10px; color:#64748b; font-style:italic;">No conditions selected.</span>';
     return;
   }
   effectsArray.forEach((eff, idx) => {
@@ -1158,9 +1158,9 @@ function renderObjSelectedEffects(containerEl, effectsArray) {
     const durText = eff.duration != null ? `${eff.duration}T` : '∞';
     chip.innerHTML = `
       <span>${eff.icon || '✨'}</span>
-      <strong>${escapeHtml(eff.name || 'Efekt')}</strong>
+      <strong>${escapeHtml(eff.name || 'Effect')}</strong>
       <span style="font-size:10px; opacity:0.8;">(${durText})</span>
-      <span class="chip-del-btn" title="Kaldır">✕</span>
+      <span class="chip-del-btn" title="Remove">✕</span>
     `;
     chip.querySelector('.chip-del-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1357,7 +1357,7 @@ function updateTokenObjectVisuals(t, data) {
     }
     badgeEl.className = 'token-object-badge badge-explosive';
     badgeEl.textContent = '💣';
-    badgeEl.title = 'Patlayıcı Nesne';
+    badgeEl.title = 'Explosive Object';
   } else if (data.isMarker && data.objectType === 'aura') {
     t.classList.add('token-object', 'token-object-aura');
     t.classList.remove('token-object-explosive', 'token-object-spawner');
@@ -1379,7 +1379,7 @@ function updateTokenObjectVisuals(t, data) {
     }
     badgeEl.className = 'token-object-badge badge-spawner';
     badgeEl.textContent = '🌀';
-    badgeEl.title = 'Çağırıcı / Yuva';
+    badgeEl.title = 'Spawner';
   } else if (data.isMarker && data.objectType === 'terrain') {
     t.classList.add('token-object', 'token-object-terrain');
     t.classList.remove('token-object-explosive', 'token-object-aura', 'token-object-spawner');
@@ -1425,7 +1425,7 @@ function setupObjectTypeControls() {
       if (createTimingRow) createTimingRow.classList.add('hidden');
       if (createSpawnerSection) createSpawnerSection.classList.add('hidden');
       if (createTerrainSection) createTerrainSection.classList.add('hidden');
-      if (createBadgeTitle) createBadgeTitle.textContent = '💣 Patlayıcı Nesne Ayarları';
+      if (createBadgeTitle) createBadgeTitle.textContent = '💣 Explosive Object Settings';
       const dmgType = document.getElementById('dm-marker-obj-damage-type');
       if (dmgType && (!dmgType.value || dmgType.value === 'necrotic')) dmgType.value = 'fire';
       createObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => el.classList.remove('hidden'));
@@ -1435,7 +1435,7 @@ function setupObjectTypeControls() {
       if (createTimingRow) createTimingRow.classList.remove('hidden');
       if (createSpawnerSection) createSpawnerSection.classList.add('hidden');
       if (createTerrainSection) createTerrainSection.classList.add('hidden');
-      if (createBadgeTitle) createBadgeTitle.textContent = '🔮 Aura / Totem Ayarları';
+      if (createBadgeTitle) createBadgeTitle.textContent = '🔮 Aura / Totem Settings';
       const dmgType = document.getElementById('dm-marker-obj-damage-type');
       if (dmgType && (!dmgType.value || dmgType.value === 'fire')) dmgType.value = 'necrotic';
       createObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => el.classList.remove('hidden'));
@@ -1445,7 +1445,7 @@ function setupObjectTypeControls() {
       if (createTimingRow) createTimingRow.classList.add('hidden');
       if (createSpawnerSection) createSpawnerSection.classList.remove('hidden');
       if (createTerrainSection) createTerrainSection.classList.add('hidden');
-      if (createBadgeTitle) createBadgeTitle.textContent = '🌀 Çağırıcı / Yuva Ayarları';
+      if (createBadgeTitle) createBadgeTitle.textContent = '🌀 Spawner Settings';
       createObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => el.classList.add('hidden'));
     } else if (val === 'terrain') {
       createObjConfigWrap.classList.remove('hidden');
@@ -1453,7 +1453,7 @@ function setupObjectTypeControls() {
       if (createTimingRow) createTimingRow.classList.remove('hidden');
       if (createSpawnerSection) createSpawnerSection.classList.add('hidden');
       if (createTerrainSection) createTerrainSection.classList.remove('hidden');
-      if (createBadgeTitle) createBadgeTitle.textContent = '🌋 Tehlikeli Arazi Ayarları';
+      if (createBadgeTitle) createBadgeTitle.textContent = '🌋 Hazard Surface Settings';
       const dmgType = document.getElementById('dm-marker-obj-damage-type');
       if (dmgType && (!dmgType.value || dmgType.value === 'necrotic')) dmgType.value = 'fire';
       createObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => {
@@ -1494,7 +1494,7 @@ function setupObjectTypeControls() {
       if (btnAura) btnAura.style.display = 'none';
       if (btnTestSpawn) btnTestSpawn.style.display = 'none';
       if (btnTestTerrain) btnTestTerrain.style.display = 'none';
-      if (editBadgeTitle) editBadgeTitle.textContent = '💣 Patlayıcı Nesne Ayarları';
+      if (editBadgeTitle) editBadgeTitle.textContent = '💣 Explosive Object Settings';
       editObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => el.classList.remove('hidden'));
     } else if (val === 'aura') {
       editObjConfigWrap.classList.remove('hidden');
@@ -1506,7 +1506,7 @@ function setupObjectTypeControls() {
       if (btnAura) btnAura.style.display = 'inline-block';
       if (btnTestSpawn) btnTestSpawn.style.display = 'none';
       if (btnTestTerrain) btnTestTerrain.style.display = 'none';
-      if (editBadgeTitle) editBadgeTitle.textContent = '🔮 Aura / Totem Ayarları';
+      if (editBadgeTitle) editBadgeTitle.textContent = '🔮 Aura / Totem Settings';
       editObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => el.classList.remove('hidden'));
     } else if (val === 'spawner') {
       editObjConfigWrap.classList.remove('hidden');
@@ -1518,7 +1518,7 @@ function setupObjectTypeControls() {
       if (btnAura) btnAura.style.display = 'none';
       if (btnTestSpawn) btnTestSpawn.style.display = 'inline-block';
       if (btnTestTerrain) btnTestTerrain.style.display = 'none';
-      if (editBadgeTitle) editBadgeTitle.textContent = '🌀 Çağırıcı / Yuva Ayarları';
+      if (editBadgeTitle) editBadgeTitle.textContent = '🌀 Spawner Settings';
       editObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => el.classList.add('hidden'));
     } else if (val === 'terrain') {
       editObjConfigWrap.classList.remove('hidden');
@@ -1530,7 +1530,7 @@ function setupObjectTypeControls() {
       if (btnAura) btnAura.style.display = 'none';
       if (btnTestSpawn) btnTestSpawn.style.display = 'none';
       if (btnTestTerrain) btnTestTerrain.style.display = 'inline-block';
-      if (editBadgeTitle) editBadgeTitle.textContent = '🌋 Tehlikeli Arazi Ayarları';
+      if (editBadgeTitle) editBadgeTitle.textContent = '🌋 Hazard Surface Settings';
       editObjConfigWrap.querySelectorAll('.stats-grid-2col').forEach(el => {
         if (el.querySelector('#dm-marker-edit-obj-radius')) el.classList.add('hidden');
         else el.classList.remove('hidden');
@@ -1555,7 +1555,7 @@ function setupObjectTypeControls() {
       if (!editingMarkerId) return;
       socket.emit('triggerObjectTerrain', editingMarkerId);
       btnTestTerrain.textContent = '⚡ Tetiklendi!';
-      setTimeout(() => { if (btnTestTerrain) btnTestTerrain.textContent = '🌋 Alanı Tetikle'; }, 1200);
+      setTimeout(() => { if (btnTestTerrain) btnTestTerrain.textContent = '🌋 Trigger Surface'; }, 1200);
     });
   }
 
@@ -1564,8 +1564,8 @@ function setupObjectTypeControls() {
     btnTestSpawn.addEventListener('click', () => {
       if (!editingMarkerId) return;
       socket.emit('triggerObjectSpawner', { spawnerId: editingMarkerId });
-      btnTestSpawn.textContent = '✨ Doğuruldu!';
-      setTimeout(() => { if (btnTestSpawn) btnTestSpawn.textContent = '🌀 Doğur (Test)'; }, 1400);
+      btnTestSpawn.textContent = '✨ Spawned!';
+      setTimeout(() => { if (btnTestSpawn) btnTestSpawn.textContent = '🌀 Spawn (Test)'; }, 1400);
     });
   }
 
@@ -1787,7 +1787,7 @@ function renderMyCharacterCard() {
   const me = allPlayers[myId];
   if (!me || !me.character) {
     const emptyP = document.createElement('p');
-    emptyP.textContent = 'Karakter bilgisi yüklenemedi.';
+    emptyP.textContent = 'Could not load character data.';
     myCard.appendChild(emptyP);
     return;
   }
@@ -1873,9 +1873,9 @@ function renderMyCharacterCard() {
   const curVision = Math.max(1, Math.min(60, parseInt(c.vision_range ?? c.stats?.visionRange ?? 6, 10) || 6));
   const visionWrap = document.createElement('label');
   visionWrap.style.cssText = 'display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:1px 6px; border-radius:4px; background:rgba(16,185,129,0.16); color:#6ee7b7; border:1px solid rgba(16,185,129,0.38);';
-  visionWrap.title = 'Görüş Menzili (Grid Hücresi)';
+  visionWrap.title = 'Vision Range (Cells)';
   const visionText = document.createElement('span');
-  visionText.textContent = '👁️ Görüş:';
+  visionText.textContent = '👁️ Vision:';
   const visionInput = document.createElement('input');
   visionInput.type = 'number';
   visionInput.min = '1';
@@ -1900,7 +1900,7 @@ function renderMyCharacterCard() {
     }
   });
   const unitSpan = document.createElement('span');
-  unitSpan.textContent = 'Hücre';
+  unitSpan.textContent = 'Cells';
   visionWrap.appendChild(visionText);
   visionWrap.appendChild(visionInput);
   visionWrap.appendChild(unitSpan);
@@ -1919,7 +1919,7 @@ function renderMyCharacterCard() {
     darkBox.style.cssText = 'margin:8px 0; padding:6px 8px; border-radius:6px; background:rgba(15,10,25,0.65); border:1px solid rgba(168,85,247,0.35);';
     const darkLabel = document.createElement('div');
     darkLabel.style.cssText = 'display:flex; justify-content:space-between; font-size:11px; color:#d8b4fe; margin-bottom:4px; font-weight:600;';
-    darkLabel.textContent = `🌑 Karanlık: ${darkVal} / ${darkMax}`;
+    darkLabel.textContent = `🌑 Darkness: ${darkVal} / ${darkMax}`;
     const barTrack = document.createElement('div');
     barTrack.style.cssText = 'height:6px; border-radius:4px; background:rgba(255,255,255,0.08); overflow:hidden;';
     const barFill = document.createElement('div');
@@ -1949,7 +1949,7 @@ function renderMyCharacterCard() {
     const labelSpan = document.createElement('span');
     labelSpan.className = 'stat-label';
     labelSpan.textContent = isSaveProf ? `★ ${label}` : label;
-    if (isSaveProf) labelSpan.title = `${label} Saving Throw Yetkinliği`;
+    if (isSaveProf) labelSpan.title = `${label} Saving Throw Proficiency`;
 
     const valueSpan = document.createElement('span');
     valueSpan.className = 'stat-value';
@@ -2011,7 +2011,7 @@ function renderMyCharacterCard() {
     slotWrap.style.cssText = 'margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);';
     const slotTitle = document.createElement('div');
     slotTitle.style.cssText = 'font-size:11px; color:#93c5fd; font-weight:700; margin-bottom:4px;';
-    slotTitle.textContent = '✨ Büyü Slotları';
+    slotTitle.textContent = '✨ Spell Slots';
     const slotRow = document.createElement('div');
     slotRow.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px;';
     slotEntries.forEach(({ lvl, cur, max }) => {
@@ -2032,14 +2032,14 @@ function renderMyCharacterCard() {
     effWrap.style.cssText = 'margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);';
     const effTitle = document.createElement('div');
     effTitle.style.cssText = 'font-size:11px; color:#fcd34d; font-weight:700; margin-bottom:4px;';
-    effTitle.textContent = '🌟 Aktif Durum Efektleri';
+    effTitle.textContent = '🌟 Active Conditions';
     const effRow = document.createElement('div');
     effRow.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px;';
     effects.forEach(eff => {
       const chip = document.createElement('span');
       chip.style.cssText = 'font-size:10px; padding:2px 6px; border-radius:4px; background:rgba(217,119,6,0.25); border:1px solid rgba(245,158,11,0.5); color:#fef08a;';
       const durText = eff.duration ? ` (${eff.duration}t)` : '';
-      chip.textContent = `${eff.icon || '✨'} ${eff.name || 'Efekt'}${durText}`;
+      chip.textContent = `${eff.icon || '✨'} ${eff.name || 'Effect'}${durText}`;
       effRow.appendChild(chip);
     });
     effWrap.appendChild(effTitle);
@@ -2059,7 +2059,7 @@ function renderMyCharacterCard() {
     atkWrap.style.cssText = 'margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);';
     const atkTitle = document.createElement('div');
     atkTitle.style.cssText = 'font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;';
-    atkTitle.textContent = `⚔️ Atanmış Saldırılar (${assignedIds.length})`;
+    atkTitle.textContent = `⚔️ Assigned Actions (${assignedIds.length})`;
     const atkList = document.createElement('div');
     atkList.style.cssText = 'display:flex; flex-direction:column; gap:3px; max-height:130px; overflow-y:auto;';
     assignedIds.forEach(aid => {
@@ -2136,7 +2136,7 @@ function renderMyCharacterCard() {
             });
             if (!res.ok) {
               const errData = await res.json().catch(() => ({}));
-              const errTxt = `🚫 ${errData.error || 'Envanter güncellemesi sunucu tarafından reddedildi.'}`;
+              const errTxt = `🚫 ${errData.error || 'Inventory update rejected by server.'}`;
               if (window.__webdnd_toast?.show) {
                 window.__webdnd_toast.show(errTxt, { variant: 'error', category: 'error', groupKey: 'inv_err', durationMs: 3000 });
               }
@@ -2169,7 +2169,7 @@ function showDmEditor(playerInput) {
   editingPlayerId = playerData.id;
   const c = playerData.character;
 
-  document.getElementById('dm-edit-name').textContent = c.name + " Düzenleniyor";
+  document.getElementById('dm-edit-name').textContent = "Editing " + c.name;
   document.getElementById('dm-edit-hp').value = c.current_hp ?? c.hp_current ?? 0;
   document.getElementById('dm-edit-max-hp').value = c.max_hp ?? c.hp_max ?? 10;
 
@@ -2307,7 +2307,7 @@ let playerAssignedSearchTerm = '';
 function updatePlayerAssignedCountBadge(count, total) {
   const badge = document.getElementById('dm-player-assigned-count');
   if (badge) {
-    badge.textContent = `(${count} / ${total} Seçili)`;
+    badge.textContent = `(${count} / ${total} Selected)`;
     badge.classList.toggle('has-selected', count > 0);
   }
 }
@@ -2391,7 +2391,7 @@ function renderPlayerAssignedAttacks(playerData) {
   }
 
   if (allPresets.length === 0) {
-    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">Kayıtlı saldırı preseti bulunamadı.</span>';
+    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">No attack presets found.</span>';
     return;
   }
 
@@ -2405,7 +2405,7 @@ function renderPlayerAssignedAttacks(playerData) {
   });
 
   if (filteredPresets.length === 0) {
-    container.innerHTML = `<span style="font-size:11px; color:#7f8c8d; font-style:italic; grid-column: 1 / -1;">Bu filtre veya aramada eşleşen aksiyon bulunamadı.</span>`;
+    container.innerHTML = `<span style="font-size:11px; color:#7f8c8d; font-style:italic; grid-column: 1 / -1;">No actions match this search or filter.</span>`;
     return;
   }
 
@@ -2496,7 +2496,7 @@ function renderPlayerEditorActiveEffects(playerData) {
   }
 
   if (activeEffects.length === 0) {
-    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">Aktif durum efekti yok.</span>';
+    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">No active conditions.</span>';
     return;
   }
 
@@ -2505,12 +2505,12 @@ function renderPlayerEditorActiveEffects(playerData) {
     chip.className = 'status-target-chip';
     const durText = eff.duration != null ? `${eff.duration}T` : '∞';
     const ruleDesc = typeof describeStatusRules === 'function' ? describeStatusRules(eff.effects) : '';
-    chip.title = `${eff.icon || '✨'} ${eff.name || 'Efekt'} (${durText})${ruleDesc ? ': ' + ruleDesc : ''}`;
+    chip.title = `${eff.icon || '✨'} ${eff.name || 'Effect'} (${durText})${ruleDesc ? ': ' + ruleDesc : ''}`;
     chip.innerHTML = `
       <span>${eff.icon || '✨'}</span>
-      <strong>${escapeHtml(eff.name || 'Efekt')}</strong>
+      <strong>${escapeHtml(eff.name || 'Effect')}</strong>
       <span style="font-size:10px; opacity:0.8;">(${durText})</span>
-      <span class="chip-del-btn" title="Efekti Kaldır">✕</span>
+      <span class="chip-del-btn" title="Remove Condition">✕</span>
     `;
 
     const delBtn = chip.querySelector('.chip-del-btn');
@@ -2839,11 +2839,11 @@ async function openGrantItemPopover(anchorBtn, item) {
   pop.innerHTML = `
     <div class="bg3-grant-pop-header">
       <span>🎁 <strong>${esc(item.name)}</strong> Ver</span>
-      <button type="button" class="bg3-grant-pop-close" title="Kapat">✕</button>
+      <button type="button" class="bg3-grant-pop-close" title="Close">✕</button>
     </div>
     <div class="bg3-grant-pop-controls">
       <label>Adet: <input type="number" id="bg3-grant-qty" min="1" max="99" value="1"></label>
-      <label style="cursor:pointer;"><input type="checkbox" id="bg3-grant-auto-equip"> Otomatik Kuşan</label>
+      <label style="cursor:pointer;"><input type="checkbox" id="bg3-grant-auto-equip"> Auto-Equip</label>
     </div>
     <div id="bg3-grant-targets-list" class="bg3-grant-targets-list"></div>
   `;
@@ -2869,7 +2869,7 @@ async function openGrantItemPopover(anchorBtn, item) {
       candidates.push({
         playerId: sid,
         characterId: cid,
-        name: p.character.name || p.profile?.username || 'Oyuncu',
+        name: p.character.name || p.profile?.username || 'Player',
         className: p.character.class_name || '',
         level: p.character.level || 1,
         online: true
@@ -2880,12 +2880,12 @@ async function openGrantItemPopover(anchorBtn, item) {
   const renderTargetRows = () => {
     if (!targetsEl) return;
     if (candidates.length === 0) {
-      targetsEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:6px;">Oyuncu karakteri bulunamadı.</div>';
+      targetsEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:6px;">No player characters found.</div>';
       return;
     }
     targetsEl.innerHTML = candidates.map((c, idx) => `
       <button type="button" class="bg3-grant-target-btn" data-grant-idx="${idx}">
-        <span class="bg3-grant-dot ${c.online ? 'is-online' : ''}" title="${c.online ? 'Masada Aktif' : 'Kayıtlı Karakter'}"></span>
+        <span class="bg3-grant-dot ${c.online ? 'is-online' : ''}" title="${c.online ? 'Online' : 'Offline'}"></span>
         <span class="bg3-grant-char-name">${esc(c.name)}</span>
         <span class="bg3-grant-char-meta">${esc(c.className ? `${c.className} ` : '')}Sv.${c.level}</span>
       </button>
@@ -2915,17 +2915,17 @@ async function openGrantItemPopover(anchorBtn, item) {
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.success) {
-            alert(data.error || 'Eşya verilemedi.');
+            alert(data.error || 'Failed to grant item.');
             btn.disabled = false;
             return;
           }
           closeGrantItemPopover();
-          const grantHtml = `🎁 <strong>${esc(item.name)}</strong>${qty > 1 ? ` x${qty}` : ''} → <strong>${esc(target.name)}</strong> çantasına verildi!`;
+          const grantHtml = `🎁 <strong>${esc(item.name)}</strong>${qty > 1 ? ` x${qty}` : ''} → <strong>${esc(target.name)}</strong> inventory!`;
           if (window.__webdnd_toast?.show) {
             window.__webdnd_toast.show(grantHtml, { variant: 'success', category: 'item_grant', groupKey: 'item_grant', html: true, durationMs: 3000 });
           }
         } catch (err) {
-          alert('Eşya verilirken hata oluştu: ' + err.message);
+          alert('Error granting item: ' + err.message);
           btn.disabled = false;
         }
       });
@@ -2996,7 +2996,7 @@ function renderItemForgeCatalog() {
   });
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<span style="font-size:11px; color:#94a3b8;">${q ? 'Aramayla eşleşen eşya yok.' : 'Bu filtrede eşya yok.'}</span>`;
+    listEl.innerHTML = `<span style="font-size:11px; color:#94a3b8;">${q ? 'No matching items.' : 'No items in this filter.'}</span>`;
     return;
   }
 
@@ -3013,11 +3013,11 @@ function renderItemForgeCatalog() {
           <div class="bg3-item-catalog-card-sub">${esc(rarityLabel)} • ${esc(spec)}</div>
         </div>
         <div style="display:flex; gap:3px; flex-shrink:0; align-items:center;">
-          <button type="button" class="atk-mini-btn bg3-forge-vis-btn ${isVis ? 'is-open' : 'is-hidden'}" data-item-id="${esc(it.id)}" title="${isVis ? 'Oyuncular görebilir (Tıkla: Gizle)' : 'Sadece DM görür (Tıkla: Oyunculara Aç)'}">${isVis ? '🌐 Açık' : '🔒 Gizli'}</button>
-          <button type="button" class="atk-mini-btn bg3-forge-grant-btn" data-item-id="${esc(it.id)}" title="Bu eşyayı bir oyuncuya ver">🎁 Ver</button>
+          <button type="button" class="atk-mini-btn bg3-forge-vis-btn ${isVis ? 'is-open' : 'is-hidden'}" data-item-id="${esc(it.id)}" title="${isVis ? 'Player Visible (Click: Hide)' : 'DM Only (Click: Reveal)'}">${isVis ? '🌐 Visible' : '🔒 Hidden'}</button>
+          <button type="button" class="atk-mini-btn bg3-forge-grant-btn" data-item-id="${esc(it.id)}" title="Grant item to a player">🎁 Grant</button>
           <button type="button" class="atk-mini-btn bg3-forge-json-btn" data-item-id="${esc(it.id)}" title="JSON olarak kopyala">📋</button>
-          <button type="button" class="atk-mini-btn bg3-forge-edit-btn" data-item-id="${esc(it.id)}" title="Düzenle">✏️</button>
-          <button type="button" class="atk-mini-btn is-del bg3-forge-del-btn" data-item-id="${esc(it.id)}" title="Sil">🗑</button>
+          <button type="button" class="atk-mini-btn bg3-forge-edit-btn" data-item-id="${esc(it.id)}" title="Edit">✏️</button>
+          <button type="button" class="atk-mini-btn is-del bg3-forge-del-btn" data-item-id="${esc(it.id)}" title="Delete">🗑</button>
         </div>
       </div>
     `;
@@ -3078,7 +3078,7 @@ function renderItemForgeCatalog() {
   listEl.querySelectorAll('.bg3-forge-del-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.itemId;
-      if (!id || !confirm('Bu eşyayı kütüphaneden silmek istiyor musunuz?')) return;
+      if (!id || !confirm('Delete this item from the library?')) return;
       try {
         const res = await fetch(`/api/items/${encodeURIComponent(id)}`, {
           method: 'DELETE',
@@ -3156,39 +3156,39 @@ function createItemForgeCondRow(data = {}) {
   const m = data.modifiers || {};
   row.innerHTML = `
     <div class="bg3-forge-fx-card-top">
-      <input type="text" class="input-light fx-c-label" placeholder="Etiket (örn: Odak Bonusu)" value="${escapeHtml(data.label || '')}" style="flex:1; font-size:10.5px;">
-      <button type="button" class="atk-mini-btn fx-row-del" title="Sil" style="color:#f87171;">✕</button>
+      <input type="text" class="input-light fx-c-label" placeholder="Label (e.g. Concentration Bonus)" value="${escapeHtml(data.label || '')}" style="flex:1; font-size:10.5px;">
+      <button type="button" class="atk-mini-btn fx-row-del" title="Delete" style="color:#f87171;">✕</button>
     </div>
     <div class="bg3-forge-fx-grid">
       <select class="atk-select fx-c-when">
         <option value="always" ${w.type === 'always' ? 'selected' : ''}>Her Zaman</option>
-        <option value="is_concentrating" ${w.type === 'is_concentrating' ? 'selected' : ''}>Odaklanırken</option>
-        <option value="hp_below_pct" ${w.type === 'hp_below_pct' ? 'selected' : ''}>Can % Altında</option>
-        <option value="hp_full" ${w.type === 'hp_full' ? 'selected' : ''}>Can Tamken</option>
-        <option value="target_has_condition" ${w.type === 'target_has_condition' ? 'selected' : ''}>Hedefte Durum Varsa</option>
+        <option value="is_concentrating" ${w.type === 'is_concentrating' ? 'selected' : ''}>While Concentrating</option>
+        <option value="hp_below_pct" ${w.type === 'hp_below_pct' ? 'selected' : ''}>HP Below %</option>
+        <option value="hp_full" ${w.type === 'hp_full' ? 'selected' : ''}>At Full HP</option>
+        <option value="target_has_condition" ${w.type === 'target_has_condition' ? 'selected' : ''}>Target Has Condition</option>
       </select>
       <select class="atk-select fx-c-kind">
-        <option value="" ${!w.attack_kind ? 'selected' : ''}>Tüm Saldırılar</option>
-        <option value="melee" ${w.attack_kind === 'melee' ? 'selected' : ''}>Yakın (Melee)</option>
+        <option value="" ${!w.attack_kind ? 'selected' : ''}>All Attacks</option>
+        <option value="melee" ${w.attack_kind === 'melee' ? 'selected' : ''}>Melee</option>
         <option value="ranged" ${w.attack_kind === 'ranged' ? 'selected' : ''}>Menzilli (Ranged)</option>
         <option value="weapon" ${w.attack_kind === 'weapon' ? 'selected' : ''}>Silah (Weapon)</option>
-        <option value="spell" ${w.attack_kind === 'spell' ? 'selected' : ''}>Büyü (Spell)</option>
+        <option value="spell" ${w.attack_kind === 'spell' ? 'selected' : ''}>Spell</option>
       </select>
-      <input type="number" class="input-light fx-c-thresh" placeholder="% (50)" value="${w.threshold ?? ''}" title="hp_below_pct eşiği">
-      <input type="text" class="input-light fx-c-condkey" placeholder="Durum key (bleeding)" value="${escapeHtml(w.conditionKey || '')}" title="target_has_condition anahtarı">
+      <input type="number" class="input-light fx-c-thresh" placeholder="% (50)" value="${w.threshold ?? ''}" title="hp_below_pct threshold">
+      <input type="text" class="input-light fx-c-condkey" placeholder="Condition key (bleeding)" value="${escapeHtml(w.conditionKey || '')}" title="target_has_condition key">
     </div>
     <div class="bg3-forge-fx-grid">
       <input type="number" class="input-light fx-c-ac" placeholder="+AC" value="${m.acBonus || ''}" title="+AC">
-      <input type="number" class="input-light fx-c-atk" placeholder="+Atk" value="${m.attackRollBonus || ''}" title="+Saldırı Zarı">
+      <input type="number" class="input-light fx-c-atk" placeholder="+Atk" value="${m.attackRollBonus || ''}" title="+Attack Roll">
       <input type="number" class="input-light fx-c-save" placeholder="+Save" value="${m.saveBonus || ''}" title="+Save">
       <input type="number" class="input-light fx-c-dc" placeholder="+DC" value="${m.spellSaveDcBonus || ''}" title="+Spell Save DC">
-      <input type="number" class="input-light fx-c-crit" placeholder="Crit-" value="${m.critThresholdReduction || ''}" title="Kritik eşik azaltma">
+      <input type="number" class="input-light fx-c-crit" placeholder="Crit-" value="${m.critThresholdReduction || ''}" title="Crit threshold reduction">
     </div>
     <div class="bg3-forge-fx-grid">
-      <input type="text" class="input-light fx-c-edice" placeholder="Zar (1d4)" value="${escapeHtml(m.extraDamageDice || '')}">
-      <input type="text" class="input-light fx-c-etype" placeholder="Tür (psychic)" value="${escapeHtml(m.extraDamageType || '')}">
-      <input type="number" class="input-light fx-c-flat" placeholder="Düz Hasar" value="${m.flatDamageBonus || ''}">
-      <input type="text" class="input-light fx-c-ftype" placeholder="Tür (acid)" value="${escapeHtml(m.flatDamageType || '')}">
+      <input type="text" class="input-light fx-c-edice" placeholder="Dice (1d4)" value="${escapeHtml(m.extraDamageDice || '')}">
+      <input type="text" class="input-light fx-c-etype" placeholder="Type (psychic)" value="${escapeHtml(m.extraDamageType || '')}">
+      <input type="number" class="input-light fx-c-flat" placeholder="Flat Dmg" value="${m.flatDamageBonus || ''}">
+      <input type="text" class="input-light fx-c-ftype" placeholder="Type (acid)" value="${escapeHtml(m.flatDamageType || '')}">
       <label class="bg3-forge-fx-mini-cb"><input type="checkbox" class="fx-c-adv" ${m.grantAdvantage ? 'checked' : ''}>Adv</label>
     </div>
   `;
@@ -3213,41 +3213,41 @@ function createItemForgeTrigRow(data = {}) {
   row.innerHTML = `
     <div class="bg3-forge-fx-card-top">
       <select class="atk-select fx-t-trigger" style="width:110px;">
-        <option value="on_hit" ${data.trigger === 'on_hit' ? 'selected' : ''}>on_hit (İsabet)</option>
+        <option value="on_hit" ${data.trigger === 'on_hit' ? 'selected' : ''}>on_hit (Hit)</option>
         <option value="on_crit" ${data.trigger === 'on_crit' ? 'selected' : ''}>on_crit (Kritik)</option>
-        <option value="on_damaged" ${data.trigger === 'on_damaged' ? 'selected' : ''}>on_damaged (Hasar Alınca)</option>
-        <option value="turn_start" ${data.trigger === 'turn_start' ? 'selected' : ''}>turn_start (Tur Başı)</option>
-        <option value="turn_end" ${data.trigger === 'turn_end' ? 'selected' : ''}>turn_end (Tur Sonu)</option>
-        <option value="on_kill" ${data.trigger === 'on_kill' ? 'selected' : ''}>on_kill (Öldürünce)</option>
+        <option value="on_damaged" ${data.trigger === 'on_damaged' ? 'selected' : ''}>on_damaged (Damaged)</option>
+        <option value="turn_start" ${data.trigger === 'turn_start' ? 'selected' : ''}>turn_start (Turn Start)</option>
+        <option value="turn_end" ${data.trigger === 'turn_end' ? 'selected' : ''}>turn_end (Turn End)</option>
+        <option value="on_kill" ${data.trigger === 'on_kill' ? 'selected' : ''}>on_kill (On Kill)</option>
       </select>
       <input type="text" class="input-light fx-t-label" placeholder="Etiket" value="${escapeHtml(data.label || '')}" style="flex:1; font-size:10.5px;">
-      <label class="bg3-forge-fx-mini-cb" title="Tur başına en fazla 1 kez"><input type="checkbox" class="fx-t-once" ${data.oncePerTurn ? 'checked' : ''}>1/Tur</label>
-      <button type="button" class="atk-mini-btn fx-row-del" title="Sil" style="color:#f87171;">✕</button>
+      <label class="bg3-forge-fx-mini-cb" title="Max once per turn"><input type="checkbox" class="fx-t-once" ${data.oncePerTurn ? 'checked' : ''}>1/Turn</label>
+      <button type="button" class="atk-mini-btn fx-row-del" title="Delete" style="color:#f87171;">✕</button>
     </div>
     <div class="bg3-forge-fx-grid">
       <select class="atk-select fx-t-kind">
-        <option value="bonusDamage" ${initKind === 'bonusDamage' ? 'selected' : ''}>Ek Hasar</option>
+        <option value="bonusDamage" ${initKind === 'bonusDamage' ? 'selected' : ''}>Bonus Damage</option>
         <option value="thornsDamage" ${initKind === 'thornsDamage' ? 'selected' : ''}>Diken/Misilleme</option>
-        <option value="heal" ${initKind === 'heal' ? 'selected' : ''}>Şifa (+HP)</option>
-        <option value="tempHp" ${initKind === 'tempHp' ? 'selected' : ''}>Geçici HP</option>
-        <option value="applyCondition" ${initKind === 'applyCondition' ? 'selected' : ''}>Durum Uygula</option>
-        <option value="grantMovement" ${initKind === 'grantMovement' ? 'selected' : ''}>+Hareket (ft)</option>
+        <option value="heal" ${initKind === 'heal' ? 'selected' : ''}>Heal (+HP)</option>
+        <option value="tempHp" ${initKind === 'tempHp' ? 'selected' : ''}>Temp HP</option>
+        <option value="applyCondition" ${initKind === 'applyCondition' ? 'selected' : ''}>Apply Condition</option>
+        <option value="grantMovement" ${initKind === 'grantMovement' ? 'selected' : ''}>+Movement (ft)</option>
       </select>
-      <input type="text" class="input-light fx-t-dice" placeholder="Zar (1d6)" value="${escapeHtml(spec.dice || '')}">
+      <input type="text" class="input-light fx-t-dice" placeholder="Dice (1d6)" value="${escapeHtml(spec.dice || '')}">
       <input type="number" class="input-light fx-t-flat" placeholder="Sabit / ft" value="${spec.flat ?? ''}">
-      <input type="text" class="input-light fx-t-type" placeholder="Tür (fire/acid)" value="${escapeHtml(spec.type || '')}">
-      <label class="bg3-forge-fx-mini-cb" title="Diken hasarı sadece yakın saldırıda"><input type="checkbox" class="fx-t-melee" ${spec.meleeOnly ? 'checked' : ''}>Yakın</label>
+      <input type="text" class="input-light fx-t-type" placeholder="Type (fire/acid)" value="${escapeHtml(spec.type || '')}">
+      <label class="bg3-forge-fx-mini-cb" title="Thorns triggers on melee only"><input type="checkbox" class="fx-t-melee" ${spec.meleeOnly ? 'checked' : ''}>Melee</label>
     </div>
     <div class="bg3-forge-fx-grid">
       <select class="atk-select fx-t-condkey">
-        <option value="">— Durum (isteğe bağlı) —</option>
+        <option value="">— Condition (optional) —</option>
         ${condChoices.map(c => `<option value="${escapeHtml(c.key)}" ${spec.key === c.key ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
       </select>
-      <input type="number" class="input-light fx-t-dur" placeholder="Tur" value="${spec.duration || ''}" title="Durum süresi">
+      <input type="number" class="input-light fx-t-dur" placeholder="Rds" value="${spec.duration || ''}" title="Duration (rounds)">
       <select class="atk-select fx-t-target">
-        <option value="target" ${(spec.target || '') === 'target' ? 'selected' : ''}>Hedef</option>
+        <option value="target" ${(spec.target || '') === 'target' ? 'selected' : ''}>Target</option>
         <option value="self" ${spec.target === 'self' ? 'selected' : ''}>Kendi</option>
-        <option value="attacker" ${spec.target === 'attacker' ? 'selected' : ''}>Saldıran</option>
+        <option value="attacker" ${spec.target === 'attacker' ? 'selected' : ''}>Attacker</option>
       </select>
       <input type="text" class="input-light fx-t-saveab" placeholder="Save (DEX)" value="${escapeHtml(spec.saveAbility || '')}">
       <input type="number" class="input-light fx-t-savedc" placeholder="DC" value="${spec.saveDc || ''}">
@@ -3264,25 +3264,25 @@ function createItemForgeAbRow(data = {}) {
   row._abId = data.id || null;
   row.innerHTML = `
     <div class="bg3-forge-fx-card-top">
-      <input type="text" class="input-light fx-a-name" placeholder="Yetenek Adı (Misty Step)" value="${escapeHtml(data.name || '')}" style="flex:1; font-size:10.5px;">
-      <button type="button" class="atk-mini-btn fx-row-del" title="Sil" style="color:#f87171;">✕</button>
+      <input type="text" class="input-light fx-a-name" placeholder="Ability Name (Misty Step)" value="${escapeHtml(data.name || '')}" style="flex:1; font-size:10.5px;">
+      <button type="button" class="atk-mini-btn fx-row-del" title="Delete" style="color:#f87171;">✕</button>
     </div>
     <div class="bg3-forge-fx-grid">
-      <input type="text" class="input-light fx-a-preset" list="item-forge-preset-datalist" placeholder="Bağlı Büyü/Preset" value="${escapeHtml(data.presetName || '')}">
+      <input type="text" class="input-light fx-a-preset" list="item-forge-preset-datalist" placeholder="Linked Spell/Preset" value="${escapeHtml(data.presetName || '')}">
       <select class="atk-select fx-a-cost">
-        <option value="action" ${(data.actionCost || 'action') === 'action' ? 'selected' : ''}>Aksiyon</option>
+        <option value="action" ${(data.actionCost || 'action') === 'action' ? 'selected' : ''}>Action</option>
         <option value="bonus_action" ${data.actionCost === 'bonus_action' ? 'selected' : ''}>Bonus</option>
-        <option value="reaction" ${data.actionCost === 'reaction' ? 'selected' : ''}>Tepki</option>
+        <option value="reaction" ${data.actionCost === 'reaction' ? 'selected' : ''}>Reaction</option>
         <option value="free" ${data.actionCost === 'free' ? 'selected' : ''}>Serbest</option>
       </select>
-      <input type="number" class="input-light fx-a-charges" min="1" max="20" placeholder="Şarj" value="${data.maxCharges ?? 1}" title="Maksimum Şarj">
+      <input type="number" class="input-light fx-a-charges" min="1" max="20" placeholder="Chg" value="${data.maxCharges ?? 1}" title="Max Charges">
       <select class="atk-select fx-a-rest">
-        <option value="short_rest" ${(data.restType || 'short_rest') === 'short_rest' ? 'selected' : ''}>Kısa Dinlenme</option>
-        <option value="long_rest" ${data.restType === 'long_rest' ? 'selected' : ''}>Uzun Dinlenme</option>
-        <option value="per_turn" ${data.restType === 'per_turn' ? 'selected' : ''}>Her Tur</option>
+        <option value="short_rest" ${(data.restType || 'short_rest') === 'short_rest' ? 'selected' : ''}>Short Rest</option>
+        <option value="long_rest" ${data.restType === 'long_rest' ? 'selected' : ''}>Long Rest</option>
+        <option value="per_turn" ${data.restType === 'per_turn' ? 'selected' : ''}>Per Turn</option>
       </select>
     </div>
-    <input type="text" class="input-light fx-a-desc" placeholder="Kısa açıklama (isteğe bağlı)..." value="${escapeHtml(data.description || '')}" style="width:100%; font-size:10px; margin-top:3px;">
+    <input type="text" class="input-light fx-a-desc" placeholder="Short description (optional)..." value="${escapeHtml(data.description || '')}" style="width:100%; font-size:10px; margin-top:3px;">
   `;
   row.querySelector('.fx-row-del')?.addEventListener('click', () => row.remove());
   return row;
@@ -3337,7 +3337,7 @@ function readItemForgeEffectsForm() {
     if (whenType === 'hp_below_pct') when.threshold = Math.max(1, Math.min(99, num('fx-c-thresh') || 50));
     if (whenType === 'target_has_condition' && val('fx-c-condkey')) when.conditionKey = val('fx-c-condkey');
     conditionalModifiers.push({
-      label: val('fx-c-label') || 'Koşullu Bonus',
+      label: val('fx-c-label') || 'Conditional Bonus',
       when,
       modifiers: {
         acBonus: num('fx-c-ac'),
@@ -3381,7 +3381,7 @@ function readItemForgeEffectsForm() {
     }
     triggeredEffects.push({
       trigger: val('fx-t-trigger') || 'on_hit',
-      label: val('fx-t-label') || 'Eşya Efekti',
+      label: val('fx-t-label') || 'Item Effect',
       oncePerTurn: Boolean(row.querySelector('.fx-t-once')?.checked),
       effects
     });
@@ -3638,7 +3638,7 @@ function initItemForgeModule() {
 
       const name = gStr('item-forge-name');
       if (!name) {
-        alert('Lütfen eşya adını girin.');
+        alert('Please enter an item name.');
         return;
       }
 
@@ -3750,7 +3750,7 @@ function initItemForgeModule() {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          alert(err.error || 'Eşya kaydedilemedi.');
+          alert(err.error || 'Failed to save item.');
           return;
         }
         const saved = await res.json();
@@ -3764,7 +3764,7 @@ function initItemForgeModule() {
           if (typeof window.__bg3RefreshOpenEquipWidgets === 'function') window.__bg3RefreshOpenEquipWidgets();
         }
         resetItemForgeForm();
-        const itemMsg = `⚒️ <strong>"${escapeHtml(name)}"</strong> eşya kütüphanesine kaydedildi!`;
+        const itemMsg = `⚒️ Saved <strong>"${escapeHtml(name)}"</strong> to the item library!`;
         if (window.__webdnd_toast?.show) {
           window.__webdnd_toast.show(itemMsg, { variant: 'success', category: 'save', groupKey: 'item_save', html: true, durationMs: 2600 });
         }

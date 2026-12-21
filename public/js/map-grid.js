@@ -558,8 +558,8 @@
       const totalEl = document.getElementById('grid-info-total');
 
       if (dimEl) dimEl.textContent = `${w} × ${h} px`;
-      if (cellsEl) cellsEl.textContent = `${cols} sütun × ${rows} satır`;
-      if (totalEl) totalEl.textContent = `${total.toLocaleString()} Hücre (${cols * 5}×${rows * 5} ft)`;
+      if (cellsEl) cellsEl.textContent = `${cols} cols × ${rows} rows`;
+      if (totalEl) totalEl.textContent = `${total.toLocaleString()} Cells (${cols * 5}×${rows * 5} ft)`;
     }
 
     setSetting(key, val, emit = true) {

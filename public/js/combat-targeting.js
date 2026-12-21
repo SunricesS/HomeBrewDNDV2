@@ -519,7 +519,7 @@
       return {
         type: 'marker',
         id: m.id,
-        name: m.name || 'İşaret',
+        name: m.name || 'Marker',
         data: m,
         tokenEl
       };
@@ -531,7 +531,7 @@
         type: 'character',
         id: p.character.id,
         playerId: p.id,
-        name: p.character.name || 'Oyuncu',
+        name: p.character.name || 'Player',
         data: p.character,
         tokenEl
       };
@@ -544,7 +544,7 @@
           type: 'character',
           id: p.character.id,
           playerId: p.id,
-          name: p.character.name || 'Oyuncu',
+          name: p.character.name || 'Player',
           data: p.character,
           tokenEl
         };
@@ -579,7 +579,7 @@
           type: 'character',
           id: p.character.id,
           playerId: p.id,
-          name: p.character.name || 'Oyuncu',
+          name: p.character.name || 'Player',
           data: p.character,
           tokenEl: findTokenEl('character', p.character.id)
         };
@@ -828,7 +828,7 @@
     const cp = window.WebDndCombatPreview;
     if (!cp || !targetData) return null;
     if (manualBlocked === 'exclude_self') {
-      return { status: 'blocked', tone: 'blocked', badgeText: '🚫 Öz Hedef', subTags: [] };
+      return { status: 'blocked', tone: 'blocked', badgeText: '🚫 Self Target', subTags: [] };
     }
     const tgtEl = targetData.tokenEl;
     const atkEnt = resolveFullAttackerEntity(session?.attacker);
@@ -1044,7 +1044,7 @@
             ↩️ Geri Al
           </button>
           <button type="button" class="bg3-multi-btn bg3-multi-btn-cancel" id="bg3-targeting-cancel-btn">
-            ✕ İptal (ESC)
+            ✕ Cancel (ESC)
           </button>
         </div>
       `;
@@ -1065,16 +1065,16 @@
     }
 
     if (targeting.targetType === 'aoe') {
-      const shapeNames = { circle: 'Daire', cone: 'Koni', line: 'Hat', square: 'Kare' };
+      const shapeNames = { circle: 'Circle', cone: 'Cone', line: 'Line', square: 'Square' };
       const shapeLabel = shapeNames[targeting.aoeShape] || 'Alan';
       bar.innerHTML = `
         <div class="bg3-multi-bar-left">
           <span class="bg3-multi-bar-title">💥 ${escapeHtml(preset.name)}</span>
-          <span class="bg3-multi-bar-count">${shapeLabel}: <strong>${targeting.aoeRadius} Kare</strong> • Haritada noktaya sol tıkla</span>
+          <span class="bg3-multi-bar-count">${shapeLabel}: <strong>${targeting.aoeRadius} Cells</strong> • Left-click map to place</span>
         </div>
         <div class="bg3-multi-bar-actions">
           <button type="button" class="bg3-multi-btn bg3-multi-btn-cancel" id="bg3-targeting-cancel-btn">
-            ✕ İptal (Sağ Tık / ESC)
+            ✕ Cancel (Right-Click / ESC)
           </button>
         </div>
       `;
@@ -1090,11 +1090,11 @@
     bar.innerHTML = `
       <div class="bg3-multi-bar-left">
         <span class="bg3-multi-bar-title">${isGroundPlacement ? '🌀' : '🎯'} ${escapeHtml(preset.name)}</span>
-        <span class="bg3-multi-bar-count">${isGroundPlacement ? 'Haritada bir konuma sol tıkla' : 'Bir hedef tokene sol tıkla'}</span>
+        <span class="bg3-multi-bar-count">${isGroundPlacement ? 'Left-click a location on the map' : 'Left-click a target token'}</span>
       </div>
       <div class="bg3-multi-bar-actions">
         <button type="button" class="bg3-multi-btn bg3-multi-btn-cancel" id="bg3-targeting-cancel-btn">
-          ✕ İptal (Sağ Tık / ESC)
+          ✕ Cancel (Right-Click / ESC)
         </button>
       </div>
     `;
@@ -1264,9 +1264,9 @@
         <div class="bg3-slot-popover-title">
           ${iconHtml}
           <span>${escapeHtml(preset.name)}</span>
-          <span class="bg3-slot-base-chip">${escapeHtml(t('spell_slot_picker_title', {}, 'Büyü Slotu Seç'))}</span>
+          <span class="bg3-slot-base-chip">${escapeHtml(t('spell_slot_picker_title', {}, 'Choose Spell Slot'))}</span>
         </div>
-        <button type="button" id="bg3-slot-popover-close-btn" class="bg3-targeting-cancel-btn" style="padding:3px 9px; font-size:11px;">${escapeHtml(t('spell_slot_cancel', {}, 'İptal'))} (ESC)</button>
+        <button type="button" id="bg3-slot-popover-close-btn" class="bg3-targeting-cancel-btn" style="padding:3px 9px; font-size:11px;">${escapeHtml(t('spell_slot_cancel', {}, 'Cancel'))} (ESC)</button>
       </div>
       <div class="bg3-slot-level-grid">
         ${levelButtonsHtml}
@@ -1486,7 +1486,7 @@
         }
 
         if (isGroundPlacement) {
-          updateCursorBadge(clientX, clientY, `<span>🌀 <strong>${escapeHtml(preset.name)}</strong></span><span style="opacity:0.75;">Konum Seç (Sol Tık)</span>`);
+          updateCursorBadge(clientX, clientY, `<span>🌀 <strong>${escapeHtml(preset.name)}</strong></span><span style="opacity:0.75;">Pick Location (Left-Click)</span>`);
         } else {
           const insideTargets = findTokensForShape(shapeParams, {
             maxTargets: targeting.targetType === 'aoe' && targeting.maxTargets > 1 ? targeting.maxTargets : 0,
@@ -1502,7 +1502,7 @@
           updateCursorBadge(
             clientX,
             clientY,
-            `<span>💥 <strong>${escapeHtml(preset.name)}</strong> (${targeting.aoeRadius} Kare${maxTag})</span><span style="color:#fca5a5;">${insideTargets.length} Hedef</span>`
+            `<span>💥 <strong>${escapeHtml(preset.name)}</strong> (${targeting.aoeRadius} Cells${maxTag})</span><span style="color:#fca5a5;">${insideTargets.length} Target(s)</span>`
           );
         }
         return;
@@ -1524,13 +1524,13 @@
           updateCursorBadge(
             clientX,
             clientY,
-            `<span>🎯 <strong>${session.selectionStack.length} / ${targeting.maxTargets}</strong></span><span>${remain} seçim hakkı</span>`
+            `<span>🎯 <strong>${session.selectionStack.length} / ${targeting.maxTargets}</strong></span><span>${remain} remaining</span>`
           );
         } else {
           updateCursorBadge(
             clientX,
             clientY,
-            `<span><strong>${escapeHtml(preset.name)}</strong></span><span>Hedef Token Seç</span>`
+            `<span><strong>${escapeHtml(preset.name)}</strong></span><span>Select Target Token</span>`
           );
         }
         return;
@@ -1558,7 +1558,7 @@
         const chk = window.__webdnd_fog.canTargetToken(atkOrigin, tgtCenter, hoveredData);
         if (!chk.allowed) {
           hoverBlocked = chk.reason;
-          hoverBlockedMsg = chk.reason === 'wall_blocked' ? '🧱 Görüş Engelli' : '🚫 Görüş Dışı';
+          hoverBlockedMsg = chk.reason === 'wall_blocked' ? '🧱 Line of Sight Blocked' : '🚫 Out of Sight';
         }
       }
       if (!hoverBlocked) {
@@ -1566,8 +1566,8 @@
         if (!hoverRangeInfo.allowed) {
           hoverBlocked = hoverRangeInfo.reason === 'out_of_range_airborne' ? 'out_of_range_airborne' : 'out_of_range';
           hoverBlockedMsg = hoverRangeInfo.reason === 'out_of_range_airborne'
-            ? `📏 Menzil Dışı (Havada • ${hoverRangeInfo.distCells}/${hoverRangeInfo.maxRange})`
-            : `📏 Menzil Dışı (${hoverRangeInfo.distCells}/${hoverRangeInfo.maxRange})`;
+            ? `📏 Out of Range (Airborne • ${hoverRangeInfo.distCells}/${hoverRangeInfo.maxRange})`
+            : `📏 Out of Range (${hoverRangeInfo.distCells}/${hoverRangeInfo.maxRange})`;
         }
       }
 
@@ -1608,7 +1608,7 @@
         ? ` <strong style="color:#fde68a;">[${escapeHtml(session._lastHoverPreview.badgeText)}]</strong>`
         : '';
       const disadvWarn = hoverRangeInfo?.disadvantage
-        ? `<span style="color:#f59e0b;">⚠️ Uzun Menzil (${hoverRangeInfo.distCells} Kare • Dezavantaj)</span>`
+        ? `<span style="color:#f59e0b;">⚠️ Long Range (${hoverRangeInfo.distCells} Cells • Disadvantage)</span>`
         : '';
 
       if (targeting.targetType === 'multi') {
@@ -1685,7 +1685,7 @@
           const groundTarget = {
             type: 'ground',
             id: 'ground_point',
-            name: `${preset.actionNature === 'summon' || preset.spawnTokenConfig ? 'Çağrı' : 'Işınlanma'} Konumu (${Math.round(coords.x)}, ${Math.round(coords.y)})`,
+            name: `${preset.actionNature === 'summon' || preset.spawnTokenConfig ? 'Summon' : 'Teleport'} Location (${Math.round(coords.x)}, ${Math.round(coords.y)})`,
             x: Math.round(coords.x - 25),
             y: Math.round(coords.y - 25),
             data: { name: preset.name, ac: 10, hp: 100, maxHp: 100 },
@@ -1736,7 +1736,7 @@
         if (e.target.closest('#game-map')) {
           e.preventDefault();
           e.stopPropagation();
-          showToastHint('🎯 Hedeflemek için bir tokenin üzerine sol tıklayın', '#fbbf24');
+          showToastHint('🎯 Left-click a token to target', '#fbbf24');
         }
         return;
       }
@@ -1766,8 +1766,8 @@
         if (!chk.allowed) {
           showToastHint(
             chk.reason === 'wall_blocked'
-              ? '🧱 Hedef duvar arkasında! Saldırı/büyü duvarı geçemez.'
-              : '🚫 Bu hedef görüş alanı dışında veya kapalı bir iç mekânda!',
+              ? '🧱 Line of Sight Blocked by wall!'
+              : '🚫 Target is out of sight or inside an unrevealed interior!',
             '#ef4444'
           );
           return;
@@ -1778,8 +1778,8 @@
       if (!rangeChk.allowed) {
         showToastHint(
           rangeChk.reason === 'out_of_range_airborne'
-            ? `🪽 Hedef havada ve yakın erişim dışında! (${rangeChk.distCells} / Maks ${rangeChk.maxRange} Kare)`
-            : `🚫 Hedef menzil dışında! (${rangeChk.distCells} / Maks ${rangeChk.maxRange} Kare)`,
+            ? `🪽 Target is airborne and out of melee reach! (${rangeChk.distCells} / Max ${rangeChk.maxRange} Cells)`
+            : `🚫 Out of Range! (${rangeChk.distCells} / Max ${rangeChk.maxRange} Cells)`,
           '#ef4444'
         );
         return;
@@ -1802,7 +1802,7 @@
           item => item.type === targetData.type && String(item.id) === String(targetData.id)
         );
         if (alreadyChosen) {
-          showToastHint('⚠️ Bu yetenek aynı hedefe birden fazla kez uygulanamaz', '#ef4444');
+          showToastHint('⚠️ Cannot target the same creature multiple times', '#ef4444');
           return;
         }
       }
@@ -1986,8 +1986,8 @@
 
       // Oyun loguna özet yaz
       if (typeof addLogHtml === 'function') {
-        const atkName = escapeHtml(payload.attacker?.name || 'Savaşçı');
-        const presetName = escapeHtml(payload.preset?.name || 'Aksiyon');
+        const atkName = escapeHtml(payload.attacker?.name || 'Combatant');
+        const presetName = escapeHtml(payload.preset?.name || 'Action');
         const targetSummary = targets.length > 0
           ? targets.map(tgt => `${escapeHtml(tgt.name)}${tgt.count > 1 ? ` (x${tgt.count})` : ''}`).join(', ')
           : (payload.aoeCenter ? `Alan (${Math.round(payload.aoeCenter.x)}, ${Math.round(payload.aoeCenter.y)})` : 'Hedefsiz');
@@ -2131,7 +2131,7 @@
               y1: rPos.y + rPos.size / 2,
               x2: res.startCx,
               y2: res.startCy,
-              name: c.name || 'Düşman'
+              name: c.name || 'Enemy'
             });
           }
         });
@@ -2166,25 +2166,25 @@
         }
       }
 
-      const oaWarn = ev.oaThreats?.length > 0 ? `<span style="color:#fca5a5;">⚔️ Fırsat Saldırısı Riski!</span>` : '';
+      const oaWarn = ev.oaThreats?.length > 0 ? `<span style="color:#fca5a5;">⚔️ Opportunity Attack Risk!</span>` : '';
       const elevBadge = (ev.elevationDeltaFt && Math.abs(ev.elevationDeltaFt) > 0)
         ? `<span style="color:${ev.elevationDeltaFt > 0 ? '#fde68a' : '#bae6fd'};">${ev.elevationDeltaFt > 0 ? `⛰️ +${ev.elevationDeltaFt} ft` : `⬇️ ${ev.elevationDeltaFt} ft`}</span>`
         : '';
       const fallWarn = ev.fallDamageRisk
-        ? `<span style="color:#fbbf24;">⚠️ Düşme Hasarı Riski (-${ev.fallDamageAltitudeFt} ft)</span>`
+        ? `<span style="color:#fbbf24;">⚠️ Fall Damage Risk (-${ev.fallDamageAltitudeFt} ft)</span>`
         : '';
       if (ev.valid) {
         const extraHints = [elevBadge, fallWarn, oaWarn].filter(Boolean).join('');
         updateCursorBadge(
           clientX,
           clientY,
-          `<span>🦘 <strong>${Math.round(ev.distanceFt)} ft</strong> (${ev.distanceCells} kare)</span>${extraHints || '<span>Sol tık: Zıpla • ESC: İptal</span>'}`
+          `<span>🦘 <strong>${Math.round(ev.distanceFt)} ft</strong> (${ev.distanceCells} cells)</span>${extraHints || '<span>Left-click: Jump • ESC: Cancel</span>'}`
         );
       } else {
         updateCursorBadge(
           clientX,
           clientY,
-          `<span>🦘 <strong>Zıpla</strong></span><span style="color:#f87171;">🚫 ${escapeHtml(ev.reason || 'Geçersiz hedef')}</span>`
+          `<span>🦘 <strong>Jump</strong></span><span style="color:#f87171;">🚫 ${escapeHtml(ev.reason || 'Invalid target')}</span>`
         );
       }
     };
@@ -2220,7 +2220,7 @@
       e.stopPropagation();
       const ev = evaluatePoint(e.clientX, e.clientY);
       if (!ev.valid) {
-        showToastHint(`🦘 ${ev.reason || 'Buraya zıplanamaz!'}`, '#ef4444');
+        showToastHint(`🦘 ${ev.reason || 'Cannot jump here!'}`, '#ef4444');
         return;
       }
       finishWithConfirm(jumpSession, {
@@ -2247,7 +2247,7 @@
     };
 
     const jumpSession = {
-      preset: { id: 'common_jump', name: 'Zıpla (Jump)' },
+      preset: { id: 'common_jump', name: 'Jump' },
       attacker,
       isFinalizing: false,
       onConfirm,

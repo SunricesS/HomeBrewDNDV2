@@ -396,13 +396,13 @@ test('Socket Integration & BG3 High Ground (+2) / Low Ground (-2) in preview and
   pSock.sockEmitted.length = 0;
   await pSock.trigger('playerMovement', { id: 'p_elev', x: 250, y: 100, drop: true });
   assert.equal(state.players['p_elev'].x, 50);
-  assert.ok(pSock.sockEmitted.some(e => e.ev === 'turnResourceError' && e.payload.message.includes('Duvar')));
+  assert.ok(pSock.sockEmitted.some(e => e.ev === 'turnResourceError' && /Wall/i.test(e.payload.message)));
 
   // Oyuncu +15 ft balkona yürüyerek çıkamaz (blockWalkEdge: true)
   pSock.sockEmitted.length = 0;
   await pSock.trigger('playerMovement', { id: 'p_elev', x: 50, y: 200, drop: true });
   assert.equal(state.players['p_elev'].y, 100);
-  assert.ok(pSock.sockEmitted.some(e => e.ev === 'turnResourceError' && e.payload.message.includes('Yüksek Platform')));
+  assert.ok(pSock.sockEmitted.some(e => e.ev === 'turnResourceError' && /High Platform|Elevated/i.test(e.payload.message)));
 
   // DM Override ile oyuncuyu +15 ft balkona taşıyabilir -> altitude otomatik 15 olur!
   await dmSock.trigger('playerMovement', { id: 'p_elev', x: 50, y: 200, drop: true, dmFreeMove: true });
@@ -440,9 +440,9 @@ test('Socket Integration & BG3 High Ground (+2) / Low Ground (-2) in preview and
   });
   assert.equal(prevHigh.attackBonus - prevFlat.attackBonus, 2);
   assert.ok(prevHigh.chancePct > prevFlat.chancePct);
-  assert.ok(prevHigh.subTags.includes('↑ Yüksek Zemin +2'));
+  assert.ok(prevHigh.subTags.includes('↑ High Ground (+2)'));
   assert.equal(prevLow.elevationModifier.bonus, -2);
-  assert.ok(prevLow.subTags.includes('↓ Alçak Zemin -2'));
+  assert.ok(prevLow.subTags.includes('↓ Low Ground (-2)'));
 
   // Yakın dövüşte High Ground uygulanmaz
   const meleeMod = combatPreview.computeElevationAttackModifier({ isMeleeAttack: true, attackerAltitude: 15, targetAltitude: 0 });
@@ -467,7 +467,7 @@ test('Socket Integration & BG3 High Ground (+2) / Low Ground (-2) in preview and
     }
   }, { status() { return this; }, json(o) { apiResBody = o; return o; } });
   assert.equal(apiResBody.attacks[0].modifiedRoll, 18);
-  assert.ok(apiResBody.attacks[0].logDetails.rollBreakdown.includes('Yüksek Zemin +2'));
+  assert.ok(apiResBody.attacks[0].logDetails.rollBreakdown.includes('High Ground (+2)'));
 
   // Saved Maps normalizeSavedMapRecord + persistence uyumu (legacy tablolara dokunmaz)
   const savedRec = normalizeSavedMapRecord({

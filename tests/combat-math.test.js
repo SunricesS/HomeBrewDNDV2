@@ -6,6 +6,7 @@ const {
   rollAdvantage,
   rollDisadvantage,
   normalizeDamageType,
+  getDamageTypeLabel,
   getDamageTypeTurkish,
   hasDamageImmunity,
   hasDamageResistance,
@@ -22,8 +23,9 @@ test('normalizeDamageType and getDamageTypeTurkish handle TR and EN aliases', ()
   assert.equal(normalizeDamageType('soğuk'), 'cold');
   assert.equal(normalizeDamageType('kesme'), 'slashing');
   assert.equal(normalizeDamageType('Gök Gürültüsü'), 'thunder');
-  assert.equal(getDamageTypeTurkish('radiant'), 'Işıltı (Kutsal)');
-  assert.equal(getDamageTypeTurkish('ates'), 'Ateş');
+  assert.equal(getDamageTypeLabel('radiant'), 'Radiant');
+  assert.equal(getDamageTypeTurkish('radiant'), 'Radiant');
+  assert.equal(getDamageTypeTurkish('ates'), 'Fire');
 });
 
 test('hasDamageImmunity, Resistance, Vulnerability and cancellation rules', () => {
@@ -184,7 +186,7 @@ test('mergeEntityDefensesIntoEffects and Nat-20 critical 2x dice math (bonus not
   );
   // 4d6 max = 24, +3 flat bonus = 27
   assert.equal(critHit.damage, 27);
-  assert.match(critHit.breakdown, /4d6 \(KRİT x2 zar\)/);
+  assert.match(critHit.breakdown, /4d6 \(CRIT x2 dice\)/);
 
   // Critical Spell Damage via dice object doubles dice count without doubling flat bonus
   const critSpell = rollSpellDamage(

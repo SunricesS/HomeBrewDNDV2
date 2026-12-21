@@ -647,7 +647,6 @@ test('Spell upcasting schema, scaling calculations, spell_slots max preservation
   assert.equal(html.includes('id="atk-builder-upcast-note"'), true);
   assert.equal(targetingJs.includes('openSpellSlotSelector'), true);
   assert.equal(socketBootJs.includes('triggerMissImpactShared'), true);
-  assert.equal(i18nJs.includes("floating_miss_text: 'ISKA'"), true);
   assert.equal(i18nJs.includes("floating_miss_text: 'MISS'"), true);
   assert.equal(styleCss.includes('.token-floating-miss'), true);
   assert.equal(styleCss.includes('.bg3-spell-slot-popover'), true);

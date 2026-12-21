@@ -332,7 +332,7 @@
       viewers.push({
         id: pid,
         characterId: p.character.id,
-        name: p.character.name || 'Oyuncu',
+        name: p.character.name || 'Player',
         x: center.x,
         y: center.y,
         altitude: Number(p.altitude ?? p.character?.altitude ?? 0) || 0,
@@ -690,11 +690,11 @@
         const btnIcon = (isDmView && door.isLocked && !door.isOpen) ? '🔒' : '🚪';
         const btnTitle = isDmView
           ? (door.isOpen
-              ? 'Açık Kapı • Sol tık: Kapat • Sağ tık/Shift+Tık: Kilitle'
+              ? 'Open Door • Click: Close • Right-Click/Shift+Click: Lock'
               : (door.isLocked
-                  ? 'Kilitli Kapı • Sol tık: Aç • Sağ tık/Shift+Tık: Kilidi Aç'
-                  : 'Kapalı Kapı • Sol tık: Aç • Sağ tık/Shift+Tık: Kilitle'))
-          : (door.isOpen ? 'Açık Kapı — Kapatmak için tıkla' : 'Kapalı Kapı — Açmak için tıkla');
+                  ? 'Locked Door • Click: Open • Right-Click/Shift+Click: Unlock'
+                  : 'Closed Door • Click: Open • Right-Click/Shift+Click: Lock'))
+          : (door.isOpen ? 'Open Door — Click to close' : 'Closed Door — Click to open');
         btnParts.push(
           `<button type="button" class="map-door-btn ${btnStateCls}" data-door-id="${escapeHtml(door.id)}" style="left:${midX}px; top:${midY}px;" title="${escapeHtml(btnTitle)}">${btnIcon}</button>`
         );
@@ -880,7 +880,7 @@
       emitFogStateToServer();
     } else if (activeEditorTool === 'interior-poly' && currentPointsDraft.length >= 3) {
       pushUndoSnapshot();
-      const name = `Bölge ${(fogState.interiors?.length || 0) + 1}`;
+      const name = `Region ${(fogState.interiors?.length || 0) + 1}`;
       const zone = math
         ? math.normalizeInteriorZone({ name, points: currentPointsDraft, manuallyRevealed: false, roofElevationFt: 0 }, w, h)
         : { id: `int_${Date.now()}`, name, points: currentPointsDraft, manuallyRevealed: false, roofElevationFt: 0 };
@@ -927,22 +927,22 @@
     const presets = [10, 15, 20, 30, -10];
     pop.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; font-weight:800; color:#fde68a;">
-        <span>🏔️ ${escapeHtml(ez.name || 'Yükselti')}</span>
+        <span>🏔️ ${escapeHtml(ez.name || 'Elevation')}</span>
         <button type="button" class="atk-mini-btn" data-elev-close="1">✕</button>
       </div>
       <div class="bg3-elevation-presets">
         ${presets.map(v => `<button type="button" class="bg3-elev-chip-btn${curFt === v ? ' active' : ''}" data-elev-val="${v}">${v > 0 ? `+${v}` : v} ft</button>`).join('')}
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <span style="color:#cbd5e1;">Özel (ft):</span>
+        <span style="color:#cbd5e1;">Custom (ft):</span>
         <input type="number" class="input-light" data-elev-input="1" min="-60" max="200" step="5" value="${curFt}" style="width:70px; padding:2px 6px; font-size:11px;" />
       </div>
       <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#e2e8f0;">
         <input type="checkbox" data-elev-block="1" ${ez.blockWalkEdge !== false ? 'checked' : ''} />
-        <span>Kenardan yürünemesin (Zıpla/Uç)</span>
+        <span>Block walking off edge (Jump/Fly only)</span>
       </label>
       <div style="display:flex; justify-content:space-between; gap:6px; margin-top:2px;">
-        <button type="button" class="atk-mini-btn" data-elev-del="1" style="color:#fca5a5;">🗑️ Sil</button>
+        <button type="button" class="atk-mini-btn" data-elev-del="1" style="color:#fca5a5;">🗑️ Delete</button>
         <button type="button" class="atk-mini-btn" data-elev-done="1" style="color:#86efac;">✓ Tamam</button>
       </div>
     `;
@@ -1043,8 +1043,8 @@
     if (toggleBtn) {
       toggleBtn.classList.toggle('active', editorActive);
       toggleBtn.textContent = editorActive
-        ? t('map_editor_stop_btn', {}, '🛠️ Harita Edit Modunu Kapat (ESC)')
-        : t('map_editor_start_btn', {}, '🛠️ Harita Edit Modunu Aç (Duvar / İç Mekân)');
+        ? t('map_editor_stop_btn', {}, '🛠️ Exit Map Edit Mode (ESC)')
+        : t('map_editor_start_btn', {}, '🛠️ Toggle Map Edit Mode (Walls / Interiors)');
     }
 
     const toolbar = document.getElementById('map-editor-floating-bar');
@@ -1397,7 +1397,7 @@
     const nameInput = document.getElementById('saved-map-name-input');
     if (nameInput && !overrideId) nameInput.value = '';
     if (typeof addLog === 'function') {
-      addLog(`💾 "${payload.name}" harita kütüphanesine kaydedildi.`, '#38bdf8');
+      addLog(`💾 Saved "${payload.name}" to map library.`, '#38bdf8');
     }
     renderSavedMapsLibrary();
   }
@@ -1449,7 +1449,7 @@
 
     const all = getCombinedSavedMaps();
     if (all.length === 0) {
-      listEl.innerHTML = `<p class="empty-state-text" style="font-size:11px; margin:4px 0;">${escapeHtml(t('saved_maps_empty', {}, 'Henüz kayıtlı harita yok.'))}</p>`;
+      listEl.innerHTML = `<p class="empty-state-text" style="font-size:11px; margin:4px 0;">${escapeHtml(t('saved_maps_empty', {}, 'No saved maps yet.'))}</p>`;
       return;
     }
 
@@ -1464,12 +1464,12 @@
           <div class="saved-map-thumb-wrap">${thumbHtml}</div>
           <div class="saved-map-info">
             <div class="saved-map-title">${escapeHtml(m.name)}</div>
-            <div class="saved-map-meta">🧱 ${wallCount} Duvar • 🏠 ${roomCount} Oda • ${m.fog_enabled ? '🌫️ Sis Açık' : '☀️ Sis Kapalı'}</div>
+            <div class="saved-map-meta">🧱 ${wallCount} Walls • 🏠 ${roomCount} Rooms • ${m.fog_enabled ? '🌫️ Fog On' : '☀️ Fog Off'}</div>
           </div>
           <div class="saved-map-actions">
-            <button type="button" class="btn primary saved-map-btn-apply" title="Haritayı Uygula">▶️</button>
-            <button type="button" class="btn secondary saved-map-btn-update" title="Mevcut Düzenlemeyi Üstüne Kaydet">💾</button>
-            <button type="button" class="btn danger saved-map-btn-delete" title="Sil">🗑️</button>
+            <button type="button" class="btn primary saved-map-btn-apply" title="Load Map">▶️</button>
+            <button type="button" class="btn secondary saved-map-btn-update" title="Overwrite with Current Map">💾</button>
+            <button type="button" class="btn danger saved-map-btn-delete" title="Delete">🗑️</button>
           </div>
         </div>
       `;
@@ -1490,7 +1490,7 @@
     if (!container) return;
     const zones = fogState.interiors || [];
     if (zones.length === 0) {
-      container.innerHTML = `<span style="font-size:11px; color:#64748b;">${escapeHtml(t('fog_no_interiors', {}, 'Henüz kapalı iç mekân bölgesi yok.'))}</span>`;
+      container.innerHTML = `<span style="font-size:11px; color:#64748b;">${escapeHtml(t('fog_no_interiors', {}, 'No interior regions yet.'))}</span>`;
       return;
     }
 
@@ -1500,11 +1500,11 @@
       <div class="fog-interior-chip" data-zone-id="${escapeHtml(z.id)}">
         <span>${z.manuallyRevealed ? '🔓' : '🔒'} ${escapeHtml(z.name || 'Oda')}</span>
         <div style="display:flex; align-items:center; gap:4px;">
-          <label title="Çatı Yüksekliği (ft, 0 = düz)" style="display:flex; align-items:center; gap:2px; font-size:10px; color:#fde68a;">
+          <label title="Roof Height (ft, 0 = flat)" style="display:flex; align-items:center; gap:2px; font-size:10px; color:#fde68a;">
             <span>⛰️</span>
             <input type="number" class="fog-zone-roof-input input-light" min="0" max="200" step="5" value="${roofFt}" style="width:44px; padding:1px 3px; font-size:10px;" />
           </label>
-          <button type="button" class="atk-mini-btn fog-zone-toggle-btn">${z.manuallyRevealed ? 'Gizle' : 'Aç'}</button>
+          <button type="button" class="atk-mini-btn fog-zone-toggle-btn">${z.manuallyRevealed ? 'Hide' : 'Reveal'}</button>
           <button type="button" class="atk-mini-btn fog-zone-del-btn" style="color:#fca5a5;">✕</button>
         </div>
       </div>
@@ -1538,7 +1538,7 @@
     if (!container) return;
     const zones = fogState.elevationZones || [];
     if (zones.length === 0) {
-      container.innerHTML = `<span style="font-size:11px; color:#64748b;">${escapeHtml(t('fog_no_elevations', {}, 'Henüz yükselti bölgesi yok.'))}</span>`;
+      container.innerHTML = `<span style="font-size:11px; color:#64748b;">${escapeHtml(t('fog_no_elevations', {}, 'No elevation zones yet.'))}</span>`;
       return;
     }
 
@@ -1550,8 +1550,8 @@
         <div class="fog-interior-chip" data-elev-id="${escapeHtml(ez.id)}">
           <span>${isRamp ? '⟋' : (ft < 0 ? '▼' : '▲')} ${escapeHtml(ez.name || 'Platform')} <strong style="color:#fde68a;">(${ftLbl})</strong></span>
           <div style="display:flex; gap:4px;">
-            <button type="button" class="atk-mini-btn fog-elev-edit-btn" title="Düzenle">✎</button>
-            <button type="button" class="atk-mini-btn fog-elev-ramp-btn" title="Rampa / Kenar Engel Değiştir">${isRamp ? 'Rampa' : 'Kenar'}</button>
+            <button type="button" class="atk-mini-btn fog-elev-edit-btn" title="Edit">✎</button>
+            <button type="button" class="atk-mini-btn fog-elev-ramp-btn" title="Toggle Ramp / Blocking Edge">${isRamp ? 'Ramp' : 'Edge'}</button>
             <button type="button" class="atk-mini-btn fog-elev-del-btn" style="color:#fca5a5;">✕</button>
           </div>
         </div>

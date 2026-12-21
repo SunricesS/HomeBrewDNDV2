@@ -371,7 +371,7 @@ test('Phase 4: Fly / Altitude movement deduction, 3D distance in preview + /api/
     inRange: false,
     inRangeReason: 'out_of_range_airborne'
   });
-  assert.equal(previewOut.badgeText, '📏 Menzil Dışı (Havada)');
+  assert.equal(previewOut.badgeText, '📏 Out of Range (Airborne)');
 
   // /api/combat/attack 3D mesafeyi sunucuda da zorunlu kılar
   const routes = {};
@@ -469,7 +469,7 @@ test('Phase 4: Falling from Flight on Concentration break & Prone/Stunned, resis
   assert.equal(state.players['s_mage'].altitude, 0);
   assert.ok(state.players['s_mage'].character.current_hp < 40);
   assert.ok(state.players['s_mage'].activeEffects.some(e => e.key === 'prone'));
-  assert.ok(emitted.some(e => e.ev === 'combatLogEntry' && e.payload.summary.includes('30 ft Düştü')));
+  assert.ok(emitted.some(e => e.ev === 'combatLogEntry' && e.payload.summary.includes('Fell 30 ft')));
 
   // 2. KRİTİK KURAL #2: Doğuştan can_fly: true olan yaratıkta flying büyüsü bitse bile DÜŞMEZ;
   //    ancak üzerine Paralyzed uygulanırsa DÜŞER!

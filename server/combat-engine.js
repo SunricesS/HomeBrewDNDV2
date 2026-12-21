@@ -30,6 +30,7 @@ const {
   rollDie,
   rollAdvantage,
   rollDisadvantage,
+  getDamageTypeLabel,
   getDamageTypeTurkish,
   mergeEntityDefensesIntoEffects,
   buildDamageOptionsForType,
@@ -129,6 +130,23 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   /**
    * Yapılandırılmış Combat Log girdisi üretir, bellek-içi (RAM) state.combatLogs'a ekler ve Socket.IO ile yayınlar.
    */
+  function inferCombatLogBadgeCode(badge) {
+    const b = String(badge || '').trim().toUpperCase();
+    if (!b) return null;
+    if (b === 'CRIT' || b === 'CRIT' || b === 'KRITIK') return 'crit';
+    if (b === 'DEATH' || b === 'ÖLÜM' || b === 'OLUM') return 'death';
+    if (b === 'MISS' || b === 'ISKA') return 'miss';
+    if (b === 'IMMUNE' || b === 'IMMUNE' || b === 'BAGISIK') return 'immune';
+    if (b === 'CONC' || b === 'ODAK') return 'concentration';
+    if (b === 'REACTION' || b === 'TEPKİ' || b === 'TEPKI') return 'reaction';
+    if (b === 'HEAL' || b === 'ŞİFA' || b === 'SIFA') return 'heal';
+    if (b === 'REST' || b === 'DİNLENME' || b === 'DINLENME') return 'rest';
+    if (b === 'SCROLL' || b === 'PARŞÖMEN' || b === 'PARSOMEN') return 'scroll';
+    if (b === 'POTION' || b === 'İKSİR' || b === 'IKSIR') return 'potion';
+    if (b === 'BOMB' || b === 'BOMBA') return 'bomb';
+    return b.toLowerCase();
+  }
+
   function emitCombatLog(entry = {}) {
     const e = (entry && typeof entry === 'object') ? entry : {};
     const d = (e.details && typeof e.details === 'object') ? e.details : {};
@@ -141,6 +159,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       category: String(e.category || 'system'),
       summary: String(e.summary || ''),
       badge: e.badge ? String(e.badge) : null,
+      badgeCode: e.badgeCode ? String(e.badgeCode) : inferCombatLogBadgeCode(e.badge),
       details: {
         actionName: d.actionName || null,
         rollType: d.rollType || null,
@@ -203,7 +222,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         character: p.character || null,
         entity: p.character || p,
         combatant,
-        name: p.character?.name || p.username || combatant?.name || 'Oyuncu'
+        name: p.character?.name || p.username || combatant?.name || 'Player'
       };
     }
 
@@ -215,7 +234,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         isMarker: Boolean(combatant.isMarker),
         entity: combatant,
         combatant,
-        name: combatant.name || 'Savaşçı'
+        name: combatant.name || 'Combatant'
       };
     }
     return null;
@@ -363,9 +382,9 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   async function applyFallDamageToEntity(targetType, targetId, fallHeightFt, {
     fromAltitudeFt = null,
     landAltitudeFt = null,
-    reason = 'Yüksekten düşüş',
+    reason = 'Fall from height',
     rollFn = null,
-    logPrefix = 'Havadan Düşme'
+    logPrefix = 'Fall Damage'
   } = {}) {
     const desc = resolveTargetDescriptor(targetType, targetId);
     if (!desc) return { applied: false, reason: 'not_found' };
@@ -462,30 +481,31 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         tempHp: hpOutcome.newTempHp,
         attackType: 'physical',
         damageType: 'bludgeoning',
-        floatingText: `⬇️ ${fallFt} ft Düştü! ${dmgRes.finalDamage} Ezici`
+        floatingText: `⬇️ Fell ${fallFt} ft! ${dmgRes.finalDamage} Bludgeoning`
       }]
     });
     io.emit('combatImpactBatch', batch);
     io.emit('statusFloatingText', {
       targetType: desc.targetType,
       targetId: desc.targetId,
-      text: `⬇️ ${fallFt} ft Düştü! ${dmgRes.finalDamage} Ezici`,
+      text: `⬇️ Fell ${fallFt} ft! ${dmgRes.finalDamage} Bludgeoning`,
       color: '#ef4444'
     });
     io.emit('logMessage', {
-      message: `⬇️ [${logPrefix} — ${desc.name}]: ${fromLbl} düştü (${reason})! ${dmgRes.formula} → ${dmgRes.finalDamage} Ezici hasar${dmgRes.appliesProne ? ' + Yere Düşmüş (Prone)' : ''}.`,
+      message: `⬇️ [${logPrefix} — ${desc.name}]: Fell ${fromLbl} (${reason})! ${dmgRes.formula} → ${dmgRes.finalDamage} Bludgeoning damage${dmgRes.appliesProne ? ' + Prone' : ''}.`,
       color: '#ef4444',
       fromStructured: true
     });
     emitCombatLog({
       category: 'damage',
-      summary: `⬇️ ${desc.name}: ${fallFt} ft Düştü (${dmgRes.finalDamage} Ezici)`,
-      badge: dmgRes.finalDamage === 0 && dmgRes.diceCount > 0 ? 'BAĞIŞIK' : null,
+      summary: `⬇️ ${desc.name}: Fell ${fallFt} ft (${dmgRes.finalDamage} Bludgeoning)`,
+      badge: dmgRes.finalDamage === 0 && dmgRes.diceCount > 0 ? 'IMMUNE' : null,
+          badgeCode: dmgRes.finalDamage === 0 && dmgRes.diceCount > 0 ? 'immune' : null,
       details: {
         actionName: `${logPrefix} (${fromLbl} • ${reason})`,
         rollType: 'auto',
         damageParts: dmgRes.diceCount > 0 ? [{
-          label: 'Düşme Hasarı',
+          label: 'Fall Damage',
           formula: dmgRes.formula,
           raw: dmgRes.rawDamage,
           type: 'bludgeoning',
@@ -496,7 +516,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         totalDamage: dmgRes.finalDamage,
         tempHpAbsorbed: tempAbsorbed,
         hpChange: `${oldHp} → ${hpOutcome.newHp} HP`,
-        sideEffects: dmgRes.appliesProne && hpOutcome.newHp > 0 ? ['Yere Düşmüş (Prone)'] : []
+        sideEffects: dmgRes.appliesProne && hpOutcome.newHp > 0 ? ['Prone (Prone)'] : []
       }
     });
 
@@ -547,13 +567,13 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     fallingInFlightSet.add(guardKey);
     try {
-      const fallReasonText = reason || check.reasonLabel || 'Uçuş kesildi';
+      const fallReasonText = reason || check.reasonLabel || 'Flight interrupted';
       const res = await applyFallDamageToEntity(desc.targetType, desc.targetId, fallHeight, {
         fromAltitudeFt: curAlt,
         landAltitudeFt: groundElev,
         reason: fallReasonText,
         rollFn,
-        logPrefix: 'Havadan Düşme'
+        logPrefix: 'Fall Damage'
       });
 
       return {
@@ -595,7 +615,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     return null;
   }
 
-  function checkAndCleanupOrphanedConcentration(concId, reasonLabel = 'Aktif hedef kalmadı') {
+  function checkAndCleanupOrphanedConcentration(concId, reasonLabel = 'No active targets remaining') {
     if (!concId || cleaningConcentrationIds.has(concId)) return false;
     const owner = findConcentrationOwnerByConcId(concId);
     if (!owner || !owner.desc || !owner.conc) return false;
@@ -672,11 +692,12 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: casterDesc.targetType,
         targetId: casterDesc.targetId,
-        text: `🔮 Odak Sona Erdi (${casterConc.spellName})`,
+        eventType: 'concentration_end',
+        text: `🔮 Concentration Ended (${casterConc.spellName})`,
         color: '#94a3b8'
       });
       io.emit('logMessage', {
-        message: `🔮 [${casterDesc.name}] odaklanması sona erdi (${casterConc.spellName} — ${reasonLabel}).`,
+        message: `🔮 [${casterDesc.name}] Concentration ended (${casterConc.spellName} — ${reasonLabel}).`,
         color: '#94a3b8'
       });
     } finally {
@@ -711,7 +732,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       const immCheck = checkItemConditionImmunity(immEntity, preNormalized, state.bg3Items || []);
       if (immCheck.immune) {
         io.emit('logMessage', {
-          message: `🛡 [${immDesc.name || 'Hedef'}] ${immCheck.itemName} sayesinde [${preNormalized.label || preNormalized.name}] etkisine BAĞIŞIK!`,
+          message: `🛡 [${immDesc.name || 'Target'}] ${immCheck.itemName} sayesinde [${preNormalized.label || preNormalized.name}] is IMMUNE to`,
           color: '#38bdf8'
         });
         io.emit('itemEffectTriggered', {
@@ -719,9 +740,12 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           targetId: immDesc.targetId || targetId,
           itemId: immCheck.itemId,
           itemName: immCheck.itemName,
-          label: `${preNormalized.label || preNormalized.name} Bağışıklığı`,
+          label: `${preNormalized.label || preNormalized.name} Immunity`,
           trigger: 'immunity',
-          floatingText: `🛡 Bağışık (${immCheck.itemName})`,
+          eventType: 'immune_block',
+          sfxCue: 'immune_block',
+          status: 'immune',
+          floatingText: `🛡 Immune (${immCheck.itemName})`,
           color: '#38bdf8'
         });
         return false;
@@ -732,10 +756,10 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     if ((preNormalized.effects?.paralyzed || effectInput.effects?.paralyzed) && hasUnstoppable) {
       if (effectInput.effects) delete effectInput.effects.paralyzed;
       if (resolveConditionKey(effectInput) === 'paralyzed') {
-        io.emit('logMessage', { message: `🦏 Durdurulamaz: ${preNormalized.label || 'Felç'} bağışıklık nedeniyle engellendi!`, color: '#e67e22' });
+        io.emit('logMessage', { message: `🦏 Unstoppable: ${preNormalized.label || 'Paralysis'} blocked by immunity!`, color: '#e67e22' });
         return false;
       }
-      io.emit('logMessage', { message: `🦏 Durdurulamaz: ${effectInput.name || preNormalized.label || 'Efekt'} içindeki Felç bağışıklık nedeniyle engellendi!`, color: '#e67e22' });
+      io.emit('logMessage', { message: `🦏 Unstoppable: Paralysis inside ${effectInput.name || preNormalized.label || 'Effect'} blocked by immunity!`, color: '#e67e22' });
     }
 
     let effectToApply = null;
@@ -810,12 +834,12 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     }
 
     replacedConcIds.forEach(oldConcId => {
-      checkAndCleanupOrphanedConcentration(oldConcId, 'Hedef üzerindeki etki yenisiyle değiştirildi');
+      checkAndCleanupOrphanedConcentration(oldConcId, 'Effect on target was replaced');
     });
 
-    const targetName = resolveTargetDescriptor(targetType, targetId)?.name || 'Hedef';
+    const targetName = resolveTargetDescriptor(targetType, targetId)?.name || 'Target';
     io.emit('logMessage', {
-      message: `${effectToApply.icon || '✨'} [${effectToApply.label || effectToApply.name}]: ${targetName} üzerine ${wasRefreshed ? 'yenilendi' : 'uygulandı'} (${effectToApply.duration ? effectToApply.duration + ' Tur' : 'Kalıcı (∞)'}).`,
+      message: `${effectToApply.icon || '✨'} [${effectToApply.label || effectToApply.name}]: ${wasRefreshed ? 'Refreshed on' : 'Applied to'} ${targetName} (${effectToApply.duration ? effectToApply.duration + ' Rounds' : 'Permanent (∞)'}).`,
       color: '#e5c158'
     });
 
@@ -849,8 +873,8 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   function removeStatusEffectFromTarget(targetType, targetId, effectId, options = {}) {
     if (!targetId || !effectId) return false;
 
-    let effectName = 'Efekt';
-    let targetName = 'Hedef';
+    let effectName = 'Effect';
+    let targetName = 'Target';
     const removedConcIds = new Set();
     const isMatch = (e) => e.id === effectId || (options.matchByKey && (e.key === effectId || resolveConditionKey(e) === effectId));
     const recordRemoved = (list) => {
@@ -884,7 +908,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       );
       if (playerEntry) {
         const [socketId, p] = playerEntry;
-        targetName = p.character?.name || p.username || 'Oyuncu';
+        targetName = p.character?.name || p.username || 'Player';
         recordRemoved(p.activeEffects || p.character?.activeEffects);
 
         if (effectId === 'all') {
@@ -927,12 +951,12 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     if (!options.silent) {
       if (effectId === 'all') {
         io.emit('logMessage', {
-          message: `✨ [${targetName}]: Tüm durum efektleri kaldırıldı.`,
+          message: `✨ [${targetName}]: All conditions removed.`,
           color: '#95a5a6'
         });
       } else {
         io.emit('logMessage', {
-          message: `✨ [${effectName}]: ${targetName} üzerinden kaldırıldı.`,
+          message: `✨ [${effectName}]: Removed from ${targetName}.`,
           color: '#95a5a6'
         });
       }
@@ -940,7 +964,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     if (!options.skipOrphanConcentrationCheck && removedConcIds.size > 0) {
       removedConcIds.forEach(concId => {
-        checkAndCleanupOrphanedConcentration(concId, `${targetName} üzerindeki ${effectName} sona erdi`);
+        checkAndCleanupOrphanedConcentration(concId, `${effectName} ended on ${targetName}`);
       });
     }
 
@@ -989,14 +1013,14 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         return existing;
       }
       breakConcentration(desc.targetType, desc.targetId, {
-        reason: `Yeni odaklanma büyüsü (${spellName})`
+        reason: `New concentration spell (${spellName})`
       });
     }
 
     const initLinks = Array.isArray(linkedTargets) ? [...linkedTargets] : [];
     const newConc = {
       id: 'conc_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 10000),
-      spellName: spellName || 'Odaklanma Büyüsü',
+      spellName: spellName || 'Concentration Spell',
       spellId: spellId || null,
       castBatchId: castBatchId || null,
       startedRound: state.combatState.round || 1,
@@ -1015,7 +1039,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       color: '#a855f7'
     });
     io.emit('logMessage', {
-      message: `🔮 [${desc.name}] odaklanmaya başladı: ${newConc.spellName}`,
+      message: `🔮 [${desc.name}] is now concentrating on: ${newConc.spellName}`,
       color: '#a855f7'
     });
     return newConc;
@@ -1038,11 +1062,11 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: 'Odak Bozuldu!',
+        text: 'Concentration Broken!',
         color: '#ef4444'
       });
       io.emit('logMessage', {
-        message: `💔 [${desc.name}] odaklanmasını kaybetti (${oldConc.spellName})${options.reason ? ' — ' + options.reason : ''}.`,
+        message: `💔 [${desc.name}] lost Concentration on ${oldConc.spellName}${options.reason ? ' — ' + options.reason : ''}.`,
         color: '#ef4444'
       });
     }
@@ -1147,7 +1171,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       : (desc.character?.current_hp ?? desc.combatant?.hpCurrent);
 
     if (hp != null && hp <= 0) {
-      breakConcentration(desc.targetType, desc.targetId, { reason: '0 HP (Baygın / Ölü)' });
+      breakConcentration(desc.targetType, desc.targetId, { reason: '0 HP (Unconscious / Dead)' });
       return { broke: true, autoFailZeroHp: true, dc: Math.max(10, Math.floor(dmg / 2)), spellName: conc.spellName };
     }
 
@@ -1163,7 +1187,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         dc
       });
       io.emit('logMessage', {
-        message: `🎲 [DM Kontrolü]: ${desc.name} (${conc.spellName}) ${dmg} hasar aldı — Concentration Save DC ${dc} bekleniyor.`,
+        message: `🎲 [DM Check]: ${desc.name} (${conc.spellName}) took ${dmg} damage — awaiting Concentration Save DC ${dc}.`,
         color: '#f59e0b'
       });
       return { pendingManual: true, broke: false, dc, spellName: conc.spellName };
@@ -1212,47 +1236,50 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: 'Odak Korundu',
+        eventType: 'concentration_saved',
+        text: 'Concentration Maintained',
         color: '#38bdf8'
       });
       io.emit('logMessage', {
-        message: `🔮 [${desc.name}] Odak Korundu (${conc.spellName})! Hasar: ${dmg} → CON Save DC ${rollRes.dc}: ${extraParts.join(' ')} = ${rollRes.total}`,
+        message: `🔮 [${desc.name}] Concentration Maintained (${conc.spellName})! Damage: ${dmg} → CON Save DC ${rollRes.dc}: ${extraParts.join(' ')} = ${rollRes.total}`,
         color: '#38bdf8',
         fromStructured: true
       });
       emitCombatLog({
         category: 'concentration',
-        summary: `🔮 ${desc.name}: Odak Korundu (${conc.spellName})`,
-        badge: 'ODAK',
+        summary: `🔮 ${desc.name}: Concentration Maintained (${conc.spellName})`,
+        badge: 'CONC',
+        badgeCode: 'concentration',
         details: {
-          actionName: conc.spellName || 'Odaklanma',
+          actionName: conc.spellName || 'Concentration',
           rollType: 'concentration',
           rollBreakdown: `${extraParts.join(' ')} = ${rollRes.total} vs DC ${rollRes.dc}`,
           advantageState: rollRes.hasAdvantage ? 'advantage' : (rollRes.hasDisadvantage ? 'disadvantage' : 'normal'),
-          sideEffects: [`Alınan hasar: ${dmg} → DC ${rollRes.dc} başarıyla geçildi`]
+          sideEffects: [`Damage taken: ${dmg} → DC ${rollRes.dc} succeeded`]
         }
       });
       return { broke: false, spellName: conc.spellName, ...rollRes };
     } else {
       io.emit('logMessage', {
-        message: `💔 [${desc.name}] Odak Save Başarısız (${conc.spellName})! Hasar: ${dmg} → CON Save DC ${rollRes.dc}: ${extraParts.join(' ')} = ${rollRes.total}`,
+        message: `💔 [${desc.name}] Concentration Save Failed (${conc.spellName})! Damage: ${dmg} → CON Save DC ${rollRes.dc}: ${extraParts.join(' ')} = ${rollRes.total}`,
         color: '#ef4444',
         fromStructured: true
       });
       emitCombatLog({
         category: 'concentration',
-        summary: `💔 ${desc.name}: Odak Bozuldu (${conc.spellName})`,
-        badge: 'ODAK',
+        summary: `💔 ${desc.name}: Concentration Broken (${conc.spellName})`,
+        badge: 'CONC',
+        badgeCode: 'concentration',
         details: {
-          actionName: conc.spellName || 'Odaklanma',
+          actionName: conc.spellName || 'Concentration',
           rollType: 'concentration',
           rollBreakdown: `${extraParts.join(' ')} = ${rollRes.total} vs DC ${rollRes.dc}`,
           advantageState: rollRes.hasAdvantage ? 'advantage' : (rollRes.hasDisadvantage ? 'disadvantage' : 'normal'),
-          sideEffects: [`Alınan hasar: ${dmg} → DC ${rollRes.dc} başarısız, büyü sona erdi`]
+          sideEffects: [`Damage taken: ${dmg} → DC ${rollRes.dc} failed, spell ended`]
         }
       });
       breakConcentration(desc.targetType, desc.targetId, {
-        reason: `CON Save DC ${rollRes.dc} başarısız (${rollRes.total})`
+        reason: `Failed CON Save DC ${rollRes.dc} (${rollRes.total})`
       });
       return { broke: true, spellName: conc.spellName, ...rollRes };
     }
@@ -1270,21 +1297,21 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         item => item.id === maybeTargetId || String(item.characterId || '') === String(maybeTargetId)
       );
     }
-    if (!c) return { ok: false, error: 'Savaşçı bulunamadı.' };
+    if (!c) return { ok: false, error: 'Combatant not found.' };
 
     const targetType = c.isMarker ? 'marker' : 'character';
     const targetId = c.isMarker ? c.id : (c.characterId || c.id);
     const activeEffects = getTokenActiveEffects(targetType, targetId);
     const standCheck = getStandUpCost(c.turnResources, activeEffects);
     if (!standCheck.hasProne) {
-      return { ok: false, error: 'Token yere düşmüş (Prone) değil.' };
+      return { ok: false, error: 'Token is not Prone.' };
     }
     if (!standCheck.canStandUp) {
       return {
         ok: false,
         error: standCheck.immobilized
-          ? 'Hareket tamamen engellendiği için ayağa kalkılamıyor.'
-          : `Ayağa kalkmak için en az ${standCheck.cost} ft hareket gerekiyor (Mevcut: ${standCheck.currentMove} ft).`
+          ? 'Cannot stand up because Movement is completely blocked.'
+          : `Standing up requires at least ${standCheck.cost} ft of Movement (Current: ${standCheck.currentMove} ft).`
       };
     }
 
@@ -1300,11 +1327,11 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     io.emit('statusFloatingText', {
       targetType,
       targetId,
-      text: `🤸 Ayağa Kalktı (-${standCheck.cost} ft)`,
+      text: `🤸 Stood Up (-${standCheck.cost} ft)`,
       color: '#10b981'
     });
     io.emit('logMessage', {
-      message: `🤸 [${c.name}] ayağa kalktı (-${standCheck.cost} ft hareket; kalan: ${standCheck.remainingAfter} ft).`,
+      message: `🤸 [${c.name}] stood up (-${standCheck.cost} ft Movement; remaining: ${standCheck.remainingAfter} ft).`,
       color: '#10b981'
     });
     if (state.combatState.active) {
@@ -1607,13 +1634,13 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     syncOut.added.forEach(eff => {
       io.emit('logMessage', {
-        message: `🔮 [${desc.name}] ${eff.sourceItemName || 'Eşya'} kuşanıldığı için [${eff.label || eff.name}] pasif durumu aktif.`,
+        message: `🔮 [${desc.name}] Passive condition [${eff.label || eff.name}] active from equipped ${eff.sourceItemName || 'Item'}.`,
         color: '#a855f7'
       });
     });
     syncOut.removed.forEach(eff => {
       io.emit('logMessage', {
-        message: `🔮 [${desc.name}] ${eff.sourceItemName || 'Eşya'} çıkarıldığı için [${eff.label || eff.name}] pasif durumu kalktı.`,
+        message: `🔮 [${desc.name}] Passive condition [${eff.label || eff.name}] removed after unequipping ${eff.sourceItemName || 'Item'}.`,
         color: '#94a3b8'
       });
     });
@@ -1698,7 +1725,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         targetType: 'character',
         targetId: tId,
         socketId: p.id,
-        name: p.character.name || p.name || 'Oyuncu',
+        name: p.character.name || p.name || 'Player',
         x: Number(p.x) || 0,
         y: Number(p.y) || 0,
         cx: (Number(p.x) || 0) + size / 2,
@@ -1725,7 +1752,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     cells = 1,
     saveAbility = null,
     saveDc = null,
-    reason = 'Zorunlu Hareket',
+    reason = 'Zorunlu Movement',
     triggerDepth = 0
   } = {}) {
     const tgtDesc = resolveTargetDescriptor(targetType, targetId);
@@ -1756,7 +1783,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         const total = d20 + baseMod + saveEval.bonusTotal;
         if (total >= Number(saveDc)) {
           io.emit('logMessage', {
-            message: `🛡️ [${tgtDesc.name}] ${reason} kurtarma zarını geçti (${abUp} ${total} vs DC ${saveDc}) — yerinden kıpırdamadı.`,
+            message: `🛡️ [${tgtDesc.name}] succeeded on ${reason} save (${abUp} ${total} vs DC ${saveDc}) — stood firm.`,
             color: '#94a3b8'
           });
           return { moved: false, saved: true, saveTotal: total, saveDc: Number(saveDc) };
@@ -1856,7 +1883,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       await applyFallDamageToEntity(tgtDesc.targetType, tgtDesc.targetId, oldAlt - newGroundAlt, {
         fromAltitudeFt: oldAlt,
         landAltitudeFt: newGroundAlt,
-        reason: `${reason} (Yüksekten Düşüş)`
+        reason: `${reason} (Fall from height)`
       });
       fallApplied = true;
     } else if (!caps.canFly && oldAlt !== newGroundAlt) {
@@ -1864,7 +1891,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     }
 
     io.emit('logMessage', {
-      message: `💨 [${tgtDesc.name}] ${reason}: ${direction === 'pull' ? 'çekildi' : 'itildi'} (${actualCells} kare${blockedByWall ? ', duvarda durdu' : ''}).`,
+      message: `💨 [${tgtDesc.name}] ${reason}: ${direction === 'pull' ? 'pulled' : 'pushed'} ${actualCells} cells${blockedByWall ? ' (stopped by wall)' : ''}.`,
       color: '#38bdf8'
     });
 
@@ -1911,7 +1938,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     targetTokenType = null,
     targetTokenId = null,
     maxRangeCells = 12,
-    reason = 'Işınlanma',
+    reason = 'Teleport',
     triggerDepth = 0
   } = {}) {
     const actorDesc = resolveTargetDescriptor(actorType, actorId);
@@ -2008,7 +2035,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     setEntityAltitudeInMemory(actorDesc.targetType, actorDesc.targetId, destAlt);
     io.emit('logMessage', {
-      message: `✨ [${actorDesc.name}] ${reason} ile ışınlandı (Fırsat Saldırısı tetiklemez).`,
+      message: `✨ [${actorDesc.name}] teleported via ${reason} (does not provoke Opportunity Attacks).`,
       color: '#a855f7'
     });
 
@@ -2077,7 +2104,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     syncAllActiveAuraSummaries();
     io.emit('logMessage', {
-      message: `🌀 [${desc.name}] "${entry.name}" aurasını aktifleştirdi (${entry.radiusCells} kare).`,
+      message: `🌀 [${desc.name}] activated aura "${entry.name}" (${entry.radiusCells} cells).`,
       color: entry.visualColor || '#38bdf8'
     });
     return entry;
@@ -2244,7 +2271,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     const mod = desc.marker?.activeAuraModifiers || desc.player?.activeAuraModifiers || desc.combatant?.activeAuraModifiers;
     return {
       isDifficult: Boolean(mod?.difficultTerrainForEnemies),
-      auraNames: mod?.difficultTerrainForEnemies ? ['Çevre Aurası'] : []
+      auraNames: mod?.difficultTerrainForEnemies ? ['Aura'] : []
     };
   }
 
@@ -2306,7 +2333,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     if (saveRollMeta) {
       io.emit('logMessage', {
-        message: `🌀 [${aura.name}] ${tgtDesc.name} ${saveRollMeta.ability} Save: ${saveRollMeta.total} vs DC ${saveRollMeta.dc} (${saveRollMeta.passed ? 'Başarılı' : 'Başarısız'})`,
+        message: `🌀 [${aura.name}] ${tgtDesc.name} ${saveRollMeta.ability} Save: ${saveRollMeta.total} vs DC ${saveRollMeta.dc} (${saveRollMeta.passed ? 'Success' : 'Failed'})`,
         color: saveRollMeta.passed ? '#10b981' : (aura.visualColor || '#a855f7')
       });
     }
@@ -2384,7 +2411,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         if (!a) return;
         const rem = (a.remainingRounds != null ? Number(a.remainingRounds) : Number(a.durationRounds || 10)) - 1;
         if (rem > 0) next.push({ ...a, remainingRounds: rem });
-        else io.emit('logMessage', { message: `🌀 [${tgtDesc.name}] "${a.name}" aurası sona erdi.`, color: '#94a3b8' });
+        else io.emit('logMessage', { message: `🌀 [${tgtDesc.name}] aura "${a.name}" ended.`, color: '#94a3b8' });
       });
       holder.grantedAuras = next;
     };
@@ -2422,7 +2449,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     targetType = null,
     targetId = null,
     effects = {},
-    sourceLabel = 'Efekt',
+    sourceLabel = 'Effect',
     triggerDepth = 0,
     damageApplied = 0,
     deferDamageToCaller = false,
@@ -2471,7 +2498,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           sourceLabel
         });
         bonusDamages.push({ label: sourceLabel, total: out.appliedDamage, type: dmgType });
-        const msg = `⚡ [${actorDesc.name} → ${tgtDesc.name}] ${sourceLabel}: ${out.appliedDamage} ${getDamageTypeTurkish(dmgType)} hasar!`;
+        const msg = `⚡ [${actorDesc.name} → ${tgtDesc.name}] ${sourceLabel}: ${out.appliedDamage} ${getDamageTypeLabel(dmgType)} damage!`;
         logs.push(msg);
         io.emit('logMessage', { message: msg, color: '#f59e0b' });
         appliedAny = true;
@@ -2493,7 +2520,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       const lsAmt = Math.floor((Number(damageApplied) * Number(effects.lifestealPercent)) / 100);
       if (lsAmt > 0) {
         totalHealDesired += lsAmt;
-        healPartsDesc.push(`%${effects.lifestealPercent} Can Çalma (${lsAmt})`);
+        healPartsDesc.push(`${effects.lifestealPercent}% Lifesteal (${lsAmt})`);
       }
     }
     if (totalHealDesired > 0) {
@@ -2546,7 +2573,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         if (delta?.charId) await safeUpdateBg3CharDb(delta.charId, { temp_hp: delta.newTemp });
         if (tmpTarget.combatant) combatNeedsEmit = true;
         io.emit('logMessage', {
-          message: `🛡️ [${tmpTarget.name}] ${sourceLabel}: +${rolled.total} Geçici HP kazandı!`,
+          message: `🛡️ [${tmpTarget.name}] ${sourceLabel}: gained +${rolled.total} Temp HP!`,
           color: '#38bdf8'
         });
         appliedAny = true;
@@ -2578,7 +2605,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           if (total >= Number(acSpec.saveDc)) {
             blockedBySave = true;
             io.emit('logMessage', {
-              message: `🎲 [${recvDesc.name}] ${sourceLabel} Save Başarılı (${abUp} ${total} vs DC ${acSpec.saveDc}) — [${acSpec.customCondition?.label || acSpec.key}] engellendi.`,
+              message: `🎲 [${recvDesc.name}] ${sourceLabel} Save Success (${abUp} ${total} vs DC ${acSpec.saveDc}) — [${acSpec.customCondition?.label || acSpec.key}] engellendi.`,
               color: '#10b981'
             });
           }
@@ -2691,10 +2718,10 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
                 damageType: sp.damageType || 'fire',
                 isCrit: false,
                 isTriggeredEffect: true,
-                sourceLabel: `${sourceLabel} (Sıçrama)`
+                sourceLabel: `${sourceLabel} (Chain Bounce)`
               });
               io.emit('logMessage', {
-                message: `💥 [${candDesc.name}] ${sourceLabel} sıçraması: ${out.appliedDamage} ${getDamageTypeTurkish(sp.damageType || 'fire')} hasar!`,
+                message: `💥 [${candDesc.name}] ${sourceLabel} chain bounce: ${out.appliedDamage} ${getDamageTypeLabel(sp.damageType || 'fire')} damage!`,
                 color: '#f97316'
               });
               appliedAny = true;
@@ -2738,7 +2765,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             excludeSurfaceId: markerRec.id
           });
           io.emit('logMessage', {
-            message: `🌊 [${sourceLabel}] ${tgtDesc.name} altında ${surfNorm.name} yüzeyi oluşturdu!`,
+            message: `🌊 [${sourceLabel}] created a ${surfNorm.name} surface under ${tgtDesc.name}!`,
             color: '#38bdf8'
           });
           appliedAny = true;
@@ -2877,10 +2904,10 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
               });
             }
           }
-          const logMsg = `⚡ [${actorDesc.name}] ${trig.itemName} (${trig.label}): +${rolled.total} ${getDamageTypeTurkish(dmgType)} (${rolled.breakdown})`;
+          const logMsg = `⚡ [${actorDesc.name}] ${trig.itemName} (${trig.label}): +${rolled.total} ${getDamageTypeLabel(dmgType)} (${rolled.breakdown})`;
           logs.push(logMsg);
           io.emit('logMessage', { message: logMsg, color: '#f59e0b' });
-          floatingText = `⚡ +${rolled.total} ${getDamageTypeTurkish(dmgType)}`;
+          floatingText = `⚡ +${rolled.total} ${getDamageTypeLabel(dmgType)}`;
         }
       }
 
@@ -2914,7 +2941,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             io.emit('statusFloatingText', {
               targetType: oppDesc.targetType,
               targetId: oppDesc.targetId,
-              text: `🌹 -${out.appliedDamage} ${getDamageTypeTurkish(dmgType)} (${trig.itemName})`,
+              text: `🌹 -${out.appliedDamage} ${getDamageTypeLabel(dmgType)} (${trig.itemName})`,
               color: '#f97316'
             });
             if (out.appliedDamage > 0) {
@@ -2928,7 +2955,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
               });
               checkConcentrationOnDamage(oppDesc.targetType, oppDesc.targetId, out.appliedDamage);
             }
-            const logMsg = `🌹 [${actorDesc.name} → ${oppDesc.name}] ${trig.itemName} (${trig.label}): ${out.appliedDamage} ${getDamageTypeTurkish(dmgType)} misilleme hasarı! (${rolled.breakdown})`;
+            const logMsg = `🌹 [${actorDesc.name} → ${oppDesc.name}] ${trig.itemName} (${trig.label}): ${out.appliedDamage} ${getDamageTypeLabel(dmgType)} retaliation damage! (${rolled.breakdown})`;
             logs.push(logMsg);
             io.emit('logMessage', { message: logMsg, color: '#f97316' });
             floatingText = floatingText || `🌹 Misilleme -${out.appliedDamage}`;
@@ -2999,7 +3026,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       : [resolveTargetDescriptor(targetType, targetId)].filter(Boolean);
 
     if (targets.length === 0) {
-      return { success: false, error: 'Yenilenecek hedef bulunamadı.' };
+      return { success: false, error: 'Yenilenecek hedef not found.' };
     }
 
     const recharged = [];
@@ -3030,7 +3057,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: '✨ Eşya Şarjları Yenilendi',
+        text: '✨ Item Charges Restored',
         color: '#a855f7'
       });
       recharged.push(desc.name);
@@ -3041,7 +3068,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     }
     if (recharged.length > 0) {
       io.emit('logMessage', {
-        message: `✨ [DM]: ${recharged.join(', ')} için kuşanılan eşya aktif yetenek şarjları yenilendi (${restType}).`,
+        message: `✨ [DM]: Restored equipped item ability charges for ${recharged.join(', ')} (${restType}).`,
         color: '#a855f7'
       });
     }
@@ -3223,7 +3250,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     if (result.breakConcentration) {
       breakConcentration(desc.targetType, desc.targetId, {
-        reason: result.becameDead ? 'Ölüm' : '0 HP (Baygın)'
+        reason: result.becameDead ? 'Death' : '0 HP (Unconscious)'
       });
     }
 
@@ -3250,51 +3277,51 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         }
       });
       concIdsToCheck.forEach(concId => {
-        checkAndCleanupOrphanedConcentration(concId, `${desc.name} öldü`);
+        checkAndCleanupOrphanedConcentration(concId, `${desc.name} died`);
       });
     } else if (Number(newHp) > 0 && result.deathSaves && result.deathSaves.status === DEATH_STATUSES.ALIVE) {
       ensureAliveStateWhenPositiveHp(desc.targetType, desc.targetId, newHp, { emitUpdates: true, persistDb: false });
     }
 
     if (result.instantDeath) {
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 Aşırı Hasar (ÖLDÜ)!', color: '#dc2626' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 Instant Death (Massive Damage)!', color: '#dc2626' });
       io.emit('logMessage', {
-        message: `💀 [AŞIRI HASAR / INSTANT DEATH]: ${desc.name} kalan ${result.overflowDamage} hasar Max HP (${maxHp}) sınırını aştığı için anında öldü!`,
+        message: `💀 [MASSIVE DAMAGE / INSTANT DEATH]: ${desc.name} died instantly as ${result.overflowDamage} overflow damage exceeded Max HP (${maxHp})!`,
         color: '#dc2626'
       });
     } else if (result.becameDead && result.damageWhileDowned) {
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 ÖLDÜ (3 Fail)!', color: '#dc2626' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 DEAD (3 Fails)!', color: '#dc2626' });
       io.emit('logMessage', {
-        message: `💀 [ÖLDÜ]: ${desc.name} baygınken aldığı darbeyle 3 Ölüm Başarısızlığına ulaştı ve öldü!`,
+        message: `💀 [DEAD]: ${desc.name} reached 3 Death Save Failures while Downed and died!`,
         color: '#dc2626'
       });
     } else if (result.damageWhileDowned) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: `💔 +${result.addedFailures} Ölüm Fail (${result.deathSaves.failures}/3)`,
+        text: `💔 +${result.addedFailures} Death Fail (${result.deathSaves.failures}/3)`,
         color: '#ef4444'
       });
       io.emit('logMessage', {
-        message: `💔 [0 HP HASAR]: ${desc.name} yerdeyken ${isCritical || isMeleeAttack ? 'Kritik ' : ''}hasar aldı (+${result.addedFailures} Başarısızlık → ${result.deathSaves.failures}/3).`,
+        message: `💔 [0 HP DAMAGE]: ${desc.name} took ${isCritical || isMeleeAttack ? 'Critical ' : ''}damage while Downed (+${result.addedFailures} Failure → ${result.deathSaves.failures}/3).`,
         color: '#ef4444'
       });
     } else if (result.becameDowned) {
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '🩸 BAYGIN (0 HP)!', color: '#f97316' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '🩸 DOWNED (0 HP)!', color: '#f97316' });
       io.emit('logMessage', {
-        message: `🩸 [BAYGIN / DOWNED]: ${desc.name} 0 HP'ye düştü! Her tur Ölüm Kurtarma Zarı atacak.`,
+        message: `🩸 [DOWNED]: ${desc.name} dropped to 0 HP! Must make Death Saving Throws each turn.`,
         color: '#f97316'
       });
     } else if (result.becameDead) {
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 ÖLDÜ!', color: '#dc2626' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 DEAD!', color: '#dc2626' });
       io.emit('logMessage', {
-        message: `💀 [ÖLDÜ]: ${desc.name} 0 HP'ye düşerek öldü.`,
+        message: `💀 [DEAD]: ${desc.name} dropped to 0 HP and died.`,
         color: '#dc2626'
       });
     } else if (result.becameAlive && oldHp <= 0) {
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💚 Bilinci Açıldı!', color: '#22c55e' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💚 Revived!', color: '#22c55e' });
       io.emit('logMessage', {
-        message: `💚 [AYAĞA KALKMA]: ${desc.name} iyileşerek kendine geldi (Yerde/Prone kaldı).`,
+        message: `💚 [REVIVED]: ${desc.name} regained consciousness (remains Prone).`,
         color: '#22c55e'
       });
     }
@@ -3321,11 +3348,11 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     } else if (typeof targetRef === 'string') {
       desc = resolveTargetDescriptor(options.targetType || null, targetRef);
     }
-    if (!desc) return { ok: false, error: 'Hedef bulunamadı.' };
+    if (!desc) return { ok: false, error: 'Target not found.' };
 
     const curDs = getEntityDeathSaves(desc.targetType, desc.targetId);
     if (curDs.status !== DEATH_STATUSES.DOWNED) {
-      return { ok: false, error: 'Ölüm zarı yalnızca Baygın (Downed) durumdaki hedefler için atılır.' };
+      return { ok: false, error: 'Death Saving Throws can only be rolled for Downed targets.' };
     }
 
     const activeEffects = getTokenActiveEffects(desc.targetType, desc.targetId);
@@ -3362,24 +3389,24 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: '✨ Kritik Uyanış! +1 HP',
+        text: '✨ Crit Recovery! +1 HP',
         color: '#22c55e'
       });
       io.emit('logMessage', {
-        message: `🎲✨ [NAT 20 — KRİTİK UYANIŞ!]: ${desc.name} Ölüm Kurtarma Zarında Doğal 20 attı ve 1 HP ile uyandı! (Prone kaldı)`,
+        message: `🎲✨ [NAT 20 — CRITICAL RECOVERY!]: ${desc.name} rolled a Natural 20 on their Death Saving Throw and regained 1 HP! (Remains Prone)`,
         color: '#22c55e',
         fromStructured: true
       });
       emitCombatLog({
         category: 'death_save',
-        summary: `🎲 ${desc.name}: Ölüm Zarı Nat 20! (+1 HP ile Uyandı)`,
-        badge: 'KRİTİK',
+        summary: `🎲 ${desc.name}: Death Save Nat 20! (Revived with +1 HP)`,
+        badge: 'CRIT', badgeCode: 'crit',
         details: {
-          actionName: 'Ölüm Kurtarma Zarı',
+          actionName: 'Death Saving Throw',
           rollType: 'death_save',
-          rollBreakdown: `d20(20) → Doğal 20 Kritik Uyanış`,
+          rollBreakdown: `d20(20) → Natural 20 Critical Recovery`,
           hpChange: '0 → 1 HP',
-          sideEffects: ['Yere Düşmüş (Prone) durumda 1 HP ile uyandı']
+          sideEffects: ['Regained consciousness with 1 HP (Prone)']
         }
       });
     } else {
@@ -3387,18 +3414,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         await safeUpdateBg3CharDb(charDbId, { death_saves: rollRes.deathSaves });
       }
       if (rollRes.outcome === 'stabilized') {
-        io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💛 Stabilize Oldu!', color: '#f59e0b' });
+        io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💛 Stabilized!', color: '#f59e0b' });
       } else if (rollRes.outcome === 'dead') {
         removeConditionsByKey(desc.targetType, desc.targetId, ['unconscious']);
-        io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 ÖLDÜ!', color: '#dc2626' });
+        io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 DEAD!', color: '#dc2626' });
       } else {
         const isPos = rollRes.outcome === 'success';
         io.emit('statusFloatingText', {
           targetType: desc.targetType,
           targetId: desc.targetId,
           text: isPos
-            ? `💚 Başarı (${rollRes.deathSaves.successes}/3)`
-            : `💔 Başarısızlık (${rollRes.deathSaves.failures}/3)`,
+            ? `💚 Success (${rollRes.deathSaves.successes}/3)`
+            : `💔 Failure (${rollRes.deathSaves.failures}/3)`,
           color: isPos ? '#22c55e' : '#ef4444'
         });
       }
@@ -3409,27 +3436,28 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       if (rollRes.savingThrowBonus !== 0) modParts.push(`${rollRes.savingThrowBonus > 0 ? '+' : ''}${rollRes.savingThrowBonus}(Ekipman)`);
       const detail = `${modParts.join(' ')} = ${rollRes.total}`;
       const outcomeMsg = rollRes.outcome === 'stabilized'
-        ? '💛 STABİLİZE OLDU (3 Başarı)'
+        ? '💛 STABILIZED (3 Successes)'
         : (rollRes.outcome === 'dead'
-          ? '💀 ÖLDÜ (3 Başarısızlık)'
+          ? '💀 DEAD (3 Failures)'
           : (rollRes.outcome === 'crit_fail'
-            ? '💥 NAT 1 (+2 Başarısızlık)'
-            : (rollRes.outcome === 'success' ? '✅ Başarı (+1)' : '❌ Başarısızlık (+1)')));
+            ? '💥 NAT 1 (+2 Failures)'
+            : (rollRes.outcome === 'success' ? '✅ Success (+1)' : '❌ Failure (+1)')));
       io.emit('logMessage', {
-        message: `🎲 [Ölüm Kurtarma Zarı — ${desc.name}]: [${detail}] → ${outcomeMsg} (${rollRes.deathSaves.successes}B / ${rollRes.deathSaves.failures}K)`,
+        message: `🎲 [Death Saving Throw — ${desc.name}]: [${detail}] → ${outcomeMsg} (${rollRes.deathSaves.successes}B / ${rollRes.deathSaves.failures}K)`,
         color: rollRes.outcome === 'dead' ? '#dc2626' : (rollRes.outcome === 'success' || rollRes.outcome === 'stabilized' ? '#22c55e' : '#f97316'),
         fromStructured: true
       });
       emitCombatLog({
         category: 'death_save',
         summary: `🎲 ${desc.name}: ${outcomeMsg} (${rollRes.deathSaves.successes}B / ${rollRes.deathSaves.failures}K)`,
-        badge: rollRes.outcome === 'dead' ? 'ÖLÜM' : (rollRes.outcome === 'crit_fail' ? 'KRİTİK' : null),
+        badge: rollRes.outcome === 'dead' ? 'DEATH' : (rollRes.outcome === 'crit_fail' ? 'CRIT' : null),
+      badgeCode: rollRes.outcome === 'dead' ? 'death' : (rollRes.outcome === 'crit_fail' ? 'crit' : null),
         details: {
-          actionName: 'Ölüm Kurtarma Zarı',
+          actionName: 'Death Saving Throw',
           rollType: 'death_save',
           rollBreakdown: `${detail} vs DC 10`,
           advantageState: rollRes.hasAdvantage ? 'advantage' : (rollRes.hasDisadvantage ? 'disadvantage' : 'normal'),
-          sideEffects: [`Başarı: ${rollRes.deathSaves.successes}/3 | Başarısızlık: ${rollRes.deathSaves.failures}/3`]
+          sideEffects: [`Successes: ${rollRes.deathSaves.successes}/3 | Failures: ${rollRes.deathSaves.failures}/3`]
         }
       });
     }
@@ -3469,7 +3497,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     }
 
     const desc = resolveTargetDescriptor(targetType, targetId);
-    if (!desc) return { ok: false, error: 'Hedef bulunamadı.' };
+    if (!desc) return { ok: false, error: 'Target not found.' };
     const charDbId = !desc.isMarker ? (desc.character?.id || desc.targetId) : null;
     const ent = desc.entity || desc.combatant || {};
     const maxHp = Math.max(1, Number(ent.max_hp ?? ent.maxHp ?? desc.combatant?.hpMax ?? 10) || 10);
@@ -3492,7 +3520,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       }
       if (state.combatState.active) emitCombatStateScoped(io, state);
       io.emit('logMessage', {
-        message: `⚙️ [DM Ölüm Zarı]: ${desc.name} için 0 HP'de Ölüm Zarı ${enabled ? 'AÇILDI' : 'KAPATILDI'}.`,
+        message: `⚙️ [DM Death Save]: Death Saves at 0 HP ${enabled ? 'ENABLED' : 'DISABLED'} for ${desc.name}.`,
         color: '#e5c158'
       });
       return { ok: true, usesDeathSaves: enabled };
@@ -3530,7 +3558,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       ensureConditionPresent(desc.targetType, desc.targetId, 'unconscious');
       ensureConditionPresent(desc.targetType, desc.targetId, 'prone');
       if (charDbId) await safeUpdateBg3CharDb(charDbId, { current_hp: 0, death_saves: ds });
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💛 Stabilize Edildi!', color: '#f59e0b' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💛 Stabilized!', color: '#f59e0b' });
       io.emit('logMessage', { message: `💛 [Stabilize]: ${desc.name} stabilize edildi (0 HP, zar atmayacak).`, color: '#f59e0b' });
       return { ok: true, deathSaves: ds };
     }
@@ -3549,11 +3577,11 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: mode === 'revive_full' ? `✨ Tam Dirildi (${nextHp} HP)` : '❤️ +1 HP Kaldırıldı!',
+        text: mode === 'revive_full' ? `✨ Fully Revived (${nextHp} HP)` : '❤️ Revived (+1 HP)!',
         color: '#22c55e'
       });
       io.emit('logMessage', {
-        message: `✨ [${mode === 'revive_full' ? 'Tam Diriltme' : 'Kaldırma'}]: ${desc.name} ${nextHp} HP ile hayata döndü.`,
+        message: `✨ [${mode === 'revive_full' ? 'Full Revive' : 'Revive'}]: ${desc.name} returned with ${nextHp} HP.`,
         color: '#22c55e'
       });
       return { ok: true, newHp: nextHp, deathSaves: ds };
@@ -3563,18 +3591,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       ds = createDefaultDeathSaves(DEATH_STATUSES.DEAD);
       setEntityHpInMemory(desc, 0);
       setEntityDeathSaves(desc.targetType, desc.targetId, ds);
-      breakConcentration(desc.targetType, desc.targetId, { reason: 'Ölüm (DM)' });
+      breakConcentration(desc.targetType, desc.targetId, { reason: 'Death (DM)' });
       removeConditionsByKey(desc.targetType, desc.targetId, ['unconscious']);
       if (charDbId) await safeUpdateBg3CharDb(charDbId, { current_hp: 0, death_saves: ds });
-      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 ÖLDÜRÜLDÜ!', color: '#dc2626' });
-      io.emit('logMessage', { message: `💀 [DM Ölüm]: ${desc.name} ölü durumuna alındı.`, color: '#dc2626' });
+      io.emit('statusFloatingText', { targetType: desc.targetType, targetId: desc.targetId, text: '💀 SLAIN!', color: '#dc2626' });
+      io.emit('logMessage', { message: `💀 [DM Slay]: ${desc.name} was marked as Dead.`, color: '#dc2626' });
       return { ok: true, deathSaves: ds };
     }
 
     if (mode === 'help_downed') {
       const helpMode = payload.helpMode || state.combatState.helpDownedMode || 'bg3';
       const hRes = resolveHelpOnDownedAlly({ deathSaves: ds, helpMode });
-      if (!hRes.allowed) return { ok: false, error: 'Ölü hedef Help aksiyonuyla kaldırılamaz.' };
+      if (!hRes.allowed) return { ok: false, error: 'Dead targets cannot be revived with Help.' };
       setEntityHpInMemory(desc, hRes.newHp);
       setEntityDeathSaves(desc.targetType, desc.targetId, hRes.deathSaves);
       if (hRes.removeUnconscious) {
@@ -3591,7 +3619,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       return { ok: true, ...hRes };
     }
 
-    return { ok: false, error: 'Geçersiz ölüm durumu komutu.' };
+    return { ok: false, error: 'Invalid death state command.' };
   }
 
   function resolveRestTargets({ scope = 'single', targetType = null, targetId = null, requesterSocketId = null } = {}) {
@@ -3648,11 +3676,11 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
    */
   async function applyShortRest({ scope = 'single', targetType = null, targetId = null, isDm = true, requesterSocketId = null } = {}) {
     if (!isDm && state.combatState.active) {
-      return { success: false, error: 'Savaş devam ederken oyuncular Kısa Dinlenme başlatamaz.' };
+      return { success: false, error: 'Players cannot start a Short Rest during Combat.' };
     }
     const targets = resolveRestTargets({ scope, targetType, targetId, requesterSocketId });
     if (targets.length === 0) {
-      return { success: false, error: 'Dinlenecek hedef bulunamadı.' };
+      return { success: false, error: 'Dinlenecek hedef not found.' };
     }
 
     const rested = [];
@@ -3754,7 +3782,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         io.emit('statusFloatingText', {
           targetType: desc.targetType,
           targetId: desc.targetId,
-          text: `⛺ +${out.healedAmount} HP (Kısa Dinlenme)`,
+          text: `⛺ +${out.healedAmount} HP (Short Rest)`,
           color: '#34d399'
         });
       }
@@ -3775,16 +3803,16 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     if (rested.length > 0) {
       io.emit('logMessage', {
-        message: `⛺ [KISA DİNLENME]: ${rested.join(', ')} dinlendi — HP yarısı iyileşti ve Silah Yetenekleri yenilendi!`,
+        message: `⛺ [SHORT REST]: ${rested.join(', ')} rested — half HP restored and Weapon Actions refreshed!`,
         color: '#34d399',
         fromStructured: true
       });
       emitCombatLog({
         category: 'rest',
-        summary: `⛺ Kısa Dinlenme: ${rested.join(', ')}`,
-        badge: 'DİNLENME',
+        summary: `⛺ Short Rest: ${rested.join(', ')}`,
+        badge: 'REST', badgeCode: 'rest',
         details: {
-          actionName: 'Kısa Dinlenme (Short Rest)',
+          actionName: 'Short Rest (Short Rest)',
           rollType: 'auto',
           sideEffects: results.map(r => `${r.name}: +${r.healedAmount || 0} HP (Yeni: ${r.newHp})`)
         }
@@ -3801,11 +3829,11 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
    */
   async function applyLongRest({ scope = 'party', targetType = null, targetId = null, reviveDead = false, isDm = true, requesterSocketId = null } = {}) {
     if (!isDm && state.combatState.active) {
-      return { success: false, error: 'Savaş devam ederken oyuncular Uzun Dinlenme başlatamaz.' };
+      return { success: false, error: 'Players cannot start a Long Rest during Combat.' };
     }
     const targets = resolveRestTargets({ scope, targetType, targetId, requesterSocketId });
     if (targets.length === 0) {
-      return { success: false, error: 'Dinlenecek hedef bulunamadı.' };
+      return { success: false, error: 'Dinlenecek hedef not found.' };
     }
 
     const rested = [];
@@ -3829,7 +3857,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         continue;
       }
 
-      breakConcentration(desc.targetType, desc.targetId, { reason: 'Uzun Dinlenme', silent: true });
+      breakConcentration(desc.targetType, desc.targetId, { reason: 'Long Rest', silent: true });
 
       const nextItemUses = out.itemAbilityUses || {};
       if (desc.marker) {
@@ -3929,7 +3957,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: '🔥 Uzun Dinlenme (Tam Yenilendi)',
+        text: '🔥 Long Rest (Tam Refreshed)',
         color: '#fbbf24'
       });
       rested.push(desc.name);
@@ -3948,18 +3976,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     if (rested.length > 0) {
       io.emit('logMessage', {
-        message: `🔥 [UZUN DİNLENME / KAMP]: ${rested.join(', ')} tam dinlendi — HP, Büyü Slotları, Kısa Dinlenmeler (${results[0]?.shortRestsRemaining ?? 2}) ve Silah Yetenekleri tamamen yenilendi!`,
+        message: `🔥 [LONG REST / CAMP]: ${rested.join(', ')} fully rested — HP, Spell Slots, Short Rests (${results[0]?.shortRestsRemaining ?? 2}), and Weapon Actions restored!`,
         color: '#fbbf24',
         fromStructured: true
       });
       emitCombatLog({
         category: 'rest',
-        summary: `🔥 Uzun Dinlenme: ${rested.join(', ')} tam yenilendi`,
-        badge: 'DİNLENME',
+        summary: `🔥 Long Rest: ${rested.join(', ')} tam yenilendi`,
+        badge: 'REST', badgeCode: 'rest',
         details: {
-          actionName: 'Uzun Dinlenme (Long Rest)',
+          actionName: 'Long Rest (Long Rest)',
           rollType: 'auto',
-          sideEffects: results.map(r => r.skippedDead ? `${r.name}: Ölü (Atlandı)` : `${r.name}: Tam HP (${r.newHp}), Büyü Slotları & Yetenekler yenilendi`)
+          sideEffects: results.map(r => r.skippedDead ? `${r.name}: Dead (Skipped)` : `${r.name}: Full HP (${r.newHp}), Spell Slots & Abilities restored`)
         }
       });
       io.emit('restCompleted', { type: 'long', rested, results });
@@ -4003,7 +4031,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     const hasShelter = activeEffects.some(e => e.effects?.shelter);
     if (hasShelter) {
       io.emit('logMessage', {
-        message: `🛡️ [Barınak]: ${combatant.name} üzerindeki ${eff.label || eff.name} DoT hasarı engellendi!`,
+        message: `🛡️ [Sanctuary]: DoT damage from ${eff.label || eff.name} on ${combatant.name} was blocked!`,
         color: '#3498db'
       });
       return 0;
@@ -4127,31 +4155,31 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType,
         targetId,
-        text: `${eff.icon || '🔥'} -${appliedDamage} ${getDamageTypeTurkish(dmgType)}`,
+        text: `${eff.icon || '🔥'} -${appliedDamage} ${getDamageTypeLabel(dmgType)}`,
         color: '#ef4444'
       });
     }
 
     io.emit('logMessage', {
-      message: `${eff.icon || '🔥'} [${eff.label || eff.name}]: ${combatant.name} ${timingLabel} ${appliedDamage} ${getDamageTypeTurkish(dmgType)} hasarı aldı! (Kalan HP: ${newHp})`,
+      message: `${eff.icon || '🔥'} [${eff.label || eff.name}]: ${combatant.name} took ${appliedDamage} ${getDamageTypeLabel(dmgType)} damage (${timingLabel})! (HP: ${newHp})`,
       color: '#e74c3c',
       fromStructured: appliedDamage > 0
     });
     if (appliedDamage > 0) {
       emitCombatLog({
         category: 'damage',
-        summary: `${eff.icon || '🔥'} ${combatant.name}: ${appliedDamage} ${getDamageTypeTurkish(dmgType)} (${eff.label || eff.name})`,
+        summary: `${eff.icon || '🔥'} ${combatant.name}: ${appliedDamage} ${getDamageTypeLabel(dmgType)} (${eff.label || eff.name})`,
         details: {
           actionName: `${eff.label || eff.name} (${timingLabel})`,
           rollType: 'auto',
           damageParts: [{
-            label: eff.label || eff.name || 'Süreli Hasar',
+            label: eff.label || eff.name || 'DoT Damage',
             formula: eff.effects?.dotDice || String(rawDotDmg),
             raw: rawDotDmg,
             type: dmgType,
             multiplier: defOpts.isImmune ? 0 : (defOpts.isVulnerable ? 2 : (defOpts.isResistant ? 0.5 : 1)),
             final: appliedDamage,
-            modifierTag: defOpts.isImmune ? 'Bağışık' : (defOpts.isVulnerable ? 'Zayıf 2x' : (defOpts.isResistant ? 'Direnç ½' : null))
+            modifierTag: defOpts.isImmune ? 'Immune' : (defOpts.isVulnerable ? 'Vulnerable (2x)' : (defOpts.isResistant ? 'Resistant (½)' : null))
           }],
           totalDamage: appliedDamage,
           hpChange: `Kalan: ${newHp} HP`
@@ -4181,7 +4209,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       // 1. Tur Sonu (turn_end) DoT & HoT Kontrolü (turn_start DoT'lar processCombatantTurnStart'ta çalışır)
       for (const eff of [...combatant.activeEffects]) {
       if ((eff.effects?.dotDamage || eff.effects?.dotDice) && eff.tickTiming !== 'turn_start') {
-        await applyConditionDotEffect(combatant, eff, 'tur sonu');
+        await applyConditionDotEffect(combatant, eff, 'turn end');
       }
 
       // 1.5. HoT (Healing over Time / Rejenerasyon / Can Yenileme) Kontrolü
@@ -4282,7 +4310,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
         if (saveEval.autoFail) {
           io.emit('logMessage', {
-            message: `🎲 [${combatant.name}] Tur Sonu Save (${abUp} DC ${dc}): Otomatik Başarısız (${eff.label || eff.name} devam ediyor).`,
+            message: `🎲 [${combatant.name}] End-of-Turn Save (${abUp} DC ${dc}): Auto-Fail (${eff.label || eff.name} persists).`,
             color: '#f59e0b'
           });
         } else {
@@ -4300,12 +4328,12 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
               color: '#10b981'
             });
             io.emit('logMessage', {
-              message: `🎲 [${combatant.name}] Tur Sonu Save Başarılı (${abUp} ${total} vs DC ${dc}) → [${eff.label || eff.name}] sona erdi!`,
+              message: `🎲 [${combatant.name}] End-of-Turn Save Success (${abUp} ${total} vs DC ${dc}) → [${eff.label || eff.name}] ended!`,
               color: '#10b981'
             });
           } else {
             io.emit('logMessage', {
-              message: `🎲 [${combatant.name}] Tur Sonu Save Başarısız (${abUp} ${total} vs DC ${dc}) → [${eff.label || eff.name}] devam ediyor.`,
+              message: `🎲 [${combatant.name}] End-of-Turn Save Failed (${abUp} ${total} vs DC ${dc}) → [${eff.label || eff.name}] persists.`,
               color: '#f59e0b'
             });
           }
@@ -4332,7 +4360,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         removeStatusEffectFromTarget(targetType, targetId, exp.id, { silent: Boolean(exp._savedEnd) });
         if (!exp._savedEnd) {
           io.emit('logMessage', {
-            message: `✨ [${exp.label || exp.name}] etkisi ${combatant.name} üzerinden sona erdi.`,
+            message: `✨ [${exp.label || exp.name}] expired on ${combatant.name}.`,
             color: '#9b59b6'
           });
         }
@@ -4441,7 +4469,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       if (eff && eff.expiresOn === 'next_turn_start' && eff.id) {
         removeStatusEffectFromTarget(targetType, targetId, eff.id, { silent: true });
         io.emit('logMessage', {
-          message: `🛡️ [${eff.label || eff.name}] etkisi ${combatant.name} için yeni tur başlangıcında sona erdi.`,
+          message: `🛡️ [${eff.label || eff.name}] expired on ${combatant.name} at start of turn.`,
           color: '#9b59b6'
         });
       }
@@ -4450,7 +4478,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     const refreshedEffects = [...getTokenActiveEffects(targetType, targetId)];
     for (const eff of refreshedEffects) {
       if (eff && (eff.effects?.dotDamage || eff.effects?.dotDice) && eff.tickTiming === 'turn_start') {
-        await applyConditionDotEffect(combatant, eff, 'tur başı');
+        await applyConditionDotEffect(combatant, eff, 'turn start');
       }
     }
 
@@ -4498,7 +4526,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     });
     if (combatant.deathSaves?.status === DEATH_STATUSES.DOWNED) {
       io.emit('logMessage', {
-        message: `🎲 [${combatant.name}] Baygın (Downed)! Sırası geldi — Ölüm Kurtarma Zarı bekleniyor (${combatant.deathSaves.successes} Başarı / ${combatant.deathSaves.failures} Başarısızlık).`,
+        message: `🎲 [${combatant.name}] is Downed! Turn started — awaiting Death Saving Throw (${combatant.deathSaves.successes} Success / ${combatant.deathSaves.failures} Failure).`,
         color: '#f97316'
       });
     }
@@ -4731,7 +4759,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       if (p.role === 'dm') return;
 
       const c = p.character || {};
-      const name = c.name || 'Oyuncu';
+      const name = c.name || 'Player';
       const characterId = c.id || null;
       const hasDex = c.dex != null || c.stats?.dex != null;
       const dexVal = c.dex ?? c.stats?.dex ?? 10;
@@ -4966,7 +4994,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             applyStatusEffectToTarget('character', p.character.id, eff);
           }
 
-          affectedTargets.push({ type: 'character', id: p.character.id, name: p.character.name || 'Oyuncu', oldHp, newHp, damage });
+          affectedTargets.push({ type: 'character', id: p.character.id, name: p.character.name || 'Player', oldHp, newHp, damage });
         }
       }
     }
@@ -5015,7 +5043,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     const effStr = effNames ? ` + [✨ ${effNames}]` : '';
     const names = affectedTargets.map(t => `${t.name} (-${t.damage})`).join(', ');
     io.emit('logMessage', {
-      message: `💣💥 [NESNE PATLAMASI] "${marker.name}" patladı! (${damage} ${damageType} hasarı${effStr}). Etkilenenler: ${names || 'Kimse etkilenmedi'}`,
+      message: `💣💥 [OBJECT EXPLOSION] "${marker.name}" exploded! (${damage} ${damageType} damage${effStr}). Affected: ${names || 'None'}`,
       color: '#ef4444'
     });
 
@@ -5096,7 +5124,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             applyStatusEffectToTarget('character', p.character.id, eff);
           }
 
-          affectedTargets.push({ type: 'character', id: p.character.id, name: p.character.name || 'Oyuncu', damage, newHp });
+          affectedTargets.push({ type: 'character', id: p.character.id, name: p.character.name || 'Player', damage, newHp });
         }
       }
     }
@@ -5135,10 +5163,10 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     const effNames = statusEffects.map(e => e.name).join(', ');
     const effStr = effNames ? ` + [✨ ${effNames}]` : '';
-    const dmgStr = damage > 0 ? `${damage} ${damageType} hasarı` : 'Aura etkisi';
+    const dmgStr = damage > 0 ? `${damage} ${damageType} damage` : 'Aura effect';
     const names = affectedTargets.map(t => `${t.name}${damage > 0 ? ` (-${t.damage})` : ''}`).join(', ');
     io.emit('logMessage', {
-      message: `🔮⚡ [AURA / TOTEM] "${marker.name}" etrafına aura yaydı! (${dmgStr}${effStr}). Etkilenenler: ${names || 'Kimse etkilenmedi'}`,
+      message: `🔮⚡ [AURA / TOTEM] "${marker.name}" pulsed its aura! (${dmgStr}${effStr}). Affected: ${names || 'None'}`,
       color: '#a855f7'
     });
   }
@@ -5370,7 +5398,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     }
 
     const actionTitle = options.actionLabel || `${surface.icon} ${surface.name}`;
-    const dmgTypeTr = getDamageTypeTurkish ? getDamageTypeTurkish(dmgType) : dmgType;
+    const dmgTypeTr = getDamageTypeTurkish ? getDamageTypeLabel(dmgType) : dmgType;
 
     if (finalDamage > 0) {
       const floatText = `${surface.icon} -${finalDamage} ${dmgTypeTr}`;
@@ -5401,7 +5429,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       io.emit('statusFloatingText', {
         targetType: desc.targetType,
         targetId: desc.targetId,
-        text: saveRes.passed ? `🛡️ ${saveRes.ability} Save Başarılı` : `⚠️ ${surface.icon} Save Başarısız`,
+        text: saveRes.passed ? `🛡️ ${saveRes.ability} Save Success` : `⚠️ ${surface.icon} Save Failed`,
         color: saveRes.passed ? '#22c55e' : '#ef4444'
       });
     } else if (appliedConditionsList.length > 0) {
@@ -5415,10 +5443,10 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     if (finalDamage > 0 || saveRes.performed || appliedConditionsList.length > 0) {
       const saveStr = saveRes.performed
-        ? ` • ${saveRes.ability} Save ${saveRes.passed ? 'Başarılı' : 'Başarısız'} (${saveRes.breakdown})`
+        ? ` • ${saveRes.ability} Save ${saveRes.passed ? 'Success' : 'Failed'} (${saveRes.breakdown})`
         : '';
-      const condStr = appliedConditionsList.length > 0 ? ` • Durum: ${appliedConditionsList.join(', ')}` : '';
-      const dmgStr = finalDamage > 0 ? `${finalDamage} ${dmgTypeTr} hasar` : '0 hasar';
+      const condStr = appliedConditionsList.length > 0 ? ` • Condition: ${appliedConditionsList.join(', ')}` : '';
+      const dmgStr = finalDamage > 0 ? `${finalDamage} ${dmgTypeTr} damage` : '0 damage';
       const msg = `${surface.icon} [${actionTitle}]: ${desc.name} — ${dmgStr}${saveStr}${condStr}`;
 
       io.emit('logMessage', {
@@ -5556,7 +5584,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     return false;
   }
 
-  function detachSurfaceFromConcentration(concId, markerId, reasonLabel = 'Yüzey sona erdi') {
+  function detachSurfaceFromConcentration(concId, markerId, reasonLabel = 'Surface sona erdi') {
     if (!concId) return false;
     const owner = findConcentrationOwnerByConcId(concId);
     if (!owner || !owner.desc || !owner.conc) return false;
@@ -5611,7 +5639,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       // Büyü odağı (Concentration) bağlantısını temizle: Ateşe dönüşen ağ/yağ odak bozulunca sönmemeli
       const prevConcId = surf.linkedConcentrationId || marker.objectConfig?.linkedConcentrationId || null;
       if (reaction.clearConcentration && prevConcId) {
-        detachSurfaceFromConcentration(prevConcId, mId, 'Zemin yüzeyi element tepkimesiyle dönüştü');
+        detachSurfaceFromConcentration(prevConcId, mId, 'Surface transformed by elemental reaction');
       }
 
       if (reaction.action === 'remove') {
@@ -5719,7 +5747,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             overrideDamageType: reaction.explosionDamageType || 'fire',
             overrideSaveAbility: reaction.explosionSaveAbility || 'DEX',
             overrideSaveDc: reaction.explosionSaveDc || 12,
-            actionLabel: reaction.previousSurfaceType === 'web' ? '🔥 Ağ Tutuşması' : '💥 Yağ Patlaması',
+            actionLabel: reaction.previousSurfaceType === 'web' ? '🔥 Web Ignited' : '💥 Grease Explosion',
             rng
           });
         }
@@ -5776,7 +5804,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           'character',
           p.character.id,
           { x: p.x || 0, y: p.y || 0, size: 50, altitude: getEntityAltitude('character', p.character.id) },
-          p.character.name || 'Oyuncu'
+          p.character.name || 'Player'
         );
       }
     }
@@ -5807,7 +5835,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         const concId = surface.linkedConcentrationId;
         delete state.markers[markerId];
         io.emit('removeMarker', markerId);
-        if (concId) detachSurfaceFromConcentration(concId, markerId, 'Zemin yüzeyi süresi doldu');
+        if (concId) detachSurfaceFromConcentration(concId, markerId, 'Surface duration expired');
         if (state.combatState.active) {
           state.combatState.combatants = state.combatState.combatants.filter(c => c.id !== markerId);
           if (state.combatState.currentTurnIndex >= state.combatState.combatants.length) {
@@ -5816,7 +5844,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           emitCombatStateScoped(io, state);
         }
         io.emit('logMessage', {
-          message: `⏳ [YÜZEY SONA ERDİ] "${surface.name}" yüzeyi ömrünü tamamladı ve dağıldı.`,
+          message: `⏳ [SURFACE EXPIRED] "${surface.name}" dissipated.`,
           color: '#94a3b8'
         });
         if (persistence?.backupMapState) Promise.resolve(persistence.backupMapState()).catch(() => {});
@@ -5851,9 +5879,9 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         const concId = norm.linkedConcentrationId;
         delete state.markers[mid];
         io.emit('removeMarker', mid);
-        if (concId) detachSurfaceFromConcentration(concId, mid, 'Yüzey süresi doldu');
+        if (concId) detachSurfaceFromConcentration(concId, mid, 'Surface duration expired');
         io.emit('logMessage', {
-          message: `⏳ [YÜZEY DAĞILDI] "${norm.name}" yüzeyinin süresi (${norm.durationRounds} tur) doldu.`,
+          message: `⏳ [SURFACE EXPIRED] "${norm.name}" expired (${norm.durationRounds} rounds).`,
           color: '#94a3b8'
         });
       } else {
@@ -5876,7 +5904,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     marker.hp = 0;
 
     io.emit('logMessage', {
-      message: `🌀💥 [ÇAĞIRICI PARÇALANDI] "${marker.name}" kırıldı ve yok edildi! Artık düşman doğuramaz!`,
+      message: `🌀💥 [SPAWNER DESTROYED] "${marker.name}" was destroyed and can no longer spawn creatures!`,
       color: '#ef4444'
     });
 
@@ -5913,7 +5941,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     let preset = state.tokenPresets.find(p => p.id === presetId);
     if (!preset) {
       preset = state.tokenPresets.find(p => p.objectType === 'creature' || !p.objectType) || {
-        name: 'Yaratık',
+        name: 'Creature',
         hp: 15,
         maxHp: 15,
         ac: 11,
@@ -6035,7 +6063,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     const manualTag = manualTrigger ? ' (Manuel)' : '';
     io.emit('logMessage', {
-      message: `🌀 [ÇAĞIRICI / YUVA] "${spawner.name}" sahneye ${spawnCount} adet "${preset.name}" doğurdu!${manualTag}`,
+      message: `🌀 [SPAWNER] "${spawner.name}" spawned ${spawnCount} "${preset.name}"!${manualTag}`,
       color: '#10b981'
     });
   }
@@ -6229,7 +6257,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
   async function updateEntityReactionPreferences(targetType, targetId, patch = {}) {
     const desc = resolveTargetDescriptor(targetType, targetId);
-    if (!desc) return { ok: false, error: 'Hedef bulunamadı.' };
+    if (!desc) return { ok: false, error: 'Target not found.' };
     const prev = desc.entity?.reaction_preferences ?? desc.entity?.reactionPreferences ?? desc.combatant?.reaction_preferences ?? {};
     const merged = normalizeReactionPreferences({ ...prev, ...(patch || {}) }, desc.isMarker);
 
@@ -6268,13 +6296,13 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       clearPendingReactions('mode_off');
     }
     const labels = {
-      interactive: 'Etkileşimli (Oyuncu Sor / Auto)',
-      auto_only: 'Sadece Otomatik (Popup Kapalı)',
-      off: 'Tüm Tepkiler Kapalı'
+      interactive: 'Interactive (Ask Player / Auto)',
+      auto_only: 'Sadece Otomatik (Popup Disabled)',
+      off: 'All Reactions Disabled'
     };
     emitCombatStateScoped(io, state);
     io.emit('logMessage', {
-      message: `⚡ [DM Tepki Modu]: ${labels[nextMode] || nextMode}`,
+      message: `⚡ [DM Reaction Modu]: ${labels[nextMode] || nextMode}`,
       color: '#a855f7'
     });
     return { ok: true, reactionMode: nextMode };
@@ -6291,10 +6319,10 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   } = {}) {
     const reactorDesc = resolveTargetDescriptor(reactorType, reactorId);
     const moverDesc = resolveTargetDescriptor(moverType, moverId);
-    if (!reactorDesc || !moverDesc) return { executed: false, reason: 'Varlık bulunamadı' };
+    if (!reactorDesc || !moverDesc) return { executed: false, reason: 'Entity not found' };
 
     const spendRes = spendEntityReaction(reactorDesc.targetType, reactorDesc.targetId, { isDmOverride });
-    if (!spendRes.ok) return { executed: false, reason: 'Tepki hakkı yetersiz' };
+    if (!spendRes.ok) return { executed: false, reason: 'No Reaction available' };
 
     const reactorEnt = reactorDesc.entity || reactorDesc.combatant || {};
     const moverEnt = moverDesc.entity || moverDesc.combatant || {};
@@ -6306,7 +6334,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       || generated.find(a => a && a.id === 'bg3_auto_unarmed')
       || generated[0]
       || {
-        name: 'Yakın Saldırı',
+        name: 'Melee Attack',
         attackBonusTotal: 3,
         physicalDamageType: 'slashing',
         dicePools: { phys: { dice: { d6: 1 }, bonus: 2 } }
@@ -6404,24 +6432,25 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     io.emit('statusFloatingText', {
       targetType: reactorDesc.targetType,
       targetId: reactorDesc.targetId,
-      text: isHit ? `⚔️ Fırsat Saldırısı! (${finalDamage})` : '⚔️ Fırsat Saldırısı (ISKA)',
+      text: isHit ? `⚔️ Opportunity Attack! (${finalDamage})` : '⚔️ Opportunity Attack (ISKA)',
       color: isHit ? '#ef4444' : '#94a3b8'
     });
     io.emit('logMessage', {
       message: isHit
-        ? `⚔️ [Fırsat Saldırısı]: ${reactorDesc.name} → ${moverDesc.name} (${meleeAction.name}) — Zar: ${d20}+${atkBonus}=${modifiedRoll} vs AC ${targetAC} → ${finalDamage} Hasar!${isCritical ? ' (KRİTİK!)' : ''}`
-        : `⚔️ [Fırsat Saldırısı]: ${reactorDesc.name} → ${moverDesc.name} (${meleeAction.name}) — Zar: ${d20}+${atkBonus}=${modifiedRoll} vs AC ${targetAC} → ISKA!`,
+        ? `⚔️ [Opportunity Attack]: ${reactorDesc.name} → ${moverDesc.name} (${meleeAction.name}) — Roll: ${d20}+${atkBonus}=${modifiedRoll} vs AC ${targetAC} → ${finalDamage} Damage!${isCritical ? ' (CRIT!)' : ''}`
+        : `⚔️ [Opportunity Attack]: ${reactorDesc.name} → ${moverDesc.name} (${meleeAction.name}) — Roll: ${d20}+${atkBonus}=${modifiedRoll} vs AC ${targetAC} → ISKA!`,
       color: isHit ? '#f87171' : '#94a3b8',
       fromStructured: true
     });
     emitCombatLog({
       category: 'reaction',
       summary: isHit
-        ? `⚔️ Fırsat: ${reactorDesc.name} → ${moverDesc.name}: ${finalDamage} Hasar${isCritical ? ' (Kritik!)' : ''}`
-        : `⚔️ Fırsat: ${reactorDesc.name} → ${moverDesc.name}: ISKA`,
-      badge: isCritical ? 'KRİTİK' : (isHit ? 'TEPKİ' : 'ISKA'),
+        ? `⚔️ Opportunity Attack: ${reactorDesc.name} → ${moverDesc.name}: ${finalDamage} Damage${isCritical ? ' (Crit!)' : ''}`
+        : `⚔️ Opportunity Attack: ${reactorDesc.name} → ${moverDesc.name}: MISS`,
+      badge: isCritical ? 'CRIT' : (isHit ? 'REACTION' : 'MISS'),
+        badgeCode: isCritical ? 'crit' : (isHit ? 'reaction' : 'miss'),
       details: {
-        actionName: `Fırsat Saldırısı (${meleeAction.name})`,
+        actionName: `Opportunity Attack (${meleeAction.name})`,
         rollType: 'attack_roll',
         rollBreakdown: `d20(${d20}) ${atkBonus >= 0 ? '+' : ''}${atkBonus} = ${modifiedRoll} vs AC ${targetAC}`,
         totalDamage: finalDamage,
@@ -6456,18 +6485,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     isDmOverride = false
   } = {}) {
     const reactorDesc = resolveTargetDescriptor(reactorType, reactorId);
-    if (!reactorDesc) return { executed: false, reason: 'Hedef bulunamadı' };
+    if (!reactorDesc) return { executed: false, reason: 'Target not found' };
 
     const avail = getAvailableSpellSlotLevels(reactorDesc.entity?.spell_slots || reactorDesc.combatant?.spell_slots, 1);
     const chosenSlot = slotLevel && avail.includes(Number(slotLevel)) ? Number(slotLevel) : (avail[0] || 1);
 
     const spendRes = spendEntityReaction(reactorDesc.targetType, reactorDesc.targetId, { isDmOverride });
-    if (!spendRes.ok) return { executed: false, reason: 'Tepki hakkı yetersiz' };
+    if (!spendRes.ok) return { executed: false, reason: 'No Reaction available' };
 
     if (!isDmOverride || avail.length > 0) {
       const slotOk = await deductEntitySpellSlot(reactorDesc.targetType, reactorDesc.targetId, chosenSlot);
       if (!slotOk && !isDmOverride) {
-        return { executed: false, reason: 'Uygun büyü slotu yok' };
+        return { executed: false, reason: 'No eligible spell slot available' };
       }
     }
 
@@ -6478,8 +6507,8 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     applyStatusEffectToTarget(reactorDesc.targetType, reactorDesc.targetId, {
       id: 'bg3_status_shielded',
       key: 'shielded',
-      label: 'Kalkan (+5 AC)',
-      name: 'Kalkan (+5 AC)',
+      label: 'Shield (+5 AC)',
+      name: 'Shield (+5 AC)',
       icon: '🛡️',
       duration: 1,
       tickTiming: 'turn_start',
@@ -6491,7 +6520,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     io.emit('statusFloatingText', {
       targetType: reactorDesc.targetType,
       targetId: reactorDesc.targetId,
-      text: '🛡️ Kalkan (+5 AC) → ISKA!',
+      text: '🛡️ Shield (+5 AC) → ISKA!',
       color: '#38bdf8'
     });
     io.emit('attackMissImpact', {
@@ -6501,18 +6530,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       attackType: attackSnapshot?.attackType || 'physical'
     });
     io.emit('logMessage', {
-      message: `🛡️ [Tepki — Shield (Kalkan)]: ${reactorDesc.name} Lv.${chosenSlot} slotu ile +5 AC kazandı; tetikleyen vuruş ISKA'ya döndü!`,
+      message: `🛡️ [Reaction — Shield]: ${reactorDesc.name} spent a Lv.${chosenSlot} slot for +5 AC, turning the attack into a MISS!`,
       color: '#38bdf8',
       fromStructured: true
     });
     emitCombatLog({
       category: 'reaction',
-      summary: `🛡️ Kalkan: ${reactorDesc.name} (+5 AC) vuruşu ISKA'ya çevirdi!`,
-      badge: 'TEPKİ',
+      summary: `🛡️ Shield: ${reactorDesc.name} (+5 AC) turned the hit into a MISS!`,
+      badge: 'REACTION', badgeCode: 'reaction',
       details: {
-        actionName: `Shield / Kalkan (Lv.${chosenSlot})`,
+        actionName: `Shield (Lv.${chosenSlot})`,
         rollType: 'auto',
-        sideEffects: ['+5 AC bonusu (Sonraki tura kadar)', 'Tetikleyen saldırı hasarı geri alındı']
+        sideEffects: ['+5 AC bonus (until next turn)', 'Triggering attack damage negated']
       }
     });
     io.emit('reactionResolved', {
@@ -6539,18 +6568,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     fixedBaneRoll = null
   } = {}) {
     const reactorDesc = resolveTargetDescriptor(reactorType, reactorId);
-    if (!reactorDesc) return { executed: false, reason: 'Büyücü bulunamadı' };
+    if (!reactorDesc) return { executed: false, reason: 'Caster not found' };
 
     const avail = getAvailableSpellSlotLevels(reactorDesc.entity?.spell_slots || reactorDesc.combatant?.spell_slots, 3);
     const chosenSlot = slotLevel && avail.includes(Number(slotLevel)) ? Number(slotLevel) : (avail[0] || Math.max(3, Number(slotLevel) || 3));
 
     const spendRes = spendEntityReaction(reactorDesc.targetType, reactorDesc.targetId, { isDmOverride });
-    if (!spendRes.ok) return { executed: false, reason: 'Tepki hakkı yetersiz' };
+    if (!spendRes.ok) return { executed: false, reason: 'No Reaction available' };
 
     if (!isDmOverride || avail.length > 0) {
       const slotOk = await deductEntitySpellSlot(reactorDesc.targetType, reactorDesc.targetId, chosenSlot);
       if (!slotOk && !isDmOverride) {
-        return { executed: false, reason: 'Seviye 3+ büyü slotu yok' };
+        return { executed: false, reason: 'No Lv.3+ spell slot available' };
       }
     }
 
@@ -6584,27 +6613,27 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
     const rollDetail = outcome.autoSuccess
       ? `Lv.${chosenSlot} >= Lv.${outcome.incomingSpellLevel} (Otomatik)`
-      : `Zar: ${outcome.d20}${mod >= 0 ? `+${mod}` : mod}=${outcome.total} vs DC ${outcome.dc}`;
+      : `Roll: ${outcome.d20}${mod >= 0 ? `+${mod}` : mod}=${outcome.total} vs DC ${outcome.dc}`;
 
     io.emit('statusFloatingText', {
       targetType: spellSnapshot?.casterType || reactorDesc.targetType,
       targetId: spellSnapshot?.casterId || reactorDesc.targetId,
-      text: outcome.countered ? '✨ Karşı Büyü! İptal Edildi' : '❌ Karşı Büyü Başarısız',
+      text: outcome.countered ? '✨ Counterspell! Countered' : '❌ Counterspell Failed',
       color: outcome.countered ? '#a855f7' : '#94a3b8'
     });
     io.emit('logMessage', {
       message: outcome.countered
-        ? `✨ [Tepki — Counterspell]: ${reactorDesc.name}, ${spellSnapshot?.spellName || 'büyüyü'} İPTAL ETTİ! (${rollDetail})`
-        : `❌ [Tepki — Counterspell]: ${reactorDesc.name} büyüyü durduramadı (${rollDetail}).`,
+        ? `✨ [Reaction — Counterspell]: ${reactorDesc.name} COUNTERED ${spellSnapshot?.spellName || 'the spell'}! (${rollDetail})`
+        : `❌ [Reaction — Counterspell]: ${reactorDesc.name} failed to counter the spell (${rollDetail}).`,
       color: outcome.countered ? '#c084fc' : '#94a3b8',
       fromStructured: true
     });
     emitCombatLog({
       category: 'reaction',
       summary: outcome.countered
-        ? `✨ Counterspell: ${reactorDesc.name}, ${spellSnapshot?.spellName || 'büyüyü'} İPTAL ETTİ!`
-        : `❌ Counterspell: ${reactorDesc.name} durduramadı`,
-      badge: 'TEPKİ',
+        ? `✨ Counterspell: ${reactorDesc.name} COUNTERED ${spellSnapshot?.spellName || 'the spell'}!`
+        : `❌ Counterspell: ${reactorDesc.name} failed to counter`,
+      badge: 'REACTION', badgeCode: 'reaction',
       details: {
         actionName: `Counterspell (Lv.${chosenSlot})`,
         rollType: outcome.autoSuccess ? 'auto' : 'saving_throw',
@@ -6636,18 +6665,18 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   } = {}) {
     const reactorDesc = resolveTargetDescriptor(reactorType, reactorId);
     const attackerDesc = resolveTargetDescriptor(attackerType, attackerId);
-    if (!reactorDesc || !attackerDesc) return { executed: false, reason: 'Varlık bulunamadı' };
+    if (!reactorDesc || !attackerDesc) return { executed: false, reason: 'Entity not found' };
 
     const avail = getAvailableSpellSlotLevels(reactorDesc.entity?.spell_slots || reactorDesc.combatant?.spell_slots, 1);
     const chosenSlot = slotLevel && avail.includes(Number(slotLevel)) ? Number(slotLevel) : (avail[0] || Math.max(1, Number(slotLevel) || 1));
 
     const spendRes = spendEntityReaction(reactorDesc.targetType, reactorDesc.targetId, { isDmOverride });
-    if (!spendRes.ok) return { executed: false, reason: 'Tepki hakkı yetersiz' };
+    if (!spendRes.ok) return { executed: false, reason: 'No Reaction available' };
 
     if (!isDmOverride || avail.length > 0) {
       const slotOk = await deductEntitySpellSlot(reactorDesc.targetType, reactorDesc.targetId, chosenSlot);
       if (!slotOk && !isDmOverride) {
-        return { executed: false, reason: 'Seviye 1+ büyü slotu yok' };
+        return { executed: false, reason: 'No Lv.1+ spell slot available' };
       }
     }
 
@@ -6702,7 +6731,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     io.emit('statusFloatingText', {
       targetType: attackerDesc.targetType,
       targetId: attackerDesc.targetId,
-      text: `🔥 Cehennem Azarı (-${out.finalDamage})`,
+      text: `🔥 Hellish Rebuke (-${out.finalDamage})`,
       color: '#f97316'
     });
     if (out.finalDamage > 0) {
@@ -6715,20 +6744,20 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       });
     }
     io.emit('logMessage', {
-      message: `🔥 [Tepki — Hellish Rebuke (Lv.${chosenSlot})]: ${reactorDesc.name} → ${attackerDesc.name}! Zar: [${out.diceRolls.join('+')}] = ${out.rawFireDamage} Ateş | DEX Save ${out.saveTotal} vs DC ${out.spellSaveDC} (${out.savePassed ? 'Başarılı ½ Hasar' : 'Başarısız Tam Hasar'}) → ${out.finalDamage} Hasar!`,
+      message: `🔥 [Reaction — Hellish Rebuke (Lv.${chosenSlot})]: ${reactorDesc.name} → ${attackerDesc.name}! Roll: [${out.diceRolls.join('+')}] = ${out.rawFireDamage} Fire | DEX Save ${out.saveTotal} vs DC ${out.spellSaveDC} (${out.savePassed ? 'Success ½ Damage' : 'Failed Full Damage'}) → ${out.finalDamage} Damage!`,
       color: '#fb923c',
       fromStructured: true
     });
     emitCombatLog({
       category: 'reaction',
-      summary: `🔥 Cehennem Azarı: ${reactorDesc.name} → ${attackerDesc.name}: ${out.finalDamage} Ateş`,
-      badge: 'TEPKİ',
+      summary: `🔥 Hellish Rebuke: ${reactorDesc.name} → ${attackerDesc.name}: ${out.finalDamage} Fire`,
+      badge: 'REACTION', badgeCode: 'reaction',
       details: {
         actionName: `Hellish Rebuke (Lv.${chosenSlot})`,
         rollType: 'saving_throw',
-        rollBreakdown: `DEX Save ${out.saveTotal} vs DC ${out.spellSaveDC} (${out.savePassed ? 'Başarılı ½ Hasar' : 'Başarısız Tam Hasar'})`,
+        rollBreakdown: `DEX Save ${out.saveTotal} vs DC ${out.spellSaveDC} (${out.savePassed ? 'Success ½ Damage' : 'Failed Tam Damage'})`,
         damageParts: [{
-          label: 'Cehennem Azarı',
+          label: 'Hellish Rebuke',
           formula: `[${out.diceRolls.join('+')}]`,
           raw: out.rawFireDamage,
           type: 'fire',
@@ -6904,7 +6933,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   async function resolveReactionDecision(reactionId, { decision = 'use', slotLevel = null, byDm = false, fixedD20 = null, fixedDiceRolls = null, fixedSaveRoll = null, fixedBlessRoll = null, fixedBaneRoll = null } = {}) {
     const active = state.combatState.pendingReaction;
     if (!active || (reactionId && active.id !== reactionId)) {
-      return { ok: false, error: 'Aktif tepki penceresi bulunamadı.' };
+      return { ok: false, error: 'Active tepki penceresi not found.' };
     }
 
     const id = active.id;
@@ -6921,9 +6950,9 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     if (decision === 'use' && item) {
       execRes = await runReactionPayload(item, { slotLevel, byDm, fixedD20, fixedDiceRolls, fixedSaveRoll, fixedBlessRoll, fixedBaneRoll });
     } else {
-      const reasonTxt = decision === 'timeout' ? 'Süre doldu (Oto Pas)' : (decision === 'dm_skip' ? 'DM Pas Geçirdi' : 'Pas Geçildi');
+      const reasonTxt = decision === 'timeout' ? 'Timed Out (Auto Pass)' : (decision === 'dm_skip' ? 'Skipped by DM' : 'Passed');
       io.emit('logMessage', {
-        message: `⏭️ [Tepki — ${active.label}]: ${active.reactorName} — ${reasonTxt}.`,
+        message: `⏭️ [Reaction — ${active.label}]: ${active.reactorName} — ${reasonTxt}.`,
         color: '#94a3b8'
       });
       io.emit('reactionResolved', {
@@ -6946,7 +6975,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
   async function dmForceSkipReaction(reactionId = null) {
     const targetId = reactionId || state.combatState.pendingReaction?.id || null;
-    if (!targetId) return { ok: false, error: 'Pas geçilecek aktif tepki yok.' };
+    if (!targetId) return { ok: false, error: 'No active reaction to skip.' };
     return resolveReactionDecision(targetId, { decision: 'dm_skip', byDm: true });
   }
 
@@ -7003,7 +7032,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         triggerTargetType: moverDesc.targetType,
         triggerTargetId: moverDesc.targetId,
         triggerTargetName: moverDesc.name,
-        summary: `${moverDesc.name} yakın dövüş erişiminden (${cand.reachCells} hücre) ayrıldı — Fırsat Saldırısı yapılsın mı?`
+        summary: `${moverDesc.name} left melee reach (${cand.reachCells} cells) — trigger Opportunity Attack?`
       }, { timeoutMs });
       results.push({ candidate: cand, ...enq });
     }
@@ -7031,7 +7060,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     casterId,
     incomingSpellLevel = 0,
     isSpell = false,
-    spellName = 'Büyü',
+    spellName = 'Spell',
     allPresets = null,
     fixedD20 = null
   } = {}) {
@@ -7115,7 +7144,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             incomingSpellLevel: Number(incomingSpellLevel),
             dc: csEval.dc,
             spellName,
-            summary: `${casterDesc.name}, Lv.${incomingSpellLevel} "${spellName}" büyüsü yapıyor (DC ${csEval.dc}) — Karşı Büyü ile iptal edilsin mi?`
+            summary: `${casterDesc.name} is casting Lv.${incomingSpellLevel} "${spellName}" (DC ${csEval.dc}) — cast Counterspell?`
           }
         };
       }
@@ -7146,7 +7175,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         spellSnapshot: {
           casterType: attackerType,
           casterId: attackerId,
-          spellName: spellCounterCandidate.spellName || 'Büyü',
+          spellName: spellCounterCandidate.spellName || 'Spell',
           incomingSpellLevel: spellCounterCandidate.incomingSpellLevel || 1,
           targetSnapshots: preSnapshot ? [preSnapshot] : []
         }
@@ -7186,14 +7215,14 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           reactorName: tgtDesc.name,
           triggerTargetType: atkDesc?.targetType || attackerType || null,
           triggerTargetId: atkDesc?.targetId || attackerId || null,
-          triggerTargetName: atkDesc?.name || 'Saldıran',
+          triggerTargetName: atkDesc?.name || 'Attacker',
           availableSlotLevels: shEval.availableSlotLevels,
           defaultSlotLevel: shEval.availableSlotLevels[0] || 1,
           currentAC: shEval.currentAC,
           shieldedAC: shEval.shieldedAC,
           attackTotal: shEval.attackTotal,
           attackSnapshot: { ...preSnapshot, attackType: attackMeta.attackType || 'physical' },
-          summary: `${atkDesc?.name || 'Saldıran'} isabet ettirdi (Zar: ${shEval.attackTotal} vs AC ${shEval.currentAC}) — Kalkan (+5 AC → ${shEval.shieldedAC}) ile ISKA'ya çevir?`
+          summary: `${atkDesc?.name || 'Attacker'} hit (Roll: ${shEval.attackTotal} vs AC ${shEval.currentAC}) — cast Shield (+5 AC → ${shEval.shieldedAC}) to turn into a miss?`
         }, { timeoutMs });
         triggered.push({ type: 'shield', ...shEnq });
       }
@@ -7227,7 +7256,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           triggerTargetName: atkDesc.name,
           availableSlotLevels: hrEval.availableSlotLevels,
           defaultSlotLevel: hrEval.availableSlotLevels[0] || 1,
-          summary: `${atkDesc.name} sana ${damageApplied} hasar verdi — Cehennem Azarı (2d10+ Ateş) ile karşılık ver?`
+          summary: `${atkDesc.name} dealt ${damageApplied} damage to you — retaliate with Hellish Rebuke (2d10+ Fire)?`
         }, { timeoutMs });
         triggered.push({ type: 'hellish_rebuke', ...hrEnq });
       }

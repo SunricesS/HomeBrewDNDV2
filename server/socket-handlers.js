@@ -959,7 +959,7 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
 
     socket.emit('batchAssignAttacksResult', { success: true, count: updatedCount });
     io.emit('logMessage', {
-      message: `⚡ DM, ${updatedCount} adet tokene toplu saldırı atadı (${attackPresetIds.length} preset).`,
+      message: `⚡ DM batch-assigned ${attackPresetIds.length} preset(s) to ${updatedCount} token(s).`,
       color: '#38bdf8'
     });
   });
@@ -1032,7 +1032,7 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
           affectedTargets.push({
             type: 'marker',
             id: t.id,
-            name: marker.name || 'Yaratık',
+            name: marker.name || 'Creature',
             oldHp,
             newHp: marker.hp,
             damage: safeDamage
@@ -1070,7 +1070,7 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
         const oldHp = c.current_hp ?? c.hp_current ?? 0;
         const oldTempHp = c.temp_hp ?? c.tempHp ?? 0;
         const maxHp = c.max_hp ?? c.hp_max ?? 10;
-        const charName = c.name || 'Oyuncu';
+        const charName = c.name || 'Player';
 
         const { newHp, newTempHp } = calculateCombatHpOutcome({
           oldHp,
@@ -1147,7 +1147,7 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
           affectedTargets.push({
             type: 'character',
             id: t.id,
-            name: charData.name || 'Oyuncu',
+            name: charData.name || 'Player',
             oldHp,
             newHp,
             damage: safeDamage
@@ -1196,10 +1196,10 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
       if (typeof combatEngine?.emitCombatLog === 'function') {
         combatEngine.emitCombatLog({
           category: 'spell',
-          summary: `💥 DM Alan Hasarı: ${affectedTargets.length} hedefe ${safeDamage} hasar`,
+          summary: `💥 DM Area Damage: ${safeDamage} damage to ${affectedTargets.length} target(s)`,
           badge: null,
           details: {
-            actionName: 'DM Alan Hasarı (AoE)',
+            actionName: 'DM Area Damage (AoE)',
             rollType: 'auto',
             totalDamage: safeDamage,
             sideEffects: affectedTargets.map(at => `${at.name}: -${at.damage} HP (${at.oldHp} → ${at.newHp} HP)`)
@@ -1385,9 +1385,9 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
 
     io.emit('tokenSizeUpdated', { id: playerId, size: safeSize });
 
-    const charName = state.players[playerId].character?.name || 'Oyuncu';
+    const charName = state.players[playerId].character?.name || 'Player';
     io.emit('logMessage', {
-      message: `📏 DM, ${charName} token boyutunu ${safeSize}px (${cells} Hücre) yaptı.`,
+      message: `📏 DM set ${charName}'s token size to ${safeSize}px (${cells} Cell(s)).`,
       color: '#c5a059'
     });
 
@@ -1581,7 +1581,7 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
             const safeY = pSelf.committedY ?? pSelf.y ?? 50;
             socket.emit('updateTokenPosition', { id: socket.id, x: safeX, y: safeY });
             if (movementData.drop) {
-              socket.emit('turnResourceError', { message: '⏳ Şu anda senin turun değil!' });
+              socket.emit('turnResourceError', { message: '⏳ It is not your turn!' });
             }
             return;
           }
@@ -1615,8 +1615,8 @@ function registerMarkerAndTokenHandlers({ socket, io, supabase, state, combatEng
             io.emit('updateTokenPosition', { id: socket.id, x, y });
             socket.emit('turnResourceError', {
               message: pathRes.hasDifficultTerrain
-                ? `🚫 Zorlu Arazi (2x) dahil kalan hareket (${remFt} ft) aşıldı, sınırda durduruldu.`
-                : `🚫 Kalan hareket (${remFt} ft) aşıldı, sınırda durduruldu.`
+                ? `🚫 Exceeded remaining Movement (${remFt} ft, incl. 2x Difficult Terrain); stopped at limit.`
+                : `🚫 Exceeded remaining Movement (${remFt} ft); stopped at limit.`
             });
             syncWalkElevation('character', movedId || socket.id, pSelf, fromX, fromY, x, y, movedSize);
             emitCombatStateScoped(io, state);
@@ -1971,7 +1971,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
           wallId: wall.id,
           ok: false,
           reasonCode: 'not_authorized',
-          message: '🔒 Kapı kilitleme yalnızca DM yetkisindedir.',
+          message: '🔒 Only the DM can lock or unlock doors.',
           x: midX,
           y: midY
         });
@@ -2009,7 +2009,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
           wallId: wall.id,
           ok: false,
           reasonCode: 'incapacitated',
-          message: '🚫 Bilinçsiz veya hareketsizken kapı açılamaz!',
+          message: '🚫 Cannot operate doors while incapacitated or unconscious!',
           x: midX,
           y: midY
         });
@@ -2026,7 +2026,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
           wallId: wall.id,
           ok: false,
           reasonCode: 'too_far',
-          message: '🚪 Kapıya yaklaşmalısın',
+          message: '🚪 Move closer to the door',
           x: midX,
           y: midY
         });
@@ -2042,7 +2042,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
           wallId: wall.id,
           ok: false,
           reasonCode: 'altitude_mismatch',
-          message: '🚪 Kapıyla aynı seviyede değilsin',
+          message: '🚪 You are not on the same elevation as this door',
           x: midX,
           y: midY
         });
@@ -2054,7 +2054,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
           wallId: wall.id,
           ok: false,
           reasonCode: 'locked',
-          message: '🔒 Bu kapı kilitli!',
+          message: '🔒 This door is locked!',
           x: midX,
           y: midY
         });
@@ -2076,7 +2076,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
 
     const actorName = isDm
       ? 'DM'
-      : (state.players[socket.id]?.character?.name || state.players[socket.id]?.username || 'Oyuncu');
+      : (state.players[socket.id]?.character?.name || state.players[socket.id]?.username || 'Player');
 
     broadcastFogStateScoped(io, state);
     broadcastDoorStateScoped(io, state, {
@@ -2096,15 +2096,15 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
     }
 
     if (state.combatState.active && action === 'toggle_open' && typeof combatEngine?.emitCombatLog === 'function') {
-      const verb = wall.isOpen ? 'açtı' : 'kapattı';
+      const verb = wall.isOpen ? 'opened' : 'closed';
       combatEngine.emitCombatLog({
         category: 'movement',
-        summary: `🚪 ${actorName} bir kapıyı ${verb}`,
+        summary: `🚪 ${actorName} ${verb} a door`,
         badge: isDm ? 'DM' : null,
         details: {
-          actionName: wall.isOpen ? 'Kapı Açıldı' : 'Kapı Kapatıldı',
+          actionName: wall.isOpen ? 'Door Opened' : 'Door Closed',
           rollType: 'auto',
-          sideEffects: [`Kapı durumu: ${wall.isOpen ? 'Açık' : 'Kapalı'}`]
+          sideEffects: [`Door state: ${wall.isOpen ? 'Open' : 'Closed'}`]
         }
       });
     }
@@ -2211,7 +2211,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
     io.emit('mapGridUpdated', state.mapGridSettings);
     broadcastFogStateScoped(io, state, { resetExplored: true });
     io.emit('logMessage', {
-      message: `🗺️ DM, "${truncateStr(preset.name || 'Harita', 60)}" haritasını yükledi!`,
+      message: `🗺️ DM loaded map "${truncateStr(preset.name || 'Map', 60)}"!`,
       color: '#38bdf8'
     });
 
@@ -2238,7 +2238,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
     state.markers[norm.id] = markerRec;
     emitMarkerEventScoped(io, state, 'newMarker', markerRec);
     io.emit('logMessage', {
-      message: `${norm.icon} [YÜZEY]: DM "${norm.name}" yüzeyini haritaya yerleştirdi (${norm.durationRounds > 0 ? `${norm.durationRounds} Tur` : 'Kalıcı'}).`,
+      message: `${norm.icon} [SURFACE]: DM placed "${norm.name}" (${norm.durationRounds > 0 ? `${norm.durationRounds} Rounds` : 'Permanent'}).`,
       color: norm.strokeColor || '#f97316'
     });
     if (combatEngine?.applySurfaceElementalReactionsAtPoint) {
@@ -2285,14 +2285,14 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
     const sid = typeof surfaceId === 'string' ? surfaceId : surfaceId?.id;
     if (!sid || !state.markers[sid] || state.markers[sid].objectType !== 'terrain') return;
     const concId = state.markers[sid].objectConfig?.linkedConcentrationId || null;
-    const sName = state.markers[sid].name || 'Yüzey';
+    const sName = state.markers[sid].name || 'Surface';
     delete state.markers[sid];
     io.emit('removeMarker', sid);
     if (concId && combatEngine?.checkAndCleanupOrphanedConcentration) {
-      combatEngine.checkAndCleanupOrphanedConcentration(concId, 'Yüzey DM tarafından kaldırıldı');
+      combatEngine.checkAndCleanupOrphanedConcentration(concId, 'Surface removed by DM');
     }
     io.emit('logMessage', {
-      message: `🗑️ [YÜZEY KALDIRILDI]: "${sName}" haritadan temizlendi.`,
+      message: `🗑️ [SURFACE REMOVED]: "${sName}" was cleared from the map.`,
       color: '#94a3b8'
     });
     if (persistence?.backupMapState) {
@@ -2464,7 +2464,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     if (!state.combatState.active || !state.combatState.combatants.length) return;
     const activeCombatant = state.combatState.combatants[state.combatState.currentTurnIndex];
     if (!isDmSocket(state, socket) && !isPlayerOwnerOfCombatant(activeCombatant)) {
-      socket.emit('turnResourceError', { message: '⏳ Sadece sırası gelen oyuncu veya DM turu bitirebilir!' });
+      socket.emit('turnResourceError', { message: '⏳ Only the active player or the DM can end the turn!' });
       return;
     }
     await advanceCombatTurn();
@@ -2535,8 +2535,8 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     emitCombatStateScoped(io, state);
     io.emit('logMessage', {
       message: state.combatState.strictRules
-        ? '🔒 [DM Kural Ayarı]: Sert BG3 Kuralları AKTİF (oyuncu aksiyon ve hareket bütçeleri zorunlu).'
-        : '🕊️ [DM Kural Ayarı]: Serbest Mod AKTİF (tüm kaynak ve hareket kısıtları kaldırıldı).',
+        ? '🔒 [DM Rule]: Strict BG3 Rules ENABLED (action and movement budgets enforced).'
+        : '🕊️ [DM Rule]: Free Mode ENABLED (all resource and movement limits lifted).',
       color: state.combatState.strictRules ? '#f59e0b' : '#34d399'
     });
   });
@@ -2560,13 +2560,13 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
 
     if (mode === 'reset_turn') {
       await processCombatantTurnStart(combatant);
-      toastMsg = 'DM senin tüm tur kaynaklarını yeniledi!';
+      toastMsg = 'DM refreshed all your turn resources!';
       toastIcon = '🔄';
-      logText = `🔄 [DM Kaynak]: ${combatant.name} için tüm tur kaynakları yenilendi.`;
+      logText = `🔄 [DM Resource]: Refreshed all turn resources for ${combatant.name}.`;
     } else if (mode === 'fill_movement') {
       const maxMove = Math.max(0, Number(tr.movement?.max) || 30);
       tr.movement.current = Math.max(Number(tr.movement?.current) || 0, maxMove);
-      toastMsg = `DM hareket puanını doldurdu (${tr.movement.current} ft)!`;
+      toastMsg = `DM refilled your Movement (${tr.movement.current} ft)!`;
       toastIcon = '👣';
       logText = `👣 [DM Kaynak]: ${combatant.name} hareketi dolduruldu (${tr.movement.current} ft).`;
     } else if (mode === 'set_common_override') {
@@ -2584,16 +2584,16 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         }
         tr.commonActionOverrides = normalizeCommonActionOverrides(nextOv);
         combatant.common_action_overrides = tr.commonActionOverrides;
-        toastMsg = enabled ? 'DM Cunning Action açtı (Dash/Disengage/Hide = Bonus Aksiyon)!' : 'DM Cunning Action kapattı.';
+        toastMsg = enabled ? 'DM enabled Cunning Action (Dash/Disengage/Hide = Bonus Action)!' : 'DM disabled Cunning Action.';
         toastIcon = '⚡';
-        logText = `⚡ [DM Kaynak]: ${combatant.name} için Temel Aksiyon maliyetleri güncellendi.`;
+        logText = `⚡ [DM Resource]: Updated Common Action costs for ${combatant.name}.`;
       } else if (data.actionId && COMMON_ACTIONS[data.actionId]) {
         const nextOv = { ...(tr.commonActionOverrides || {}) };
         if (data.actionCost) nextOv[data.actionId] = normalizeActionCost(data.actionCost);
         else delete nextOv[data.actionId];
         tr.commonActionOverrides = normalizeCommonActionOverrides(nextOv);
         combatant.common_action_overrides = tr.commonActionOverrides;
-        logText = `⚡ [DM Kaynak]: ${combatant.name} → ${COMMON_ACTIONS[data.actionId].name} maliyeti güncellendi.`;
+        logText = `⚡ [DM Resource]: Updated ${COMMON_ACTIONS[data.actionId].name} cost for ${combatant.name}.`;
       }
       const liveEnt = resolveLiveEntityForCombatant(combatant);
       if (liveEnt) {
@@ -2611,9 +2611,9 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
 
       const diff = nextVal - prevVal;
       const labelMap = {
-        action: 'Aksiyon',
-        bonusAction: 'Bonus Aksiyon',
-        reaction: 'Tepki',
+        action: 'Action',
+        bonusAction: 'Bonus Action',
+        reaction: 'Reaction',
         movement: 'ft hareket'
       };
       const iconMap = {
@@ -2629,8 +2629,8 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
           : `DM sana +${diff} ${labelMap[resKey]} ekledi`;
       } else if (diff < 0) {
         toastMsg = resKey === 'movement'
-          ? `DM hareketinden ${diff} ft düşürdü`
-          : `DM kaynaklarından ${diff} ${labelMap[resKey]} çıkardı`;
+          ? `DM reduced your Movement by ${diff} ft`
+          : `DM deducted ${diff} ${labelMap[resKey]}`;
       }
       logText = `${toastIcon} [DM Kaynak]: ${combatant.name} → ${labelMap[resKey]}: ${nextVal} / ${tr[resKey].max}`;
     }
@@ -2665,7 +2665,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     if (!isDm) {
       if (!isPlayerOwnerOfCombatant(combatant)) return;
       if (costNorm !== 'reaction' && activeCombatant && activeCombatant.id !== combatant.id) {
-        socket.emit('turnResourceError', { message: '⏳ Sıra sende değil!' });
+        socket.emit('turnResourceError', { message: '⏳ It is not your turn!' });
         return;
       }
     }
@@ -2696,17 +2696,17 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     }
 
     if (spendRes.wasOverride) {
-      const actName = truncateStr(String(data.actionName || 'Aksiyon'), 60);
+      const actName = truncateStr(String(data.actionName || 'Action'), 60);
       const locks = combatant.turnResources?.conditionLocks;
       if (spendRes.reasonCode === 'condition_locked' && locks?.reasons?.length) {
         const lockLabels = locks.reasons.map(r => r.label).join(', ');
         io.emit('logMessage', {
-          message: `⚠️ [DM Durum Kilidi Override]: ${combatant.name} (${lockLabels}) kilitli olmasına rağmen DM override ile "${actName}" kullandı!`,
+          message: `⚠️ [DM Condition Override]: ${combatant.name} used "${actName}" via DM Override despite being locked (${lockLabels})!`,
           color: '#f59e0b'
         });
       } else {
         io.emit('logMessage', {
-          message: `⚠️ [DM Override]: ${combatant.name} kalan kaynağı olmadan "${actName}" kullandı!`,
+          message: `⚠️ [DM Override]: ${combatant.name} used "${actName}" without remaining resource!`,
           color: '#f59e0b'
         });
       }
@@ -2721,7 +2721,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     if (!actionDef) return;
 
     if (!state.combatState.active || !state.combatState.combatants.length) {
-      socket.emit('turnResourceError', { message: '⚔️ Temel aksiyonlar Combat Modu aktifken kullanılır.' });
+      socket.emit('turnResourceError', { message: '⚔️ Common Actions are used while Combat Mode is active.' });
       return;
     }
 
@@ -2735,7 +2735,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     if (!isDm) {
       if (!isPlayerOwnerOfCombatant(combatant)) return;
       if (effectiveCost !== 'reaction' && activeCombatant && activeCombatant.id !== combatant.id) {
-        socket.emit('turnResourceError', { message: '⏳ Şu anda senin turun değil!' });
+        socket.emit('turnResourceError', { message: '⏳ It is not your turn!' });
         return;
       }
     }
@@ -2769,7 +2769,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       combatant.turnResources.movement.current = Math.max(0, (Number(combatant.turnResources.movement?.current) || 0) + addFt);
       io.emit('commonActionFeedback', { targetType: actorType, targetId: actorId, text: `💨 +${addFt} ft (Dash)`, color: '#38bdf8' });
       io.emit('logMessage', {
-        message: `💨 [Koş / Dash]${overrideTag}: ${combatant.name} +${addFt} ft ekstra hareket kazandı (Toplam: ${combatant.turnResources.movement.current} ft).`,
+        message: `💨 [Dash]${overrideTag}: ${combatant.name} gained +${addFt} ft Movement (Total: ${combatant.turnResources.movement.current} ft).`,
         color: '#38bdf8'
       });
     } else if (actionId === 'disengage') {
@@ -2781,12 +2781,12 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         category: 'buff',
         duration: 1,
         expiresOn: 'turn_end',
-        description: 'Tur sonuna kadar fırsat saldırısı yemeden uzaklaşabilir.',
+        description: 'Movement does not provoke Opportunity Attacks until end of turn.',
         effects: { disengaged: true }
       });
       io.emit('commonActionFeedback', { targetType: actorType, targetId: actorId, text: '🏃 Disengaged', color: '#38bdf8' });
       io.emit('logMessage', {
-        message: `🏃 [Geri Çekil / Disengage]${overrideTag}: ${combatant.name} tur sonuna kadar fırsat saldırılarına karşı güvende.`,
+        message: `🏃 [Disengage]${overrideTag}: ${combatant.name} will not provoke Opportunity Attacks until end of turn.`,
         color: '#38bdf8'
       });
     } else if (actionId === 'dodge') {
@@ -2798,12 +2798,12 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         category: 'buff',
         duration: 1,
         expiresOn: 'next_turn_start',
-        description: 'Bir sonraki turuna kadar gelen saldırı zarlarına Disadvantage uygular.',
+        description: 'Incoming attack rolls have Disadvantage until your next turn.',
         effects: { dodging: true, imposeDisadvantageOnAttackers: true }
       });
       io.emit('commonActionFeedback', { targetType: actorType, targetId: actorId, text: '🛡️ Dodging', color: '#60a5fa' });
       io.emit('logMessage', {
-        message: `🛡️ [Savunma / Dodge]${overrideTag}: ${combatant.name} savunmaya geçti — bir sonraki turuna kadar saldırılar Disadvantage ile atılır!`,
+        message: `🛡️ [Dodge]${overrideTag}: ${combatant.name} is Dodging — incoming attacks have Disadvantage until next turn!`,
         color: '#60a5fa'
       });
     } else if (actionId === 'hide') {
@@ -2822,12 +2822,12 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         color: '#a855f7',
         category: 'buff',
         duration: null,
-        description: `Stealth (${total}). Saldırınca otomatik kapanır.`,
+        description: `Stealth (${total}). Ends automatically when attacking.`,
         effects: { hidden: true, advantageOnAttacks: true }
       });
       io.emit('commonActionFeedback', { targetType: actorType, targetId: actorId, text: `🥷 Gizli (${total})`, color: '#c084fc' });
       io.emit('logMessage', {
-        message: `🥷 [Gizlen / Hide]${overrideTag}: ${combatant.name} Stealth (DEX) zarı: ${total} (Zar: ${roll}${stealthMod >= 0 ? `+${stealthMod}` : stealthMod}${hasStealthDisadv ? ' • Zırh Dezavantajı' : ''}) — Gizli!`,
+        message: `🥷 [Hide]${overrideTag}: ${combatant.name} Stealth (DEX): ${total} (Roll: ${roll}${stealthMod >= 0 ? `+${stealthMod}` : stealthMod}${hasStealthDisadv ? ' • Armor Disadvantage' : ''}) — Hidden!`,
         color: '#c084fc'
       });
     } else if (actionId === 'shove') {
@@ -2870,7 +2870,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         mapHeight: state.fogState?.refHeight || 1500
       });
 
-      const defName = defenderEntity.name || 'Hedef';
+      const defName = defenderEntity.name || 'Target';
       if (shoveRes.success) {
         if (tgtType === 'marker' && state.markers[defenderSocketOrMarkerId]) {
           state.markers[defenderSocketOrMarkerId].x = shoveRes.newX;
@@ -2887,22 +2887,22 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         io.emit('commonActionFeedback', {
           targetType: tgtType,
           targetId: tgtId,
-          text: `🫸 İtildi! (${shoveRes.actualCells} Kare)`,
+          text: `🫸 Shoved! (${shoveRes.actualCells} Cells)`,
           color: '#fb923c'
         });
         io.emit('logMessage', {
-          message: `🫸 [İtme / Shove]${overrideTag}: ${combatant.name} Athletics ${shoveRes.atkTotal} (${shoveRes.atkRoll}${shoveRes.atkMod >= 0 ? `+${shoveRes.atkMod}` : shoveRes.atkMod}) vs ${defName} ${shoveRes.defSkill} ${shoveRes.defTotal} → BAŞARILI! ${defName} ${shoveRes.actualCells} hücre itildi${shoveRes.blockedByWall ? ' (🧱 duvar durdurdu)' : ''}.`,
+          message: `🫸 [Shove]${overrideTag}: ${combatant.name} Athletics ${shoveRes.atkTotal} (${shoveRes.atkRoll}${shoveRes.atkMod >= 0 ? `+${shoveRes.atkMod}` : shoveRes.atkMod}) vs ${defName} ${shoveRes.defSkill} ${shoveRes.defTotal} → SUCCESS! Shoved ${defName} ${shoveRes.actualCells} cell(s)${shoveRes.blockedByWall ? ' (🧱 stopped by wall)' : ''}.`,
           color: '#fb923c'
         });
       } else {
         io.emit('commonActionFeedback', {
           targetType: tgtType,
           targetId: tgtId,
-          text: '🛡️ İtmeye Direndi!',
+          text: '🛡️ Resisted Shove!',
           color: '#94a3b8'
         });
         io.emit('logMessage', {
-          message: `🫸 [İtme / Shove]${overrideTag}: ${combatant.name} Athletics ${shoveRes.atkTotal} vs ${defName} ${shoveRes.defSkill} ${shoveRes.defTotal} → BAŞARISIZ!`,
+          message: `🫸 [Shove]${overrideTag}: ${combatant.name} Athletics ${shoveRes.atkTotal} vs ${defName} ${shoveRes.defSkill} ${shoveRes.defTotal} → FAILED!`,
           color: '#94a3b8'
         });
       }
@@ -2914,11 +2914,11 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
 
       const allyDs = getEntityDeathSaves(tgtType, tgtId);
       const allyName = tgtType === 'marker'
-        ? (state.markers[tgtId]?.name || 'Müttefik')
-        : (Object.values(state.players).find(p => p.id === tgtId || p.character?.id === tgtId)?.character?.name || 'Müttefik');
+        ? (state.markers[tgtId]?.name || 'Ally')
+        : (Object.values(state.players).find(p => p.id === tgtId || p.character?.id === tgtId)?.character?.name || 'Ally');
 
       if (allyDs.status === 'dead') {
-        socket.emit('turnResourceError', { message: `💀 ${allyName} ölü olduğu için Yardım (Help) ile kaldırılamaz!` });
+        socket.emit('turnResourceError', { message: `💀 ${allyName} is dead and cannot be revived with Help!` });
         return;
       }
 
@@ -2949,7 +2949,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
           const tcy = tgtY + tgtSize / 2;
           const distCells = (Math.max(Math.abs(acx - tcx), Math.abs(acy - tcy)) - ((actorPos.size || 50) + tgtSize - 100) / 2) / 50;
           if (distCells > 1.5) {
-            socket.emit('turnResourceError', { message: `🤝 Yardım için ${allyName} ile aranda en fazla 1 hücre mesafe olmalı (${Math.round(distCells * 10) / 10} hücre).` });
+            socket.emit('turnResourceError', { message: `🤝 You must be within 1 cell of ${allyName} to Help (${Math.round(distCells * 10) / 10} cells away).` });
             return;
           }
         }
@@ -2963,13 +2963,13 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
           io.emit('commonActionFeedback', {
             targetType: tgtType,
             targetId: tgtId,
-            text: isStab ? '💛 Stabilize Edildi!' : '🤝 +1 HP Kaldırıldı!',
+            text: isStab ? '💛 Stabilized!' : '🤝 Revived (+1 HP)!',
             color: isStab ? '#f59e0b' : '#34d399'
           });
           io.emit('logMessage', {
             message: isStab
-              ? `💛 [Yardım / Stabilize]${overrideTag}: ${combatant.name}, baygın ${allyName} karakterini stabilize etti (0 HP).`
-              : `🤝 [Yardım / Kaldırma]${overrideTag}: ${combatant.name}, baygın ${allyName} karakterini 1 HP ile ayağa kaldırdı!`,
+              ? `💛 [Help / Stabilize]${overrideTag}: ${combatant.name} stabilized Downed ${allyName} (0 HP).`
+              : `🤝 [Help / Revive]${overrideTag}: ${combatant.name} helped Downed ${allyName} back up with 1 HP!`,
             color: isStab ? '#f59e0b' : '#34d399'
           });
         }
@@ -2985,23 +2985,23 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
 
         applyStatusEffectToTarget(tgtType, tgtId, {
           id: 'bg3_ca_helped',
-          name: 'Yardım Edildi (Helped)',
+          name: 'Helped',
           icon: '🤝',
           color: '#34d399',
           category: 'buff',
           duration: 1,
-          description: 'Bir sonraki saldırı zarında Advantage kazandırır.',
+          description: 'Grants Advantage on the next attack roll.',
           effects: { helped: true, advantageOnAttacks: true }
         });
 
         io.emit('commonActionFeedback', {
           targetType: tgtType,
           targetId: tgtId,
-          text: stoodUp ? '🤝 Kaldırıldı + Adv!' : '🤝 Yardım (+Adv)',
+          text: stoodUp ? '🤝 Helped Up + Adv!' : '🤝 Helped (+Adv)',
           color: '#34d399'
         });
         io.emit('logMessage', {
-          message: `🤝 [Yardım / Help]${overrideTag}: ${combatant.name}, ${allyName} karakterine destek verdi${stoodUp ? ' (yerden kaldırıldı + sonraki saldırı Advantage)' : ' (sonraki saldırı Advantage)'}.`,
+          message: `🤝 [Help]${overrideTag}: ${combatant.name} assisted ${allyName}${stoodUp ? ' (stood up + next attack has Advantage)' : ' (next attack has Advantage)'}.`,
           color: '#34d399'
         });
       }
@@ -3054,7 +3054,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         entity: p.character || p,
         posHolder: p,
         combatant,
-        name: p.character?.name || p.username || combatant?.name || 'Oyuncu'
+        name: p.character?.name || p.username || combatant?.name || 'Player'
       };
     }
 
@@ -3067,7 +3067,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         entity: combatant,
         posHolder: combatant,
         combatant,
-        name: combatant.name || 'Savaşçı'
+        name: combatant.name || 'Combatant'
       };
     }
     return null;
@@ -3086,7 +3086,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       if (state.combatState.active && state.combatState.strictRules !== false) {
         const activeC = state.combatState.combatants[state.combatState.currentTurnIndex];
         if (activeC && actor.combatant && activeC.id !== actor.combatant.id) {
-          socket.emit('turnResourceError', { message: '⏳ Şu anda senin turun değil!' });
+          socket.emit('turnResourceError', { message: '⏳ It is not your turn!' });
           return;
         }
       }
@@ -3214,8 +3214,8 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       await applyFallDamageToEntity(actor.targetType, actor.targetId, validation.fallDamageAltitudeFt, {
         fromAltitudeFt: validation.startElevationFt ?? startAlt,
         landAltitudeFt: nextAlt,
-        reason: 'Yüksekten kontrollü atlayış inişi',
-        logPrefix: 'Zıplama Düşüşü'
+        reason: 'High jump landing',
+        logPrefix: 'Jump Fall'
       });
     }
 
@@ -3238,24 +3238,24 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
 
     const roundedDist = Math.round(validation.distanceFt);
     const elevDeltaTag = validation.elevationDeltaFt
-      ? ` (${validation.elevationDeltaFt > 0 ? `+${validation.elevationDeltaFt}` : validation.elevationDeltaFt} ft ${validation.isOnRoof ? 'çatı' : 'irtifa'})`
+      ? ` (${validation.elevationDeltaFt > 0 ? `+${validation.elevationDeltaFt}` : validation.elevationDeltaFt} ft ${validation.isOnRoof ? 'roof' : 'elevation'})`
       : '';
     io.emit('logMessage', {
-      message: `🦘 [Zıplama / Jump]${overrideTag}: ${actor.name} ${roundedDist} ft (${validation.distanceCells} kare) uzağa${elevDeltaTag} zıpladı!`,
+      message: `🦘 [Jump]${overrideTag}: ${actor.name} jumped ${roundedDist} ft (${validation.distanceCells} cells)${elevDeltaTag}!`,
       color: '#38bdf8',
       fromStructured: true
     });
     if (typeof emitCombatLog === 'function') {
       emitCombatLog({
         category: 'movement',
-        summary: `🦘 ${actor.name}: ${roundedDist} ft Zıpladı${elevDeltaTag}`,
+        summary: `🦘 ${actor.name}: Jumped ${roundedDist} ft${elevDeltaTag}`,
         badge: isDmOverride ? 'DM' : null,
         details: {
-          actionName: `Zıplama / Jump (${roundedDist} ft / ${validation.distanceCells} kare${elevDeltaTag})`,
+          actionName: `Jump / Jump (${roundedDist} ft / ${validation.distanceCells} kare${elevDeltaTag})`,
           rollType: 'auto',
           sideEffects: combatActive && !isDmOverride
-            ? ['Maliyet: 1 Bonus Aksiyon + 10 ft Hareket', `Maks. Menzil: ${jumpStats.maxFeet} ft${jumpStats.hasEnhancedLeap ? ' (3x Güçlü Sıçrayış)' : ''}`]
-            : ['Keşif / Serbest Zıplama']
+            ? ['Cost: 1 Bonus Action + 10 ft Movement', `Max Range: ${jumpStats.maxFeet} ft${jumpStats.hasEnhancedLeap ? ' (3x Enhanced Leap)' : ''}`]
+            : ['Exploration / Free Jump']
         }
       });
     }
@@ -3277,7 +3277,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       if (state.combatState.active && state.combatState.strictRules !== false) {
         const activeC = state.combatState.combatants[state.combatState.currentTurnIndex];
         if (activeC && actor.combatant && activeC.id !== actor.combatant.id) {
-          socket.emit('turnResourceError', { message: '⏳ İrtifa değiştirmek için kendi turun olmalı!' });
+          socket.emit('turnResourceError', { message: '⏳ You can only change Altitude on your own turn!' });
           return;
         }
       }
@@ -3343,21 +3343,21 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     }
 
     io.emit('logMessage', {
-      message: `🪽 [İrtifa]: ${actor.name} ${evalRes.currentAltitude} ft → ${evalRes.nextAltitude} ft seviyesine ${evalRes.nextAltitude > evalRes.currentAltitude ? 'yükseldi' : 'alçaldı'}.`,
+      message: `🪽 [Altitude]: ${actor.name} ${evalRes.nextAltitude > evalRes.currentAltitude ? 'ascended' : 'descended'} from ${evalRes.currentAltitude} ft to ${evalRes.nextAltitude} ft.`,
       color: '#38bdf8',
       fromStructured: true
     });
     if (typeof emitCombatLog === 'function') {
       emitCombatLog({
         category: 'movement',
-        summary: `🪽 ${actor.name}: İrtifa ${evalRes.currentAltitude} → ${evalRes.nextAltitude} ft`,
+        summary: `🪽 ${actor.name}: Altitude ${evalRes.currentAltitude} → ${evalRes.nextAltitude} ft`,
         badge: isDmOverride ? 'DM' : null,
         details: {
-          actionName: 'İrtifa Değişimi (Uçuş)',
+          actionName: 'Altitude Change (Fly)',
           rollType: 'auto',
           sideEffects: combatActive && !isDmOverride
-            ? [`Harcanan Hareket: ${evalRes.movementCostFt} ft`]
-            : ['Serbest İrtifa Ayarı']
+            ? [`Harcanan Movement: ${evalRes.movementCostFt} ft`]
+            : ['Free Altitude Adjustment']
         }
       });
     }
@@ -3423,7 +3423,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       });
     } else if (!nextCanFly && curAlt > 0) {
       // Uçuş kapatıldığında eğer `flying` büyüsü de yoksa düşme tetikle
-      await resolveFallingFromFlight(actor.targetType, actor.targetId, { reason: 'Uçuş kapatıldı' });
+      await resolveFallingFromFlight(actor.targetType, actor.targetId, { reason: 'Flight disabled' });
     } else {
       setEntityAltitudeInMemory(actor.targetType, actor.targetId, curAlt, {
         locked: data.altitudeLocked
@@ -3431,7 +3431,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     }
 
     io.emit('logMessage', {
-      message: `🪽 [DM Uçuş]: ${actor.name} için doğuştan uçuş ${nextCanFly ? `AÇILDI (${nextSpeed} ft${nextHover ? ', Hover' : ''})` : 'KAPATILDI'}.`,
+      message: `🪽 [DM Flight]: Innate flight for ${actor.name} ${nextCanFly ? `ENABLED (${nextSpeed} ft${nextHover ? ', Hover' : ''})` : 'DISABLED'}.`,
       color: '#38bdf8'
     });
     if (state.combatState.active) {
@@ -3486,7 +3486,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       } : null,
       preset: data.preset ? {
         id: truncateStr(String(data.preset.id || ''), 80),
-        name: truncateStr(String(data.preset.name || 'Saldırı'), 85),
+        name: truncateStr(String(data.preset.name || 'Attack'), 85),
         targetType: ['single', 'multi', 'aoe'].includes(data.preset.targetType) ? data.preset.targetType : 'single',
         attackType: data.preset.attackType === 'spell' ? 'spell' : 'physical',
         actionNature: truncateStr(String(data.preset.actionNature || 'damage'), 30),
@@ -3583,7 +3583,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     if (!isDm) {
       if (!isPlayerOwnerOfCombatant(combatant)) return;
       if (activeCombatant && activeCombatant.id !== combatant.id) {
-        socket.emit('turnResourceError', { message: '⏳ Ayağa kalkmak için kendi sıranı beklemelisin!' });
+        socket.emit('turnResourceError', { message: '⏳ Wait for your turn to stand up!' });
         return;
       }
     }
@@ -3618,7 +3618,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       if (!isOwnChar) return;
     }
 
-    breakConcentration(targetType, targetId, { reason: isDm && data.fromDm ? 'DM tarafından bırakıldı' : 'Manuel olarak bırakıldı (Serbest Aksiyon)' });
+    breakConcentration(targetType, targetId, { reason: isDm && data.fromDm ? 'Ended by DM' : 'Dropped manually (Free Action)' });
   });
 
   socket.on('dmManageCondition', (data = {}) => {
@@ -3674,9 +3674,9 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         return 'keep';
       };
 
-      let touchedLabel = 'Durum';
+      let touchedLabel = 'Condition';
       const existing = getTokenActiveEffects(inferredType, targetId).find(e => e.id === effectId);
-      if (existing) touchedLabel = existing.label || existing.name || 'Durum';
+      if (existing) touchedLabel = existing.label || existing.name || 'Condition';
 
       if (inferredType === 'marker' && state.markers[targetId]) {
         updateEffectList(state.markers[targetId].activeEffects, mutateEff);
@@ -3704,13 +3704,13 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       }
 
       if (shouldRemove) {
-        io.emit('logMessage', { message: `✨ [${touchedLabel}] süresi 0'a düştüğü için kaldırıldı (DM).`, color: '#95a5a6' });
+        io.emit('logMessage', { message: `✨ [${touchedLabel}] removed at 0 rounds remaining (DM).`, color: '#95a5a6' });
       } else if (mode === 'toggle_lock') {
-        io.emit('logMessage', { message: `🔒 [${touchedLabel}] DM kilidi değiştirildi.`, color: '#f59e0b' });
+        io.emit('logMessage', { message: `🔒 [${touchedLabel}] DM lock toggled.`, color: '#f59e0b' });
       } else {
         const updatedEff = getTokenActiveEffects(inferredType, targetId).find(e => e.id === effectId);
         io.emit('logMessage', {
-          message: `⏱️ [${touchedLabel}] süresi güncellendi (${updatedEff?.duration ? updatedEff.duration + ' Tur' : 'Süresiz ∞'}).`,
+          message: `⏱️ [${touchedLabel}] duration updated (${updatedEff?.duration ? updatedEff.duration + ' Rounds' : 'Permanent ∞'}).`,
           color: '#38bdf8'
         });
       }
@@ -3727,8 +3727,8 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       emitCombatStateScoped(io, state);
       io.emit('logMessage', {
         message: state.combatState.concentrationMode === 'manual'
-          ? '🎲 [DM Ayarı]: Concentration CON Save Modu → MANUEL DM ONAYI.'
-          : '⚡ [DM Ayarı]: Concentration CON Save Modu → OTOMATİK ZAR.',
+          ? '🎲 [DM Setting]: Concentration CON Save Mode → MANUAL DM APPROVAL.'
+          : '⚡ [DM Setting]: Concentration CON Save Mode → AUTO ROLL.',
         color: '#a855f7'
       });
       return;
@@ -3740,16 +3740,16 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     if (!conc) return;
 
     if (mode === 'break') {
-      breakConcentration(inferredType, targetId, { reason: 'DM tarafından bozuldu' });
+      breakConcentration(inferredType, targetId, { reason: 'Broken by DM' });
     } else if (mode === 'maintain') {
       io.emit('statusFloatingText', {
         targetType: inferredType,
         targetId,
-        text: 'Odak Korundu (DM)',
+        text: 'Concentration Maintained (DM)',
         color: '#38bdf8'
       });
       io.emit('logMessage', {
-        message: `🔮 [DM Onayı]: Odaklanma (${conc.spellName}) korundu!`,
+        message: `🔮 [DM Approval]: Concentration on ${conc.spellName} maintained!`,
         color: '#38bdf8'
       });
     } else if (mode === 'roll_save') {
@@ -3778,7 +3778,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
       if (state.combatState.active) {
         const activeC = state.combatState.combatants[state.combatState.currentTurnIndex];
         if (activeC && combatant && String(activeC.id) !== String(combatant.id)) {
-          socket.emit('turnResourceError', { message: '⏳ Ölüm Kurtarma Zarı sadece kendi sıran geldiğinde atılır!' });
+          socket.emit('turnResourceError', { message: '⏳ Death Saving Throws can only be rolled on your turn!' });
           return;
         }
       }
@@ -3886,7 +3886,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
         (myName && targetPlayerName && myName === targetPlayerName)
       );
       if (!isReactorOwner) {
-        socket.emit('turnResourceError', { message: '🚫 Bu tepki kararı sana ait değil.' });
+        socket.emit('turnResourceError', { message: '🚫 This reaction prompt does not belong to you.' });
         return;
       }
     }
@@ -4183,7 +4183,7 @@ function registerPresetHandlers({ socket, io, supabase, state, combatEngine, pre
 
   socket.on('dmGrantItemToCharacter', async (payload, ack) => {
     if (!isDmSocket(state, socket)) {
-      if (typeof ack === 'function') ack({ success: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' });
+      if (typeof ack === 'function') ack({ success: false, error: 'This action is restricted to the DM.' });
       return;
     }
     try {

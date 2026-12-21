@@ -178,7 +178,7 @@ test('Doors Socket toggleDoor: proximity, altitude band, incapacitation, DM lock
   emitted.length = 0;
   await pSock.trigger('toggleDoor', { wallId: 'door_main', action: 'toggle_open', tokenId: 'p_door' });
   assert.equal(state.fogState.walls[0].isOpen, true);
-  assert.ok(emitted.some(e => e.ev === 'combatLogEntry' && e.payload.summary.includes('Shadowheart') && e.payload.summary.includes('açtı')));
+  assert.ok(emitted.some(e => e.ev === 'combatLogEntry' && e.payload.summary.includes('Shadowheart') && e.payload.summary.includes('opened')));
 
   // 2. Oyuncu 2 kare (100px > 75px) uzağa gidince sunucu reddeder
   state.players['p_door'].x = 50; // merkez 75 -> mesafe 125px (2.5 kare)

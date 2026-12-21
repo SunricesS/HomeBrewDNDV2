@@ -201,28 +201,28 @@ function getDefaultSpellSlotsForClassLevel(className = 'Wizard', level = 1) {
 }
 
 const DAMAGE_TYPE_LABELS = {
-  slashing: { tr: 'Kesici', en: 'Slashing' },
-  piercing: { tr: 'Delici', en: 'Piercing' },
-  bludgeoning: { tr: 'Ezici', en: 'Bludgeoning' },
-  fire: { tr: 'Ateş', en: 'Fire' },
-  cold: { tr: 'Buz', en: 'Cold' },
-  lightning: { tr: 'Yıldırım', en: 'Lightning' },
-  thunder: { tr: 'Gök Gürültüsü', en: 'Thunder' },
-  acid: { tr: 'Asit', en: 'Acid' },
-  poison: { tr: 'Zehir', en: 'Poison' },
-  necrotic: { tr: 'Nekrotik', en: 'Necrotic' },
-  radiant: { tr: 'Işıltı', en: 'Radiant' },
-  psychic: { tr: 'Psişik', en: 'Psychic' },
-  force: { tr: 'Kuvvet', en: 'Force' }
+  slashing: { tr: 'Slashing', en: 'Slashing' },
+  piercing: { tr: 'Piercing', en: 'Piercing' },
+  bludgeoning: { tr: 'Bludgeoning', en: 'Bludgeoning' },
+  fire: { tr: 'Fire', en: 'Fire' },
+  cold: { tr: 'Cold', en: 'Cold' },
+  lightning: { tr: 'Lightning', en: 'Lightning' },
+  thunder: { tr: 'Thunder', en: 'Thunder' },
+  acid: { tr: 'Acid', en: 'Acid' },
+  poison: { tr: 'Poison', en: 'Poison' },
+  necrotic: { tr: 'Necrotic', en: 'Necrotic' },
+  radiant: { tr: 'Radiant', en: 'Radiant' },
+  psychic: { tr: 'Psychic', en: 'Psychic' },
+  force: { tr: 'Force', en: 'Force' }
 };
 
 const ABILITY_LABELS = {
-  str: { tr: 'STR (Güç)', en: 'STR' },
-  dex: { tr: 'DEX (Çeviklik)', en: 'DEX' },
-  con: { tr: 'CON (Dayanıklılık)', en: 'CON' },
-  int: { tr: 'INT (Zeka)', en: 'INT' },
-  wis: { tr: 'WIS (Bilgelik)', en: 'WIS' },
-  cha: { tr: 'CHA (Karizma)', en: 'CHA' }
+  str: { tr: 'STR', en: 'STR' },
+  dex: { tr: 'DEX', en: 'DEX' },
+  con: { tr: 'CON', en: 'CON' },
+  int: { tr: 'INT', en: 'INT' },
+  wis: { tr: 'WIS', en: 'WIS' },
+  cha: { tr: 'CHA', en: 'CHA' }
 };
 
 const CLASS_DEFAULT_SPELL_ABILITY = {
@@ -241,35 +241,28 @@ const CLASS_DEFAULT_SPELL_ABILITY = {
 // ============================================================
 const EQUIPMENT_SLOTS = ['mainHand', 'offHand', 'ranged', 'armor', 'cloak', 'amulet', 'ring1', 'ring2'];
 
+const EQUIPMENT_SLOT_LABELS_EN = {
+  mainHand: '⚔️ Main Hand',
+  offHand: '🛡️ Off-Hand / Shield',
+  ranged: '🏹 Ranged',
+  armor: '🦺 Armor',
+  cloak: '🧥 Cloak',
+  amulet: '📿 Amulet',
+  ring1: '💍 Ring 1',
+  ring2: '💍 Ring 2'
+};
+
 const EQUIPMENT_SLOT_LABELS = {
-  tr: {
-    mainHand: '⚔️ Ana El',
-    offHand: '🛡️ Yan El / Kalkan',
-    ranged: '🏹 Menzilli',
-    armor: '🦺 Zırh',
-    cloak: '🧥 Pelerin',
-    amulet: '📿 Tılsım',
-    ring1: '💍 Yüzük 1',
-    ring2: '💍 Yüzük 2'
-  },
-  en: {
-    mainHand: '⚔️ Main Hand',
-    offHand: '🛡️ Off-Hand / Shield',
-    ranged: '🏹 Ranged',
-    armor: '🦺 Armor',
-    cloak: '🧥 Cloak',
-    amulet: '📿 Amulet',
-    ring1: '💍 Ring 1',
-    ring2: '💍 Ring 2'
-  }
+  tr: EQUIPMENT_SLOT_LABELS_EN,
+  en: EQUIPMENT_SLOT_LABELS_EN
 };
 
 const RARITY_STYLES = {
-  common: { badge: 'bg-stone-800/80 text-stone-300 border-stone-600/50', card: 'border-stone-700/70 bg-stone-950/70', label: 'Common' },
-  uncommon: { badge: 'bg-emerald-950/70 text-emerald-300 border-emerald-600/60', card: 'border-emerald-700/60 bg-emerald-950/20', label: 'Uncommon' },
-  rare: { badge: 'bg-sky-950/70 text-sky-300 border-sky-500/60', card: 'border-sky-600/60 bg-sky-950/20', label: 'Rare' },
-  very_rare: { badge: 'bg-purple-950/70 text-purple-300 border-purple-500/60', card: 'border-purple-600/60 bg-purple-950/20', label: 'Very Rare' },
-  legendary: { badge: 'bg-amber-950/80 text-amber-300 border-amber-500/80', card: 'border-amber-500/70 bg-amber-950/25', label: 'Legendary' }
+  common: { badge: 'bg-[#242D40] text-[#C2C9D6] border-slate-200/20', card: 'border-slate-200/15 bg-[#1B2230]', label: 'Common' },
+  uncommon: { badge: 'bg-[#34C786]/15 text-[#5CE0A4] border-[#34C786]/[0.45]', card: 'border-[#34C786]/40 bg-[#1B2230]', label: 'Uncommon' },
+  rare: { badge: 'bg-[#4CC2E8]/15 text-[#7CD3F0] border-[#4CC2E8]/50', card: 'border-[#4CC2E8]/[0.45] bg-[#1B2230]', label: 'Rare' },
+  very_rare: { badge: 'bg-[#9D7BFF]/15 text-[#BDA6FF] border-[#9D7BFF]/50', card: 'border-[#9D7BFF]/[0.45] bg-[#1B2230]', label: 'Very Rare' },
+  legendary: { badge: 'bg-[#D4A853]/20 text-[#E6C278] border-[#D4A853]/80', card: 'border-[#D4A853]/70 bg-[#1B2230]', label: 'Legendary' }
 };
 
 function createEmptyEquipmentEsm() {
@@ -390,20 +383,20 @@ function equipBg3ItemEsm({ inventory, equipment, invId, item, targetSlot, itemsC
     entry = inv[inv.length - 1];
   }
   if (!entry || !resolvedItem) {
-    return { ok: false, error: 'Eşya bulunamadı.', inventory: inv, equipment: eq, warnings };
+    return { ok: false, error: 'Item not found.', inventory: inv, equipment: eq, warnings };
   }
   if (!entry.item) entry.item = cloneJsonEsm(resolvedItem);
 
   const allowed = getAllowedSlotsForItemEsm(resolvedItem);
   if (allowed.length === 0) {
-    return { ok: false, error: 'Bu eşya ekipman slotuna kuşanılmaz.', inventory: inv, equipment: eq, warnings };
+    return { ok: false, error: 'This item cannot be equipped in an equipment slot.', inventory: inv, equipment: eq, warnings };
   }
   let slot = targetSlot;
   if (!slot) {
     slot = (allowed.includes('ring1') && eq.ring1 && !eq.ring2) ? 'ring2' : allowed[0];
   }
   if (!allowed.includes(slot)) {
-    return { ok: false, error: `"${resolvedItem.name}" bu slota kuşanılmaz.`, inventory: inv, equipment: eq, warnings };
+    return { ok: false, error: `"${resolvedItem.name}" cannot be equipped in that slot.`, inventory: inv, equipment: eq, warnings };
   }
 
   if (entry.quantity > 1 && entry.equippedSlot !== slot) {
@@ -423,7 +416,7 @@ function equipBg3ItemEsm({ inventory, equipment, invId, item, targetSlot, itemsC
     const prevOff = inv.find(e => e.invId === eq.offHand);
     if (prevOff) prevOff.equippedSlot = null;
     eq.offHand = null;
-    warnings.push(`"${resolvedItem.name}" çift elli olduğu için yan el eşyası çantaya çıkarıldı.`);
+    warnings.push(`Off-hand item unequipped because "${resolvedItem.name}" is two-handed.`);
   }
   if (slot === 'offHand') {
     if (eq.mainHand) {
@@ -432,11 +425,11 @@ function equipBg3ItemEsm({ inventory, equipment, invId, item, targetSlot, itemsC
       if (mainItem?.weapon_data?.properties?.includes('two_handed')) {
         if (mainEntry) mainEntry.equippedSlot = null;
         eq.mainHand = null;
-        warnings.push(`Ana eldeki çift elli "${mainItem.name}" çantaya çıkarıldı.`);
+        warnings.push(`Two-handed main-hand weapon "${mainItem.name}" was unequipped.`);
       }
     }
     if (resolvedItem.item_type === 'weapon' && !resolvedItem.weapon_data?.properties?.includes('light')) {
-      warnings.push(`Bilgi: "${resolvedItem.name}" Light (Hafif) özelliğine sahip değil; yan elde Dual Wielder gerektirebilir.`);
+      warnings.push(`Note: "${resolvedItem.name}" is not Light; Dual Wielder feat may be required for off-hand wielding.`);
     }
   }
 
@@ -549,11 +542,11 @@ function calculateEffectiveStatsEsm(entity = {}, itemsCatalog = []) {
         acParts.push(`${dexContrib >= 0 ? '+' : ''}${dexContrib} (${dLbl})`);
       }
       if (aData.minStrength && effectiveAbilities.str < aData.minStrength) {
-        minStrengthWarning = `"${armorItem.name}" için Min STR ${aData.minStrength} gerekir (Mevcut STR: ${effectiveAbilities.str}).`;
+        minStrengthWarning = `"${armorItem.name}" requires STR ${aData.minStrength} (current STR: ${effectiveAbilities.str}).`;
       }
     } else {
       effectiveBaseAC = 10 + effectiveMods.dex;
-      acParts.push('10 (Zırhsız)');
+      acParts.push('10 (Unarmored)');
       if (effectiveMods.dex !== 0) acParts.push(`${effectiveMods.dex >= 0 ? '+' : ''}${effectiveMods.dex} (DEX)`);
     }
 
@@ -616,151 +609,82 @@ function formatItemShortSpecEsm(item) {
   return bits.join(' • ') || (item.item_type || 'item');
 }
 
-const TRANSLATIONS = {
-  tr: {
-    title: 'WEBDND',
-    subtitle: 'BG3 (5E) MASAÜSTÜ ROL YAPMA PLATFORMU',
-    rolePrompt: 'Oyun Dünyasına Nasıl Katılacaksınız?',
-    dmTitle: 'Zindan Efendisi (DM)',
-    dmDesc: 'Haritayı, yaratıkları, tuzakları ve anlatıyı yönet. Tüm kuralların ve kaderin hakimi ol.',
-    dmAction: 'DM Olarak Başla',
-    playerTitle: 'Maceracı / Oyuncu',
-    playerDesc: 'BG3 5e kahramanını seç, düzenle veya yeni bir efsane yarat. Zarlarla kaderini çiz.',
-    playerAction: 'Karakterini Seç',
-    selectProfile: 'Maceracı Profilini Seç',
-    loadingProfiles: 'Profiller yükleniyor...',
-    noProfiles: 'Kayıtlı profil bulunamadı.',
-    back: 'Geri Dön',
-    selectCharacter: 'BG3 Karakterini Seç',
-    loadingCharacters: 'Karakterler getiriliyor...',
-    noCharacters: 'Bu profile ait BG3 karakteri bulunamadı. Yeni bir kahraman oluşturabilirsiniz!',
-    createNewChar: 'Yeni Karakter Oluştur',
-    createCharTitle: 'Yeni BG3 Kahramanı',
-    editCharTitle: 'Karakteri Düzenle',
-    charName: 'Karakter Adı',
-    charNamePlaceholder: 'Örn: Shadowheart, Astarion, Tav...',
-    race: 'Irk (Race)',
-    className: 'Sınıf (Class)',
-    level: 'Seviye (Level)',
-    tokenSize: 'Token Boyutu (Kare)',
-    visionRange: 'Görüş Menzili (Kare)',
-    maxHp: 'Maksimum Can (HP)',
-    currentHp: 'Mevcut Can',
-    tempHp: 'Geçici Can (Temp HP)',
-    baseAc: 'Zırh Sınıfı (AC)',
-    speed: 'Hareket Hızı (ft)',
-    initBonus: 'Ekstra İnisiyatif Bonusu',
-    avatarUrl: 'Avatar Görsel URL (İsteğe Bağlı)',
-    avatarPlaceholder: 'https://i.ibb.co/... veya /uploads/...',
-    rollStats: 'Zar At (4d6 Drop Lowest)',
-    standardArray: 'Standart Dizi (15,14,13,12,10,8)',
-    applyClassDefaults: 'Sınıf Varsayılanları',
-    calcHpBtn: 'Seviye/CON Hesapla',
-    calcAcBtn: '10 + DEX',
-    autoSlotsBtn: 'Sınıf/Seviye Slotu Doldur',
-    clearSlotsBtn: 'Slotları Sıfırla',
-    createAndPlay: 'Oluştur ve Oyuna Gir',
-    saveOnly: 'Sadece Kaydet',
-    saveAndPlay: 'Kaydet ve Oyuna Gir',
-    cancel: 'İptal',
-    galleryLink: 'Resim & Harita Galerisi',
-    activeHero: 'Oyuna Gir',
-    editBtn: 'Düzenle',
-    deleteBtn: 'Sil',
-    confirmDelete: 'Bu karakteri kalıcı olarak silmek istediğine emin misin?',
-    savingThrows: 'Kurtarma Zarları Yetkinliği (Saving Throw Proficiencies)',
-    actionEconomyTitle: 'Tur Ekonomisi & Çoklu Saldırı (BG3)',
-    maxActions: 'Tur Başı Aksiyon',
-    maxBonusActions: 'Tur Başı Bonus Aksiyon',
-    maxReactions: 'Tur Başı Tepki (Reaction)',
-    extraAttacks: 'Ekstra Saldırı (Extra Attack)',
-    cunningActionLabel: 'Cunning Action (Dash / Disengage / Hide → Bonus Aksiyon)',
-    defensesTitle: 'Hasar Dirençleri, Zayıflıklar ve Bağışıklıklar',
-    spellAbilityLabel: 'Büyü Yapma Niteliği (Spellcasting Ability)',
-    spellSlotsLabel: 'Büyü Slotları (Seviye 1 - 9)',
-    assignPresetsLabel: 'Büyü & Saldırı Presetleri Atama',
-    searchPresetsPlaceholder: 'Büyü, silah veya yetenek ara...',
-    customWeaponTitle: 'Hızlı Özel Silah / Saldırı Oluştur',
-    tabs: {
-      identity: '1. Kimlik & Görünüm',
-      stats: '2. 6 Temel Stat',
-      combat: '3. Combat & Savunma',
-      spells: '4. Büyü & Presetler',
-      equipment: '5. Envanter & Ekipman'
-    }
-  },
-  en: {
-    title: 'WEBDND',
-    subtitle: 'BG3 (5E) TABLETOP VTT PLATFORM',
-    rolePrompt: 'How will you enter the realm?',
-    dmTitle: 'Dungeon Master (DM)',
-    dmDesc: 'Control maps, monsters, combat encounters, and darkness. Rule the fate of the realm.',
-    dmAction: 'Enter as DM',
-    playerTitle: 'Adventurer / Player',
-    playerDesc: 'Choose, edit, or forge your BG3 5e hero. Roll dice and shape your destiny.',
-    playerAction: 'Choose Character',
-    selectProfile: 'Select Your Profile',
-    loadingProfiles: 'Loading profiles...',
-    noProfiles: 'No profiles found.',
-    back: 'Back',
-    selectCharacter: 'Select Your BG3 Character',
-    loadingCharacters: 'Loading characters...',
-    noCharacters: 'No BG3 characters found for this profile. Forge a new hero!',
-    createNewChar: 'Create New Character',
-    createCharTitle: 'Forge New BG3 Hero',
-    editCharTitle: 'Edit Character',
-    charName: 'Character Name',
-    charNamePlaceholder: 'e.g. Shadowheart, Astarion, Tav...',
-    race: 'Race',
-    className: 'Class',
-    level: 'Level',
-    tokenSize: 'Token Size (Cells)',
-    visionRange: 'Vision Range (Cells)',
-    maxHp: 'Max HP',
-    currentHp: 'Current HP',
-    tempHp: 'Temporary HP',
-    baseAc: 'Armor Class (AC)',
-    speed: 'Speed (ft)',
-    initBonus: 'Extra Initiative Bonus',
-    avatarUrl: 'Avatar Image URL (Optional)',
-    avatarPlaceholder: 'https://i.ibb.co/... or /uploads/...',
-    rollStats: 'Roll 4d6 Drop Lowest',
-    standardArray: 'Standard Array (15,14,13,12,10,8)',
-    applyClassDefaults: 'Apply Class Defaults',
-    calcHpBtn: 'Auto Calc HP',
-    calcAcBtn: '10 + DEX',
-    autoSlotsBtn: 'Auto-Fill Class Slots',
-    clearSlotsBtn: 'Reset Slots',
-    createAndPlay: 'Create & Enter Game',
-    saveOnly: 'Save Changes',
-    saveAndPlay: 'Save & Enter Game',
-    cancel: 'Cancel',
-    galleryLink: 'System Image Gallery',
-    activeHero: 'Play Hero',
-    editBtn: 'Edit',
-    deleteBtn: 'Delete',
-    confirmDelete: 'Are you sure you want to permanently delete this character?',
-    savingThrows: 'Saving Throw Proficiencies',
-    actionEconomyTitle: 'Turn Economy & Extra Attacks (BG3)',
-    maxActions: 'Actions per Turn',
-    maxBonusActions: 'Bonus Actions per Turn',
-    maxReactions: 'Reactions per Round',
-    extraAttacks: 'Weapon Attacks (Extra Attack)',
-    cunningActionLabel: 'Cunning Action (Dash / Disengage / Hide → Bonus Action)',
-    defensesTitle: 'Damage Resistances, Vulnerabilities & Immunities',
-    spellAbilityLabel: 'Spellcasting Ability',
-    spellSlotsLabel: 'Spell Slots (Level 1 - 9)',
-    assignPresetsLabel: 'Assign Spells & Attack Presets',
-    searchPresetsPlaceholder: 'Search spells, weapons, or abilities...',
-    customWeaponTitle: 'Quick Custom Weapon / Attack Builder',
-    tabs: {
-      identity: '1. Identity & Token',
-      stats: '2. 6 Ability Scores',
-      combat: '3. Combat & Defenses',
-      spells: '4. Spells & Presets',
-      equipment: '5. Inventory & Gear'
-    }
+const TRANSLATIONS_EN = {
+  title: 'WEBDND',
+  subtitle: 'BG3 (5E) TABLETOP VTT PLATFORM',
+  rolePrompt: 'How will you enter the realm?',
+  dmTitle: 'Dungeon Master (DM)',
+  dmDesc: 'Control maps, monsters, combat encounters, and darkness. Rule the fate of the realm.',
+  dmAction: 'Enter as DM',
+  playerTitle: 'Adventurer / Player',
+  playerDesc: 'Choose, edit, or forge your BG3 5e hero. Roll dice and shape your destiny.',
+  playerAction: 'Choose Character',
+  selectProfile: 'Select Your Profile',
+  loadingProfiles: 'Loading profiles...',
+  noProfiles: 'No profiles found.',
+  back: 'Back',
+  selectCharacter: 'Select Your BG3 Character',
+  loadingCharacters: 'Loading characters...',
+  noCharacters: 'No BG3 characters found for this profile. Forge a new hero!',
+  createNewChar: 'Create New Character',
+  createCharTitle: 'Forge New BG3 Hero',
+  editCharTitle: 'Edit Character',
+  charName: 'Character Name',
+  charNamePlaceholder: 'e.g. Shadowheart, Astarion, Tav...',
+  race: 'Race',
+  className: 'Class',
+  level: 'Level',
+  tokenSize: 'Token Size (Cells)',
+  visionRange: 'Vision Range (Cells)',
+  maxHp: 'Max HP',
+  currentHp: 'Current HP',
+  tempHp: 'Temporary HP',
+  baseAc: 'Armor Class (AC)',
+  speed: 'Speed (ft)',
+  initBonus: 'Extra Initiative Bonus',
+  avatarUrl: 'Avatar Image URL (Optional)',
+  avatarPlaceholder: 'https://i.ibb.co/... or /uploads/...',
+  rollStats: 'Roll 4d6 Drop Lowest',
+  standardArray: 'Standard Array (15,14,13,12,10,8)',
+  applyClassDefaults: 'Apply Class Defaults',
+  calcHpBtn: 'Auto Calc HP',
+  calcAcBtn: '10 + DEX',
+  autoSlotsBtn: 'Auto-Fill Class Slots',
+  clearSlotsBtn: 'Reset Slots',
+  createAndPlay: 'Create & Enter Game',
+  saveOnly: 'Save Changes',
+  saveAndPlay: 'Save & Enter Game',
+  cancel: 'Cancel',
+  galleryLink: 'System Image Gallery',
+  activeHero: 'Play Hero',
+  editBtn: 'Edit',
+  deleteBtn: 'Delete',
+  confirmDelete: 'Are you sure you want to permanently delete this character?',
+  savingThrows: 'Saving Throw Proficiencies',
+  actionEconomyTitle: 'Turn Economy & Extra Attacks (BG3)',
+  maxActions: 'Actions per Turn',
+  maxBonusActions: 'Bonus Actions per Turn',
+  maxReactions: 'Reactions per Round',
+  extraAttacks: 'Weapon Attacks (Extra Attack)',
+  cunningActionLabel: 'Cunning Action (Dash / Disengage / Hide → Bonus Action)',
+  defensesTitle: 'Damage Resistances, Vulnerabilities & Immunities',
+  spellAbilityLabel: 'Spellcasting Ability',
+  spellSlotsLabel: 'Spell Slots (Level 1 - 9)',
+  assignPresetsLabel: 'Assign Spells & Attack Presets',
+  searchPresetsPlaceholder: 'Search spells, weapons, or abilities...',
+  customWeaponTitle: 'Quick Custom Weapon / Attack Builder',
+  tabs: {
+    identity: '1. Identity & Token',
+    stats: '2. 6 Ability Scores',
+    combat: '3. Combat & Defenses',
+    spells: '4. Spells & Presets',
+    equipment: '5. Inventory & Gear'
   }
+};
+
+const TRANSLATIONS = {
+  tr: TRANSLATIONS_EN,
+  en: TRANSLATIONS_EN
 };
 
 function formatSigned(val) {
@@ -816,7 +740,7 @@ function createInitialFormData() {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [lang, setLang] = useState('tr');
+  const [lang, setLang] = useState('en');
   const [step, setStep] = useState('role'); // 'role' | 'profile' | 'character' | 'create'
   const [profiles, setProfiles] = useState([]);
   const [loadingProfiles, setLoadingProfiles] = useState(false);
@@ -851,7 +775,7 @@ export default function LoginPage() {
     rangeCells: 1
   });
 
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.tr;
+  const t = TRANSLATIONS.en;
 
   useEffect(() => {
     const savedLang = localStorage.getItem('dnd_lang') || 'tr';
@@ -859,7 +783,8 @@ export default function LoginPage() {
   }, []);
 
   const changeLanguage = (newLang) => {
-    setLang(newLang);
+    const nextLang = 'en';
+    setLang(nextLang);
     localStorage.setItem('dnd_lang', newLang);
   };
 
@@ -1026,7 +951,7 @@ export default function LoginPage() {
       if (res.ok) {
         setCharacters(prev => prev.filter(c => c.id !== charId));
       } else {
-        alert(lang === 'tr' ? 'Karakter silinemedi.' : 'Could not delete character.');
+        alert('Could not delete character.');
       }
     } catch (err) {
       console.error('Delete character error:', err);
@@ -1086,7 +1011,7 @@ export default function LoginPage() {
         itemsCatalog
       });
       if (!res.ok) {
-        setEquipWarnings([res.error || 'Eşya kuşanılırken hata oluştu.']);
+        setEquipWarnings([res.error || 'Error equipping item.']);
         return prev;
       }
       setEquipWarnings(res.warnings || []);
@@ -1302,7 +1227,7 @@ export default function LoginPage() {
           setShowCustomPreset(false);
         }
       } else {
-        alert(lang === 'tr' ? 'Özel preset oluşturulamadı.' : 'Failed to create preset.');
+        alert('Failed to create preset.');
       }
     } catch (err) {
       console.error('Custom preset error:', err);
@@ -1372,7 +1297,7 @@ export default function LoginPage() {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        alert(errBody.error || (lang === 'tr' ? 'Karakter kaydedilemedi.' : 'Could not save character.'));
+        alert(errBody.error || ('Could not save character.'));
         return;
       }
 
@@ -1397,7 +1322,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error('Character save error:', err);
-      alert(lang === 'tr' ? 'Bağlantı hatası oluştu.' : 'Connection error.');
+      alert('Connection error.');
     } finally {
       setSavingChar(false);
     }
@@ -1419,23 +1344,23 @@ export default function LoginPage() {
   }, [availablePresets, presetSearch, presetFilter]);
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#0a0705] via-[#140f0c] to-[#070504] text-stone-200 flex flex-col justify-between overflow-x-hidden selection:bg-amber-500/20">
+    <div className="relative min-h-screen bg-[#0D1017] text-[#E6E9F0] flex flex-col justify-between overflow-x-hidden selection:bg-[#D4A853]/25">
 
       {/* Background Decorative Embers & Vignette */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-900/10 via-transparent to-black/80" />
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#D4A853]/[0.06] via-transparent to-[#0D1017]/90" />
+      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#D4A853]/35 to-transparent" />
 
       {/* Top Header Navigation */}
-      <header className="relative z-10 w-full px-6 py-5 flex items-center justify-between border-b border-amber-900/25 bg-black/30 backdrop-blur-md">
+      <header className="relative z-10 w-full px-6 py-5 flex items-center justify-between border-b border-slate-200/10 bg-[#131822]/95 ">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 p-0.5 shadow-lg shadow-amber-900/40 flex items-center justify-center">
-            <Sword className="w-5 h-5 text-stone-950" />
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#E6C278] to-[#B58B3B] p-0.5 shadow-lg shadow-[#0D1017]/50 flex items-center justify-center">
+            <Sword className="w-5 h-5 text-[#0D1017]" />
           </div>
           <div>
-            <h1 className="font-cinzel text-xl font-bold tracking-widest text-amber-300 drop-shadow-sm">
+            <h1 className="font-cinzel text-xl font-bold tracking-widest text-[#E6C278] drop-shadow-sm">
               {t.title}
             </h1>
-            <p className="text-[10px] tracking-wider text-amber-500/80 font-sans uppercase">
+            <p className="text-[10px] tracking-wider text-[#D4A853]/[0.85] font-sans uppercase">
               {t.subtitle}
             </p>
           </div>
@@ -1444,23 +1369,23 @@ export default function LoginPage() {
         <div className="flex items-center gap-4">
           <a
             href="/gallery"
-            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-300 hover:text-amber-300 bg-stone-900/60 hover:bg-stone-800/80 border border-amber-900/40 transition"
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-[#C2C9D6] hover:text-[#E6C278] bg-[#1B2230] hover:bg-[#242D40] border border-slate-200/[0.14] transition"
           >
-            <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+            <ImageIcon className="w-3.5 h-3.5 text-[#D4A853]" />
             <span>{t.galleryLink}</span>
           </a>
 
           {/* Language Switcher */}
-          <div className="flex items-center bg-stone-900/80 rounded-lg p-0.5 border border-amber-900/40 text-xs">
+          <div className="flex items-center bg-[#1B2230] rounded-lg p-0.5 border border-slate-200/[0.14] text-xs">
             <button
               onClick={() => changeLanguage('tr')}
-              className={`px-2.5 py-1 rounded font-medium transition ${lang === 'tr' ? 'bg-amber-600 text-stone-950 font-bold shadow' : 'text-stone-400 hover:text-stone-200'}`}
+              className={`px-2.5 py-1 rounded font-medium transition ${'text-[#9AA4B8] hover:text-[#E6E9F0]'}`}
             >
               TR
             </button>
             <button
               onClick={() => changeLanguage('en')}
-              className={`px-2.5 py-1 rounded font-medium transition ${lang === 'en' ? 'bg-amber-600 text-stone-950 font-bold shadow' : 'text-stone-400 hover:text-stone-200'}`}
+              className={`px-2.5 py-1 rounded font-medium transition ${lang === 'en' ? 'bg-[#D4A853] text-[#0D1017] font-bold shadow' : 'text-[#9AA4B8] hover:text-[#E6E9F0]'}`}
             >
               EN
             </button>
@@ -1475,35 +1400,35 @@ export default function LoginPage() {
         {step === 'role' && (
           <div className="w-full max-w-3xl flex flex-col items-center">
             <div className="text-center mb-8">
-              <h2 className="font-cinzel text-2xl md:text-3xl font-extrabold text-amber-200 mb-2 drop-shadow">
+              <h2 className="font-cinzel text-2xl md:text-3xl font-extrabold text-[#E6E9F0] mb-2 drop-shadow">
                 {t.rolePrompt}
               </h2>
-              <div className="w-24 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto" />
+              <div className="w-24 h-0.5 bg-gradient-to-r from-transparent via-[#D4A853] to-transparent mx-auto" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
               {/* Dungeon Master Card */}
               <div
                 onClick={() => startGame('dm')}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-b from-stone-900/90 to-[#19120c]/95 border border-amber-700/30 hover:border-amber-500/80 p-8 shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-amber-900/20 flex flex-col justify-between"
+                className="group relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-b from-[#1B2230] to-[#131822] border border-slate-200/[0.14] hover:border-[#D4A853]/[0.85] p-8 shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[#D4A853]/15 flex flex-col justify-between"
               >
                 <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity">
-                  <Crown className="w-32 h-32 text-amber-500" />
+                  <Crown className="w-32 h-32 text-[#D4A853]" />
                 </div>
                 <div>
-                  <div className="w-14 h-14 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-5 text-amber-400 group-hover:scale-110 transition-transform">
+                  <div className="w-14 h-14 rounded-xl bg-[#D4A853]/[0.12] border border-[#D4A853]/30 flex items-center justify-center mb-5 text-[#D4A853] group-hover:scale-110 transition-transform">
                     <Crown className="w-7 h-7" />
                   </div>
-                  <h3 className="font-cinzel text-xl font-bold text-amber-300 mb-2">
+                  <h3 className="font-cinzel text-xl font-bold text-[#E6C278] mb-2">
                     {t.dmTitle}
                   </h3>
-                  <p className="text-sm text-stone-400 leading-relaxed font-sans mb-6">
+                  <p className="text-sm text-[#9AA4B8] leading-relaxed font-sans mb-6">
                     {t.dmDesc}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 text-stone-950 font-cinzel font-bold text-sm tracking-wide shadow-lg shadow-amber-950/50 group-hover:brightness-110 transition"
+                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#D4A853] via-[#D4A853] to-[#B58B3B] text-[#0D1017] font-cinzel font-bold text-sm tracking-wide shadow-lg shadow-[#0D1017]/60 group-hover:brightness-110 transition"
                 >
                   {t.dmAction}
                 </button>
@@ -1512,25 +1437,25 @@ export default function LoginPage() {
               {/* Player Card */}
               <div
                 onClick={handleSelectPlayerRole}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-b from-stone-900/90 to-[#19120c]/95 border border-amber-700/30 hover:border-amber-500/80 p-8 shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-amber-900/20 flex flex-col justify-between"
+                className="group relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-b from-[#1B2230] to-[#131822] border border-slate-200/[0.14] hover:border-[#D4A853]/[0.85] p-8 shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[#D4A853]/15 flex flex-col justify-between"
               >
                 <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity">
-                  <Sword className="w-32 h-32 text-amber-500" />
+                  <Sword className="w-32 h-32 text-[#D4A853]" />
                 </div>
                 <div>
-                  <div className="w-14 h-14 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-5 text-amber-400 group-hover:scale-110 transition-transform">
+                  <div className="w-14 h-14 rounded-xl bg-[#D4A853]/[0.12] border border-[#D4A853]/30 flex items-center justify-center mb-5 text-[#D4A853] group-hover:scale-110 transition-transform">
                     <User className="w-7 h-7" />
                   </div>
-                  <h3 className="font-cinzel text-xl font-bold text-amber-300 mb-2">
+                  <h3 className="font-cinzel text-xl font-bold text-[#E6C278] mb-2">
                     {t.playerTitle}
                   </h3>
-                  <p className="text-sm text-stone-400 leading-relaxed font-sans mb-6">
+                  <p className="text-sm text-[#9AA4B8] leading-relaxed font-sans mb-6">
                     {t.playerDesc}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="w-full py-3 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 font-cinzel font-bold text-sm tracking-wide border border-amber-700/50 group-hover:border-amber-500 shadow transition"
+                  className="w-full py-3 px-4 rounded-xl bg-[#242D40] hover:bg-[#2E3951] text-[#E6C278] font-cinzel font-bold text-sm tracking-wide border border-[#D4A853]/[0.38] group-hover:border-[#D4A853] shadow transition"
                 >
                   {t.playerAction}
                 </button>
@@ -1541,28 +1466,28 @@ export default function LoginPage() {
 
         {/* STEP 2: PROFILE SELECTION */}
         {step === 'profile' && (
-          <div className="w-full max-w-xl bg-stone-900/85 backdrop-blur-xl border border-amber-800/40 rounded-2xl p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 mb-6 border-b border-amber-900/30">
+          <div className="w-full max-w-xl bg-[#1B2230] border border-[#D4A853]/25 rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200/[0.12]">
               <button
                 onClick={() => setStep('role')}
-                className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition"
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#D4A853] hover:text-[#E6C278] transition"
               >
                 <ChevronLeft className="w-4 h-4" />
                 {t.back}
               </button>
-              <h2 className="font-cinzel text-lg font-bold text-amber-200">
+              <h2 className="font-cinzel text-lg font-bold text-[#E6E9F0]">
                 {t.selectProfile}
               </h2>
               <div className="w-12" />
             </div>
 
             {loadingProfiles ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3 text-stone-400">
-                <RefreshCw className="w-6 h-6 animate-spin text-amber-500" />
+              <div className="flex flex-col items-center justify-center py-12 gap-3 text-[#9AA4B8]">
+                <RefreshCw className="w-6 h-6 animate-spin text-[#D4A853]" />
                 <p className="text-sm">{t.loadingProfiles}</p>
               </div>
             ) : profiles.length === 0 ? (
-              <div className="text-center py-10 text-stone-400 font-sans">
+              <div className="text-center py-10 text-[#9AA4B8] font-sans">
                 {t.noProfiles}
               </div>
             ) : (
@@ -1571,22 +1496,22 @@ export default function LoginPage() {
                   <div
                     key={profile.id}
                     onClick={() => handleChooseProfile(profile)}
-                    className="group flex items-center justify-between p-4 rounded-xl bg-stone-950/60 hover:bg-amber-950/30 border border-amber-900/30 hover:border-amber-500/60 cursor-pointer transition-all shadow"
+                    className="group flex items-center justify-between p-4 rounded-xl bg-[#131822] hover:bg-[#242D40] border border-slate-200/[0.12] hover:border-[#D4A853]/[0.65] cursor-pointer transition-all shadow"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-stone-800 border border-amber-700/40 flex items-center justify-center text-amber-400 font-bold font-cinzel">
+                      <div className="w-10 h-10 rounded-full bg-[#242D40] border border-[#D4A853]/30 flex items-center justify-center text-[#D4A853] font-bold font-cinzel">
                         {profile.username ? profile.username[0].toUpperCase() : 'U'}
                       </div>
                       <div>
-                        <h4 className="font-bold text-stone-200 group-hover:text-amber-300 transition">
+                        <h4 className="font-bold text-[#E6E9F0] group-hover:text-[#E6C278] transition">
                           {profile.username}
                         </h4>
-                        <span className="inline-block text-[11px] font-sans px-2 py-0.5 rounded bg-stone-800/80 text-amber-400/90 border border-amber-900/30">
+                        <span className="inline-block text-[11px] font-sans px-2 py-0.5 rounded bg-[#242D40] text-[#E6C278]/90 border border-slate-200/[0.12]">
                           {profile.role || 'player'}
                         </span>
                       </div>
                     </div>
-                    <span className="text-xs text-amber-500 font-semibold group-hover:translate-x-1 transition-transform">
+                    <span className="text-xs text-[#D4A853] font-semibold group-hover:translate-x-1 transition-transform">
                       →
                     </span>
                   </div>
@@ -1598,26 +1523,26 @@ export default function LoginPage() {
 
         {/* STEP 3: CHARACTER SELECTION */}
         {step === 'character' && (
-          <div className="w-full max-w-5xl bg-stone-900/85 backdrop-blur-xl border border-amber-800/40 rounded-2xl p-6 sm:p-8 shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-amber-900/30">
+          <div className="w-full max-w-5xl bg-[#1B2230] border border-[#D4A853]/25 rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200/[0.12]">
               <button
                 onClick={() => setStep('profile')}
-                className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition"
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#D4A853] hover:text-[#E6C278] transition"
               >
                 <ChevronLeft className="w-4 h-4" />
                 {t.back}
               </button>
               <div className="text-center">
-                <h2 className="font-cinzel text-lg font-bold text-amber-200">
+                <h2 className="font-cinzel text-lg font-bold text-[#E6E9F0]">
                   {t.selectCharacter}
                 </h2>
-                <span className="text-xs text-amber-500/80 font-sans">
+                <span className="text-xs text-[#D4A853]/[0.85] font-sans">
                   {selectedProfile?.username}
                 </span>
               </div>
               <button
                 onClick={handleOpenCreateBuilder}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-stone-100 text-xs font-bold shadow transition"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#27A36C] hover:bg-[#34C786] text-[#E6E9F0] text-xs font-bold shadow transition"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t.createNewChar}
@@ -1625,18 +1550,18 @@ export default function LoginPage() {
             </div>
 
             {loadingCharacters ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3 text-stone-400">
-                <RefreshCw className="w-6 h-6 animate-spin text-amber-500" />
+              <div className="flex flex-col items-center justify-center py-12 gap-3 text-[#9AA4B8]">
+                <RefreshCw className="w-6 h-6 animate-spin text-[#D4A853]" />
                 <p className="text-sm">{t.loadingCharacters}</p>
               </div>
             ) : characters.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-stone-400 text-sm mb-6 max-w-md mx-auto">
+                <p className="text-[#9AA4B8] text-sm mb-6 max-w-md mx-auto">
                   {t.noCharacters}
                 </p>
                 <button
                   onClick={handleOpenCreateBuilder}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-stone-950 font-cinzel font-bold text-sm shadow-lg hover:brightness-110 transition"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4A853] to-[#B58B3B] text-[#0D1017] font-cinzel font-bold text-sm shadow-lg hover:brightness-110 transition"
                 >
                   {t.createNewChar}
                 </button>
@@ -1681,13 +1606,13 @@ export default function LoginPage() {
                     <div
                       key={char.id}
                       onClick={() => startGame('player', char)}
-                      className="group relative p-4 rounded-xl bg-stone-950/75 hover:bg-amber-950/25 border border-amber-900/35 hover:border-amber-500/70 cursor-pointer transition-all duration-200 shadow-md flex flex-col justify-between"
+                      className="group relative p-4 rounded-xl bg-[#1B2230] hover:bg-[#242D40] border border-slate-200/[0.14] hover:border-[#D4A853]/75 cursor-pointer transition-all duration-200 shadow-md flex flex-col justify-between"
                     >
                       <div>
                         {/* Header Row with Edit & Delete */}
                         <div className="flex items-start justify-between gap-2 mb-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-12 h-12 rounded-lg overflow-hidden bg-stone-800 border border-amber-600/40 flex-shrink-0 flex items-center justify-center relative">
+                            <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#242D40] border border-[#D4A853]/[0.38] flex-shrink-0 flex items-center justify-center relative">
                               {char.avatar_url ? (
                                 <img
                                   src={char.avatar_url}
@@ -1695,24 +1620,24 @@ export default function LoginPage() {
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                <Sword className="w-6 h-6 text-amber-500/70" />
+                                <Sword className="w-6 h-6 text-[#D4A853]/75" />
                               )}
-                              <span className="absolute bottom-0 right-0 bg-amber-600 text-stone-950 text-[9px] font-bold px-1 rounded-tl">
+                              <span className="absolute bottom-0 right-0 bg-[#D4A853] text-[#0D1017] text-[9px] font-bold px-1 rounded-tl">
                                 Lv{lvl}
                               </span>
                             </div>
                             <div className="min-w-0">
-                              <h4 className="font-cinzel font-bold text-sm text-amber-200 truncate group-hover:text-amber-300">
+                              <h4 className="font-cinzel font-bold text-sm text-[#E6E9F0] truncate group-hover:text-[#E6C278]">
                                 {char.name}
                               </h4>
-                              <p className="text-[11px] text-amber-500/90 font-sans truncate">
+                              <p className="text-[11px] text-[#D4A853]/90 font-sans truncate">
                                 {char.race || 'Human'} &bull; {char.class_name || 'Adventurer'}
                               </p>
-                              <div className="flex flex-wrap items-center gap-2 text-[10px] text-stone-400 font-mono mt-0.5">
-                                <span title={cardEff.acBreakdown}>AC <strong className="text-stone-200">{displayAc}</strong></span>
+                              <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#9AA4B8] font-sans tabular-nums mt-0.5">
+                                <span title={cardEff.acBreakdown}>AC <strong className="text-[#E6E9F0]">{displayAc}</strong></span>
                                 <span>&bull; {displaySpd}ft</span>
                                 <span>&bull; Prof +{prof}</span>
-                                <span>&bull; <Eye className="w-2.5 h-2.5 inline text-sky-400" /> {displayVis}</span>
+                                <span>&bull; <Eye className="w-2.5 h-2.5 inline text-[#4CC2E8]" /> {displayVis}</span>
                               </div>
                             </div>
                           </div>
@@ -1722,7 +1647,7 @@ export default function LoginPage() {
                               type="button"
                               title={t.editBtn}
                               onClick={(e) => handleOpenEditBuilder(e, char)}
-                              className="p-1.5 rounded-lg bg-stone-900 hover:bg-amber-600/30 text-stone-400 hover:text-amber-300 border border-stone-800 hover:border-amber-500/50 transition"
+                              className="p-1.5 rounded-lg bg-[#1B2230] hover:bg-[#D4A853]/[0.24] text-[#9AA4B8] hover:text-[#E6C278] border border-slate-200/10 hover:border-[#D4A853]/[0.55] transition"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -1730,7 +1655,7 @@ export default function LoginPage() {
                               type="button"
                               title={t.deleteBtn}
                               onClick={(e) => handleDeleteCharacter(e, char.id)}
-                              className="p-1.5 rounded-lg bg-stone-900 hover:bg-red-900/40 text-stone-400 hover:text-red-300 border border-stone-800 hover:border-red-500/50 transition"
+                              className="p-1.5 rounded-lg bg-[#1B2230] hover:bg-[#E05A66]/[0.22] text-[#9AA4B8] hover:text-[#F08892] border border-slate-200/10 hover:border-[#E05A66]/60 transition"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1739,18 +1664,18 @@ export default function LoginPage() {
 
                         {/* HP Bar */}
                         <div className="mb-3">
-                          <div className="flex justify-between text-[11px] font-mono text-stone-400 mb-1">
+                          <div className="flex justify-between text-[11px] font-sans tabular-nums text-[#9AA4B8] mb-1">
                             <span>HP</span>
-                            <span className="text-stone-200 font-bold">
+                            <span className="text-[#E6E9F0] font-bold">
                               {curHp} / {maxHp}
                               {tempHp > 0 && (
-                                <span className="ml-1.5 text-sky-300">(+{tempHp} Temp)</span>
+                                <span className="ml-1.5 text-[#7CD3F0]">(+{tempHp} Temp)</span>
                               )}
                             </span>
                           </div>
-                          <div className="w-full h-2 rounded-full bg-stone-800 overflow-hidden border border-amber-950">
+                          <div className="w-full h-2 rounded-full bg-[#242D40] overflow-hidden border border-[#D4A853]/15">
                             <div
-                              className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300"
+                              className="h-full bg-gradient-to-r from-[#27A36C] to-[#5BE0A5] transition-all duration-300"
                               style={{
                                 width: `${Math.min(100, Math.max(0, (curHp / (maxHp || 1)) * 100))}%`
                               }}
@@ -1759,14 +1684,14 @@ export default function LoginPage() {
                         </div>
 
                         {/* 6 Stats + Modifiers */}
-                        <div className="grid grid-cols-6 gap-1 text-center py-2 px-1 rounded-lg bg-black/45 border border-stone-800/80 mb-2.5 text-[10px] font-mono">
+                        <div className="grid grid-cols-6 gap-1 text-center py-2 px-1 rounded-lg bg-[#0D1017]/75 border border-slate-200/10 mb-2.5 text-[10px] font-sans tabular-nums">
                           {BG3_ABILITY_KEYS.map((upperKey) => {
                             const k = upperKey.toLowerCase();
                             return (
                               <div key={upperKey}>
-                                <span className="text-amber-500/80 uppercase block text-[9px]">{upperKey}</span>
-                                <span className="text-stone-100 font-bold block leading-tight">{statVals[k]}</span>
-                                <span className="text-stone-400 text-[9px]">{formatSigned(getAbilityModifier(statVals[k]))}</span>
+                                <span className="text-[#D4A853]/[0.85] uppercase block text-[9px]">{upperKey}</span>
+                                <span className="text-[#E6E9F0] font-bold block leading-tight">{statVals[k]}</span>
+                                <span className="text-[#9AA4B8] text-[9px]">{formatSigned(getAbilityModifier(statVals[k]))}</span>
                               </div>
                             );
                           })}
@@ -1774,19 +1699,19 @@ export default function LoginPage() {
 
                         {/* Extra Pills (Spell DC & Defenses) */}
                         {(charSpellDc !== null || (char.resistances?.length > 0) || (char.immunities?.length > 0)) && (
-                          <div className="flex flex-wrap gap-1 mb-3 text-[9px] font-mono">
+                          <div className="flex flex-wrap gap-1 mb-3 text-[9px] font-sans tabular-nums">
                             {charSpellDc !== null && (
-                              <span className="px-1.5 py-0.5 rounded bg-violet-950/60 border border-violet-700/40 text-violet-300">
+                              <span className="px-1.5 py-0.5 rounded bg-[#9D7BFF]/[0.14] border border-[#9D7BFF]/35 text-[#BDA6FF]">
                                 DC {charSpellDc} ({spellAb.toUpperCase()})
                               </span>
                             )}
                             {char.resistances?.map(r => (
-                              <span key={`r-${r}`} className="px-1.5 py-0.5 rounded bg-sky-950/60 border border-sky-700/40 text-sky-300">
+                              <span key={`r-${r}`} className="px-1.5 py-0.5 rounded bg-[#4CC2E8]/[0.14] border border-[#4CC2E8]/35 text-[#7CD3F0]">
                                 Res: {r}
                               </span>
                             ))}
                             {char.immunities?.map(im => (
-                              <span key={`i-${im}`} className="px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-emerald-300">
+                              <span key={`i-${im}`} className="px-1.5 py-0.5 rounded bg-[#34C786]/[0.14] border border-[#34C786]/[0.32] text-[#5CE0A4]">
                                 Imm: {im}
                               </span>
                             ))}
@@ -1811,7 +1736,7 @@ export default function LoginPage() {
 
                       <button
                         type="button"
-                        className="w-full py-2 px-3 rounded-lg bg-stone-900 group-hover:bg-amber-600 text-stone-300 group-hover:text-stone-950 font-cinzel text-xs font-bold border border-amber-900/40 group-hover:border-amber-500 transition flex items-center justify-center gap-1.5"
+                        className="w-full py-2 px-3 rounded-lg bg-[#1B2230] group-hover:bg-[#D4A853] text-[#C2C9D6] group-hover:text-[#0D1017] font-cinzel text-xs font-bold border border-slate-200/[0.14] group-hover:border-[#D4A853] transition flex items-center justify-center gap-1.5"
                       >
                         <Play className="w-3.5 h-3.5" />
                         {t.activeHero} →
@@ -1826,27 +1751,27 @@ export default function LoginPage() {
 
         {/* STEP 4: BG3 4-TAB CHARACTER BUILDER & EDITOR */}
         {step === 'create' && (
-          <div className="w-full max-w-4xl bg-stone-900/90 backdrop-blur-xl border border-amber-800/40 rounded-2xl p-5 sm:p-7 shadow-2xl">
+          <div className="w-full max-w-4xl bg-[#1B2230] border border-[#D4A853]/25 rounded-2xl p-5 sm:p-7 shadow-2xl">
             {/* Top Header */}
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-amber-900/30">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-200/[0.12]">
               <button
                 type="button"
                 onClick={() => {
                   setEditingCharId(null);
                   setStep('character');
                 }}
-                className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition"
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#D4A853] hover:text-[#E6C278] transition"
               >
                 <ChevronLeft className="w-4 h-4" />
                 {t.back}
               </button>
-              <h2 className="font-cinzel text-lg font-bold text-amber-200">
+              <h2 className="font-cinzel text-lg font-bold text-[#E6E9F0]">
                 {editingCharId ? t.editCharTitle : t.createCharTitle}
               </h2>
               <button
                 type="button"
                 onClick={() => handleApplyClassDefaults()}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 border border-amber-700/50 text-[11px] font-sans transition"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#D4A853]/[0.14] hover:bg-[#D4A853]/[0.26] text-[#E6C278] border border-[#D4A853]/[0.38] text-[11px] font-sans transition"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 {t.applyClassDefaults}
@@ -1854,25 +1779,25 @@ export default function LoginPage() {
             </div>
 
             {/* Persistent Live BG3 Summary Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 rounded-xl bg-black/50 border border-amber-900/35 mb-5 text-center font-mono text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 rounded-xl bg-[#0D1017]/80 border border-slate-200/[0.14] mb-5 text-center font-sans tabular-nums text-xs">
               <div>
-                <span className="text-[10px] text-stone-400 block font-sans">Kahraman</span>
-                <span className="text-amber-300 font-bold truncate block">
+                <span className="text-[10px] text-[#9AA4B8] block font-sans">Kahraman</span>
+                <span className="text-[#E6C278] font-bold truncate block">
                   Lv {formData.level} {formData.class_name}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-stone-400 block font-sans">Proficiency</span>
-                <span className="text-emerald-400 font-bold">+{profBonus}</span>
+                <span className="text-[10px] text-[#9AA4B8] block font-sans">Proficiency</span>
+                <span className="text-[#34C786] font-bold">+{profBonus}</span>
               </div>
               <div>
-                <span className="text-[10px] text-stone-400 block font-sans">İnisiyatif</span>
-                <span className="text-sky-300 font-bold">{formatSigned(initTotal)}</span>
+                <span className="text-[10px] text-[#9AA4B8] block font-sans">Initiative</span>
+                <span className="text-[#7CD3F0] font-bold">{formatSigned(initTotal)}</span>
               </div>
               <div>
-                <span className="text-[10px] text-stone-400 block font-sans">AC / HP</span>
+                <span className="text-[10px] text-[#9AA4B8] block font-sans">AC / HP</span>
                 <span
-                  className="text-stone-100 font-bold cursor-help"
+                  className="text-[#E6E9F0] font-bold cursor-help"
                   title={effectiveStats.acBreakdown}
                 >
                   {(effectiveStats.acOverride !== null || effectiveStats.hasEquippedArmorOrShieldOrItem)
@@ -1882,14 +1807,14 @@ export default function LoginPage() {
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-stone-400 block font-sans">Spell Save DC</span>
-                <span className="text-violet-300 font-bold">
+                <span className="text-[10px] text-[#9AA4B8] block font-sans">Spell Save DC</span>
+                <span className="text-[#BDA6FF] font-bold">
                   {spellSaveDC !== null ? spellSaveDC : '—'}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-stone-400 block font-sans">Spell Attack</span>
-                <span className="text-violet-300 font-bold">
+                <span className="text-[10px] text-[#9AA4B8] block font-sans">Spell Attack</span>
+                <span className="text-[#BDA6FF] font-bold">
                   {spellAttackBonus !== null ? formatSigned(spellAttackBonus) : '—'}
                 </span>
               </div>
@@ -1913,8 +1838,8 @@ export default function LoginPage() {
                     onClick={() => setBuilderTab(tabItem.id)}
                     className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
                       active
-                        ? 'bg-amber-600/20 border-amber-500 text-amber-200 shadow-inner'
-                        : 'bg-stone-950/60 border-stone-800 text-stone-400 hover:text-stone-200 hover:border-amber-900/60'
+                        ? 'bg-[#D4A853]/[0.14] border-[#D4A853] text-[#E6E9F0] shadow-inner'
+                        : 'bg-[#131822] border-slate-200/10 text-[#9AA4B8] hover:text-[#E6E9F0] hover:border-[#D4A853]/35'
                     }`}
                   >
                     <IconComp className="w-3.5 h-3.5" />
@@ -1936,7 +1861,7 @@ export default function LoginPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.charName} *
                       </label>
                       <input
@@ -1945,11 +1870,11 @@ export default function LoginPage() {
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder={t.charNamePlaceholder}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] placeholder-[#68738A] focus:outline-none focus:border-[#D4A853] text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.level} (1–20)
                       </label>
                       <input
@@ -1961,20 +1886,20 @@ export default function LoginPage() {
                           const newLvl = Math.max(1, Math.min(20, Number(e.target.value) || 1));
                           setFormData(prev => ({ ...prev, level: newLvl }));
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 focus:outline-none focus:border-amber-500 text-sm font-mono text-center"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] focus:outline-none focus:border-[#D4A853] text-sm font-sans tabular-nums text-center"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.race}
                       </label>
                       <select
                         value={formData.race}
                         onChange={(e) => setFormData({ ...formData, race: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 focus:outline-none focus:border-amber-500 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] focus:outline-none focus:border-[#D4A853] text-sm"
                       >
                         {BG3_RACES.map(r => (
                           <option key={r} value={r}>{r}</option>
@@ -1983,7 +1908,7 @@ export default function LoginPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.className} (Hit Die d{CLASS_HIT_DIE_MAP[formData.class_name] || 8})
                       </label>
                       <select
@@ -1996,7 +1921,7 @@ export default function LoginPage() {
                             setFormData(prev => ({ ...prev, class_name: nextCls }));
                           }
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 focus:outline-none focus:border-amber-500 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] focus:outline-none focus:border-[#D4A853] text-sm"
                       >
                         {BG3_CLASSES.map(c => (
                           <option key={c} value={c}>{c}</option>
@@ -2007,7 +1932,7 @@ export default function LoginPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-center">
                     <div className="sm:col-span-3">
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.avatarUrl}
                       </label>
                       <input
@@ -2015,24 +1940,24 @@ export default function LoginPage() {
                         value={formData.avatar_url}
                         onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
                         placeholder={t.avatarPlaceholder}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] placeholder-[#68738A] focus:outline-none focus:border-[#D4A853] text-sm"
                       />
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-stone-950 border border-amber-700/40 overflow-hidden flex items-center justify-center flex-shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-[#131822] border border-[#D4A853]/30 overflow-hidden flex items-center justify-center flex-shrink-0">
                         {formData.avatar_url ? (
                           <img src={formData.avatar_url} alt="Preview" className="w-full h-full object-cover" />
                         ) : (
-                          <User className="w-5 h-5 text-stone-600" />
+                          <User className="w-5 h-5 text-[#68738A]" />
                         )}
                       </div>
                       <div className="flex-1">
-                        <label className="block text-[11px] font-semibold text-amber-300 mb-1">Renk</label>
+                        <label className="block text-[11px] font-semibold text-[#E6C278] mb-1">Renk</label>
                         <input
                           type="color"
                           value={formData.color}
                           onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                          className="w-full h-9 rounded-lg bg-stone-950 border border-amber-900/50 cursor-pointer"
+                          className="w-full h-9 rounded-lg bg-[#131822] border border-slate-200/15 cursor-pointer"
                         />
                       </div>
                     </div>
@@ -2040,7 +1965,7 @@ export default function LoginPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.tokenSize}
                       </label>
                       <div className="grid grid-cols-4 gap-2">
@@ -2054,10 +1979,10 @@ export default function LoginPage() {
                             key={opt.val}
                             type="button"
                             onClick={() => setFormData({ ...formData, token_size: opt.val })}
-                            className={`py-2 px-2 rounded-lg text-[11px] font-mono border transition ${
+                            className={`py-2 px-2 rounded-lg text-[11px] font-sans tabular-nums border transition ${
                               Number(formData.token_size) === opt.val
-                                ? 'bg-amber-600 text-stone-950 font-bold border-amber-400'
-                                : 'bg-stone-950/70 text-stone-300 border-stone-800 hover:border-amber-700'
+                                ? 'bg-[#D4A853] text-[#0D1017] font-bold border-[#E6C278]'
+                                : 'bg-[#1B2230] text-[#C2C9D6] border-slate-200/10 hover:border-[#D4A853]/50'
                             }`}
                           >
                             {opt.label}
@@ -2067,7 +1992,7 @@ export default function LoginPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.visionRange}
                       </label>
                       <input
@@ -2078,7 +2003,7 @@ export default function LoginPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, vision_range: Math.max(1, Math.min(60, Number(e.target.value) || 6)) })
                         }
-                        className="w-full px-3.5 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm focus:outline-none focus:border-amber-500"
+                        className="w-full px-3.5 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm focus:outline-none focus:border-[#D4A853]"
                       />
                     </div>
                   </div>
@@ -2089,14 +2014,14 @@ export default function LoginPage() {
               {builderTab === 'stats' && (
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-stone-400 font-sans">
+                    <span className="text-xs text-[#9AA4B8] font-sans">
                       BG3 (5e) Modifier = floor((Stat - 10) / 2)
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={handleRollAllStats}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 border border-amber-700/50 text-xs transition"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4A853]/[0.14] hover:bg-[#D4A853]/35 text-[#E6C278] border border-[#D4A853]/[0.38] text-xs transition"
                       >
                         <Dices className="w-3.5 h-3.5" />
                         {t.rollStats}
@@ -2104,7 +2029,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={handleStandardArray}
-                        className="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600/50 text-xs transition"
+                        className="px-3 py-1.5 rounded-lg bg-[#242D40] hover:bg-[#2E3951] text-[#E6E9F0] border border-slate-200/20 text-xs transition"
                       >
                         {t.standardArray}
                       </button>
@@ -2119,10 +2044,10 @@ export default function LoginPage() {
                       return (
                         <div
                           key={upperKey}
-                          className="flex flex-col items-center p-3 rounded-xl bg-stone-950/75 border border-amber-900/40"
+                          className="flex flex-col items-center p-3 rounded-xl bg-[#1B2230] border border-slate-200/[0.14]"
                         >
-                          <span className="text-xs font-bold text-amber-400 uppercase mb-2">
-                            {ABILITY_LABELS[statKey]?.[lang] || upperKey}
+                          <span className="text-xs font-bold text-[#D4A853] uppercase mb-2">
+                            {ABILITY_LABELS[statKey]?.en || upperKey}
                           </span>
                           <input
                             type="number"
@@ -2135,15 +2060,15 @@ export default function LoginPage() {
                                 [statKey]: Math.max(1, Math.min(30, Number(e.target.value) || 10))
                               })
                             }
-                            className="w-16 text-center bg-stone-900 rounded-lg border border-stone-700 py-1.5 text-base font-mono font-bold text-stone-100 focus:outline-none focus:border-amber-500"
+                            className="w-16 text-center bg-[#1B2230] rounded-lg border border-slate-200/15 py-1.5 text-base font-sans tabular-nums font-bold text-[#E6E9F0] focus:outline-none focus:border-[#D4A853]"
                           />
                           <span
-                            className={`mt-2 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${
+                            className={`mt-2 px-2.5 py-0.5 rounded-full text-xs font-sans tabular-nums font-bold ${
                               mod > 0
-                                ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/50'
+                                ? 'bg-[#34C786]/[0.18] text-[#5CE0A4] border border-[#34C786]/[0.38]'
                                 : mod < 0
-                                  ? 'bg-red-950/80 text-red-300 border border-red-700/50'
-                                  : 'bg-stone-800 text-stone-300'
+                                  ? 'bg-[#E05A66]/20 text-[#F08892] border border-[#E05A66]/[0.45]'
+                                  : 'bg-[#242D40] text-[#C2C9D6]'
                             }`}
                           >
                             {formatSigned(mod)}
@@ -2161,11 +2086,11 @@ export default function LoginPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-amber-300">{t.maxHp}</label>
+                        <label className="text-[11px] font-semibold text-[#E6C278]">{t.maxHp}</label>
                         <button
                           type="button"
                           onClick={handleAutoCalcHp}
-                          className="text-[10px] text-amber-400 hover:underline"
+                          className="text-[10px] text-[#D4A853] hover:underline"
                         >
                           {t.calcHpBtn}
                         </button>
@@ -2182,12 +2107,12 @@ export default function LoginPage() {
                             current_hp: editingCharId ? Math.min(prev.current_hp, v) : v
                           }));
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm text-center"
+                        className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                      <label className="block text-[11px] font-semibold text-[#E6C278] mb-1">
                         {t.currentHp}
                       </label>
                       <input
@@ -2197,12 +2122,12 @@ export default function LoginPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, current_hp: Math.max(0, Number(e.target.value) || 0) })
                         }
-                        className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm text-center"
+                        className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-sky-300 mb-1">
+                      <label className="block text-[11px] font-semibold text-[#7CD3F0] mb-1">
                         {t.tempHp}
                       </label>
                       <input
@@ -2212,17 +2137,17 @@ export default function LoginPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, temp_hp: Math.max(0, Number(e.target.value) || 0) })
                         }
-                        className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-sky-900/50 text-sky-200 font-mono text-sm text-center"
+                        className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-[#4CC2E8]/30 text-[#A8E3F6] font-sans tabular-nums text-sm text-center"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-amber-300">{t.baseAc}</label>
+                        <label className="text-[11px] font-semibold text-[#E6C278]">{t.baseAc}</label>
                         <button
                           type="button"
                           onClick={handleAutoCalcAc}
-                          className="text-[10px] text-amber-400 hover:underline"
+                          className="text-[10px] text-[#D4A853] hover:underline"
                         >
                           {t.calcAcBtn}
                         </button>
@@ -2232,12 +2157,12 @@ export default function LoginPage() {
                         min="1"
                         value={formData.ac}
                         onChange={(e) => setFormData({ ...formData, ac: Math.max(1, Number(e.target.value) || 10) })}
-                        className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm text-center"
+                        className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                      <label className="block text-[11px] font-semibold text-[#E6C278] mb-1">
                         {t.speed}
                       </label>
                       <input
@@ -2246,32 +2171,32 @@ export default function LoginPage() {
                         step="5"
                         value={formData.speed}
                         onChange={(e) => setFormData({ ...formData, speed: Math.max(0, Number(e.target.value) || 30) })}
-                        className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm text-center"
+                        className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                      <label className="block text-[11px] font-semibold text-[#E6C278] mb-1">
                         {t.initBonus}
                       </label>
                       <input
                         type="number"
                         value={formData.initiative_bonus}
                         onChange={(e) => setFormData({ ...formData, initiative_bonus: Number(e.target.value) || 0 })}
-                        className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm text-center"
+                        className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                       />
                     </div>
                   </div>
 
                   {/* BG3 Action Economy Settings */}
-                  <div className="p-3.5 rounded-xl bg-stone-950/60 border border-emerald-900/40 space-y-3">
-                    <div className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#131822] border border-[#34C786]/25 space-y-3">
+                    <div className="text-xs font-semibold text-[#5CE0A4] flex items-center gap-1.5">
                       <span>⚡</span>
                       <span>{t.actionEconomyTitle}</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-emerald-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-[#5CE0A4] mb-1">
                           {t.maxActions}
                         </label>
                         <input
@@ -2283,11 +2208,11 @@ export default function LoginPage() {
                             const n = parseInt(e.target.value, 10);
                             setFormData({ ...formData, max_actions: Number.isFinite(n) ? Math.max(0, Math.min(10, n)) : 0 });
                           }}
-                          className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-emerald-900/50 text-stone-100 font-mono text-sm text-center"
+                          className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-[#34C786]/25 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-orange-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-[#F0B462] mb-1">
                           {t.maxBonusActions}
                         </label>
                         <input
@@ -2299,11 +2224,11 @@ export default function LoginPage() {
                             const n = parseInt(e.target.value, 10);
                             setFormData({ ...formData, max_bonus_actions: Number.isFinite(n) ? Math.max(0, Math.min(10, n)) : 0 });
                           }}
-                          className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-orange-900/50 text-stone-100 font-mono text-sm text-center"
+                          className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-[#E59A3C]/30 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-purple-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-[#BDA6FF] mb-1">
                           {t.maxReactions}
                         </label>
                         <input
@@ -2315,11 +2240,11 @@ export default function LoginPage() {
                             const n = parseInt(e.target.value, 10);
                             setFormData({ ...formData, max_reactions: Number.isFinite(n) ? Math.max(0, Math.min(10, n)) : 0 });
                           }}
-                          className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-purple-900/50 text-stone-100 font-mono text-sm text-center"
+                          className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-[#9D7BFF]/30 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-amber-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-[#E6C278] mb-1">
                           {t.extraAttacks}
                         </label>
                         <input
@@ -2331,11 +2256,11 @@ export default function LoginPage() {
                             const n = parseInt(e.target.value, 10);
                             setFormData({ ...formData, extra_attacks: Number.isFinite(n) ? Math.max(1, Math.min(10, n)) : 1 });
                           }}
-                          className="w-full px-3 py-2 rounded-xl bg-stone-950/80 border border-amber-900/50 text-stone-100 font-mono text-sm text-center"
+                          className="w-full px-3 py-2 rounded-xl bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-sm text-center"
                         />
                       </div>
                     </div>
-                    <label className="flex items-center gap-2 text-xs text-stone-300 cursor-pointer pt-1">
+                    <label className="flex items-center gap-2 text-xs text-[#C2C9D6] cursor-pointer pt-1">
                       <input
                         type="checkbox"
                         checked={
@@ -2356,15 +2281,15 @@ export default function LoginPage() {
                           }
                           setFormData({ ...formData, common_action_overrides: nextOv });
                         }}
-                        className="rounded border-stone-700 bg-stone-900 text-amber-500"
+                        className="rounded border-slate-200/15 bg-[#1B2230] text-[#D4A853]"
                       />
                       <span>{t.cunningActionLabel}</span>
                     </label>
                   </div>
 
                   {/* Saving Throw Proficiencies */}
-                  <div className="p-3.5 rounded-xl bg-stone-950/60 border border-amber-900/35">
-                    <div className="text-xs font-semibold text-amber-300 mb-2.5 flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#131822] border border-slate-200/[0.14]">
+                    <div className="text-xs font-semibold text-[#E6C278] mb-2.5 flex items-center gap-1.5">
                       <Shield className="w-3.5 h-3.5" />
                       {t.savingThrows}
                     </div>
@@ -2378,10 +2303,10 @@ export default function LoginPage() {
                             key={upperKey}
                             type="button"
                             onClick={() => toggleSaveProficiency(upperKey)}
-                            className={`p-2 rounded-lg border text-center font-mono transition ${
+                            className={`p-2 rounded-lg border text-center font-sans tabular-nums transition ${
                               isProf
-                                ? 'bg-amber-600/25 border-amber-500 text-amber-200'
-                                : 'bg-stone-900/70 border-stone-800 text-stone-400 hover:border-stone-600'
+                                ? 'bg-[#D4A853]/20 border-[#D4A853] text-[#E6E9F0]'
+                                : 'bg-[#1B2230] border-slate-200/10 text-[#9AA4B8] hover:border-slate-200/25'
                             }`}
                           >
                             <span className="uppercase text-[10px] block font-bold">
@@ -2395,8 +2320,8 @@ export default function LoginPage() {
                   </div>
 
                   {/* Resistances, Vulnerabilities & Immunities */}
-                  <div className="p-3.5 rounded-xl bg-stone-950/60 border border-amber-900/35">
-                    <div className="text-xs font-semibold text-amber-300 mb-3 flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#131822] border border-slate-200/[0.14]">
+                    <div className="text-xs font-semibold text-[#E6C278] mb-3 flex items-center gap-1.5">
                       <Heart className="w-3.5 h-3.5" />
                       {t.defensesTitle}
                     </div>
@@ -2405,22 +2330,22 @@ export default function LoginPage() {
                         const isRes = formData.resistances.includes(dmgType);
                         const isVuln = formData.vulnerabilities.includes(dmgType);
                         const isImm = formData.immunities.includes(dmgType);
-                        const label = DAMAGE_TYPE_LABELS[dmgType]?.[lang] || dmgType;
+                        const label = DAMAGE_TYPE_LABELS[dmgType]?.en || dmgType;
 
                         return (
                           <div
                             key={dmgType}
-                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-stone-900/70 border border-stone-800 text-xs"
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#1B2230] border border-slate-200/10 text-xs"
                           >
-                            <span className="text-stone-200 font-medium capitalize">{label}</span>
-                            <div className="flex items-center gap-1 font-mono text-[10px]">
+                            <span className="text-[#E6E9F0] font-medium capitalize">{label}</span>
+                            <div className="flex items-center gap-1 font-sans tabular-nums text-[10px]">
                               <button
                                 type="button"
                                 onClick={() => setDamageDefenseState(dmgType, 'resist')}
                                 className={`px-1.5 py-0.5 rounded border transition ${
                                   isRes
-                                    ? 'bg-sky-600 text-white border-sky-400 font-bold'
-                                    : 'bg-stone-950 text-stone-500 border-stone-800 hover:text-sky-300'
+                                    ? 'bg-[#4CC2E8] text-[#E6E9F0] border-[#4CC2E8] font-bold'
+                                    : 'bg-[#131822] text-[#68738A] border-slate-200/10 hover:text-[#7CD3F0]'
                                 }`}
                               >
                                 Res
@@ -2430,8 +2355,8 @@ export default function LoginPage() {
                                 onClick={() => setDamageDefenseState(dmgType, 'vuln')}
                                 className={`px-1.5 py-0.5 rounded border transition ${
                                   isVuln
-                                    ? 'bg-orange-600 text-white border-orange-400 font-bold'
-                                    : 'bg-stone-950 text-stone-500 border-stone-800 hover:text-orange-300'
+                                    ? 'bg-[#E59A3C] text-[#E6E9F0] border-[#E59A3C] font-bold'
+                                    : 'bg-[#131822] text-[#68738A] border-slate-200/10 hover:text-[#F0B462]'
                                 }`}
                               >
                                 Vuln
@@ -2441,8 +2366,8 @@ export default function LoginPage() {
                                 onClick={() => setDamageDefenseState(dmgType, 'immune')}
                                 className={`px-1.5 py-0.5 rounded border transition ${
                                   isImm
-                                    ? 'bg-emerald-600 text-white border-emerald-400 font-bold'
-                                    : 'bg-stone-950 text-stone-500 border-stone-800 hover:text-emerald-300'
+                                    ? 'bg-[#34C786] text-[#E6E9F0] border-[#34C786] font-bold'
+                                    : 'bg-[#131822] text-[#68738A] border-slate-200/10 hover:text-[#5CE0A4]'
                                 }`}
                               >
                                 Imm
@@ -2460,15 +2385,15 @@ export default function LoginPage() {
               {builderTab === 'spells' && (
                 <div className="space-y-5">
                   {/* Spellcasting Ability + Auto-fill */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end p-3.5 rounded-xl bg-stone-950/60 border border-amber-900/35">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end p-3.5 rounded-xl bg-[#131822] border border-slate-200/[0.14]">
                     <div>
-                      <label className="block text-xs font-semibold text-amber-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#E6C278] mb-1.5">
                         {t.spellAbilityLabel}
                       </label>
                       <select
                         value={formData.spellcasting_ability}
                         onChange={(e) => setFormData({ ...formData, spellcasting_ability: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-700 text-stone-100 text-xs"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1B2230] border border-slate-200/15 text-[#E6E9F0] text-xs"
                       >
                         <option value="none">Yok / Non-Caster</option>
                         <option value="int">INT ({formatSigned(intMod)})</option>
@@ -2479,7 +2404,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={handleAutoFillSlots}
-                      className="py-2 px-3 rounded-lg bg-violet-950/70 hover:bg-violet-900/80 border border-violet-600/50 text-violet-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                      className="py-2 px-3 rounded-lg bg-[#9D7BFF]/[0.18] hover:bg-[#9D7BFF]/[0.28] border border-[#9D7BFF]/[0.45] text-[#D6C8FF] text-xs font-semibold flex items-center justify-center gap-1.5 transition"
                     >
                       <Zap className="w-3.5 h-3.5" />
                       {t.autoSlotsBtn}
@@ -2487,24 +2412,24 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={handleClearSlots}
-                      className="py-2 px-3 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300 text-xs font-semibold transition"
+                      className="py-2 px-3 rounded-lg bg-[#242D40] hover:bg-[#2E3951] border border-slate-200/20 text-[#C2C9D6] text-xs font-semibold transition"
                     >
                       {t.clearSlotsBtn}
                     </button>
                   </div>
 
                   {/* Level 1-9 Spell Slots */}
-                  <div className="p-3.5 rounded-xl bg-stone-950/60 border border-amber-900/35">
-                    <div className="text-xs font-semibold text-amber-300 mb-2.5">{t.spellSlotsLabel}</div>
+                  <div className="p-3.5 rounded-xl bg-[#131822] border border-slate-200/[0.14]">
+                    <div className="text-xs font-semibold text-[#E6C278] mb-2.5">{t.spellSlotsLabel}</div>
                     <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lvl) => {
                         const slotObj = formData.spell_slots[String(lvl)] || { max: 0, current: 0 };
                         return (
                           <div
                             key={lvl}
-                            className="p-2 rounded-lg bg-stone-900/80 border border-stone-800 text-center font-mono"
+                            className="p-2 rounded-lg bg-[#1B2230] border border-slate-200/10 text-center font-sans tabular-nums"
                           >
-                            <span className="text-[10px] text-amber-400 font-bold block mb-1">Lv {lvl}</span>
+                            <span className="text-[10px] text-[#D4A853] font-bold block mb-1">Lv {lvl}</span>
                             <input
                               type="number"
                               min="0"
@@ -2524,9 +2449,9 @@ export default function LoginPage() {
                                   })
                                 }));
                               }}
-                              className="w-full text-center bg-stone-950 border border-stone-700 rounded py-1 text-xs text-stone-100 mb-1"
+                              className="w-full text-center bg-[#131822] border border-slate-200/15 rounded py-1 text-xs text-[#E6E9F0] mb-1"
                             />
-                            <span className="text-[9px] text-stone-500 block">Cur: {slotObj.current}</span>
+                            <span className="text-[9px] text-[#68738A] block">Cur: {slotObj.current}</span>
                           </div>
                         );
                       })}
@@ -2534,15 +2459,15 @@ export default function LoginPage() {
                   </div>
 
                   {/* Assign Spells & Weapons */}
-                  <div className="p-3.5 rounded-xl bg-stone-950/60 border border-amber-900/35 space-y-3">
+                  <div className="p-3.5 rounded-xl bg-[#131822] border border-slate-200/[0.14] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-amber-300">
+                      <span className="text-xs font-semibold text-[#E6C278]">
                         {t.assignPresetsLabel} ({formData.presets.length})
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowCustomPreset(!showCustomPreset)}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/50 text-[11px] transition"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#34C786]/15 hover:bg-[#34C786]/25 text-[#5CE0A4] border border-[#34C786]/[0.38] text-[11px] transition"
                       >
                         <Plus className="w-3 h-3" />
                         {t.customWeaponTitle}
@@ -2550,25 +2475,25 @@ export default function LoginPage() {
                     </div>
 
                     {showCustomPreset && (
-                      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 rounded-lg bg-stone-900 border border-emerald-800/50">
+                      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 rounded-lg bg-[#1B2230] border border-[#34C786]/30">
                         <input
                           type="text"
-                          placeholder="Adı (Örn: Alevli Kılıç)"
+                          placeholder="Name (e.g. Flaming Sword)"
                           value={customPreset.name}
                           onChange={(e) => setCustomPreset({ ...customPreset, name: e.target.value })}
-                          className="col-span-2 px-2.5 py-1.5 rounded bg-stone-950 border border-stone-700 text-xs text-stone-100"
+                          className="col-span-2 px-2.5 py-1.5 rounded bg-[#131822] border border-slate-200/15 text-xs text-[#E6E9F0]"
                         />
                         <input
                           type="text"
-                          placeholder="Zar (1d8)"
+                          placeholder="Dice (1d8)"
                           value={customPreset.damageDice}
                           onChange={(e) => setCustomPreset({ ...customPreset, damageDice: e.target.value })}
-                          className="px-2.5 py-1.5 rounded bg-stone-950 border border-stone-700 text-xs text-stone-100 font-mono"
+                          className="px-2.5 py-1.5 rounded bg-[#131822] border border-slate-200/15 text-xs text-[#E6E9F0] font-sans tabular-nums"
                         />
                         <select
                           value={customPreset.damageType}
                           onChange={(e) => setCustomPreset({ ...customPreset, damageType: e.target.value })}
-                          className="px-2 py-1.5 rounded bg-stone-950 border border-stone-700 text-xs text-stone-100"
+                          className="px-2 py-1.5 rounded bg-[#131822] border border-slate-200/15 text-xs text-[#E6E9F0]"
                         >
                           {CANONICAL_DAMAGE_TYPES.map(dt => (
                             <option key={dt} value={dt}>{dt}</option>
@@ -2577,7 +2502,7 @@ export default function LoginPage() {
                         <select
                           value={customPreset.statType}
                           onChange={(e) => setCustomPreset({ ...customPreset, statType: e.target.value })}
-                          className="px-2 py-1.5 rounded bg-stone-950 border border-stone-700 text-xs text-stone-100"
+                          className="px-2 py-1.5 rounded bg-[#131822] border border-slate-200/15 text-xs text-[#E6E9F0]"
                         >
                           {['STR', 'DEX', 'INT', 'WIS', 'CHA'].map(s => (
                             <option key={s} value={s}>{s}</option>
@@ -2587,29 +2512,29 @@ export default function LoginPage() {
                           type="button"
                           disabled={creatingPreset}
                           onClick={handleCreateCustomPreset}
-                          className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-bold text-xs transition"
+                          className="px-3 py-1.5 rounded bg-[#34C786] hover:bg-[#49D697] text-[#0D1017] font-bold text-xs transition"
                         >
-                          {creatingPreset ? '...' : '+ Ekle'}
+                          {creatingPreset ? '...' : '+ Add'}
                         </button>
                       </div>
                     )}
 
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative flex-1 min-w-[180px]">
-                        <Search className="w-3.5 h-3.5 text-stone-500 absolute left-3 top-2.5" />
+                        <Search className="w-3.5 h-3.5 text-[#68738A] absolute left-3 top-2.5" />
                         <input
                           type="text"
                           value={presetSearch}
                           onChange={(e) => setPresetSearch(e.target.value)}
                           placeholder={t.searchPresetsPlaceholder}
-                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-xs text-stone-200 focus:outline-none focus:border-amber-500"
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#1B2230] border border-slate-200/10 text-xs text-[#E6E9F0] focus:outline-none focus:border-[#D4A853]"
                         />
                       </div>
                       <div className="flex items-center gap-1 text-[11px]">
                         {[
-                          { id: 'all', label: 'Tümü' },
-                          { id: 'weapon', label: 'Silah/Saldırı' },
-                          { id: 'spell', label: 'Büyü' }
+                          { id: 'all', label: 'All' },
+                          { id: 'weapon', label: 'Weapon/Attack' },
+                          { id: 'spell', label: 'Spell' }
                         ].map(f => (
                           <button
                             key={f.id}
@@ -2617,8 +2542,8 @@ export default function LoginPage() {
                             onClick={() => setPresetFilter(f.id)}
                             className={`px-2.5 py-1.5 rounded-lg border ${
                               presetFilter === f.id
-                                ? 'bg-amber-600/25 border-amber-500 text-amber-200'
-                                : 'bg-stone-900 border-stone-800 text-stone-400'
+                                ? 'bg-[#D4A853]/20 border-[#D4A853] text-[#E6E9F0]'
+                                : 'bg-[#1B2230] border-slate-200/10 text-[#9AA4B8]'
                             }`}
                           >
                             {f.label}
@@ -2628,9 +2553,9 @@ export default function LoginPage() {
                     </div>
 
                     {loadingPresets ? (
-                      <div className="py-6 text-center text-xs text-stone-400">
-                        <RefreshCw className="w-4 h-4 animate-spin inline mr-2 text-amber-400" />
-                        Yükleniyor...
+                      <div className="py-6 text-center text-xs text-[#9AA4B8]">
+                        <RefreshCw className="w-4 h-4 animate-spin inline mr-2 text-[#D4A853]" />
+                        Loading...
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
@@ -2648,17 +2573,17 @@ export default function LoginPage() {
                               onClick={() => togglePresetSelection(p.id)}
                               className={`text-left p-2.5 rounded-lg border transition flex items-start justify-between gap-2 ${
                                 selected
-                                  ? 'bg-amber-600/20 border-amber-500 text-amber-100'
-                                  : 'bg-stone-900/70 border-stone-800 text-stone-300 hover:border-stone-600'
+                                  ? 'bg-[#D4A853]/[0.14] border-[#D4A853] text-[#F0D594]'
+                                  : 'bg-[#1B2230] border-slate-200/10 text-[#C2C9D6] hover:border-slate-200/25'
                               }`}
                             >
                               <div className="min-w-0">
                                 <div className="text-xs font-bold truncate">{p.name}</div>
-                                <div className="text-[10px] text-stone-400 font-mono truncate">
+                                <div className="text-[10px] text-[#9AA4B8] font-sans tabular-nums truncate">
                                   {isSpell ? `Lv${p.baseSpellLevel || 0} Spell` : 'Weapon'} {dmgSummary ? `• ${dmgSummary}` : ''}
                                 </div>
                               </div>
-                              {selected && <CheckCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />}
+                              {selected && <CheckCircle className="w-3.5 h-3.5 text-[#D4A853] flex-shrink-0 mt-0.5" />}
                             </button>
                           );
                         })}
@@ -2672,44 +2597,44 @@ export default function LoginPage() {
               {builderTab === 'equipment' && (
                 <div className="space-y-4">
                   {/* Live AC & Passive Bonuses Breakdown Bar */}
-                  <div className="p-3.5 rounded-xl bg-black/50 border border-amber-800/40 flex flex-wrap items-center justify-between gap-3">
+                  <div className="p-3.5 rounded-xl bg-[#0D1017]/80 border border-[#D4A853]/25 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="text-xs font-bold text-amber-300 font-mono">
+                      <div className="text-xs font-bold text-[#E6C278] font-sans tabular-nums">
                         🛡️ {effectiveStats.acBreakdown}
                       </div>
-                      <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                      <div className="flex flex-wrap gap-1.5 text-[10px] font-sans tabular-nums">
                         {effectiveStats.savingThrowBonus > 0 && (
-                          <span className="px-2 py-0.5 rounded bg-violet-950/70 border border-violet-600/40 text-violet-200">
+                          <span className="px-2 py-0.5 rounded bg-[#9D7BFF]/[0.18] border border-[#9D7BFF]/[0.38] text-[#D6C8FF]">
                             ✨ +{effectiveStats.savingThrowBonus} Save Bonus
                           </span>
                         )}
                         {effectiveStats.speedBonus !== 0 && (
-                          <span className="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-600/40 text-sky-200">
-                            🏃 {formatSigned(effectiveStats.speedBonus)} ft Hız
+                          <span className="px-2 py-0.5 rounded bg-[#4CC2E8]/15 border border-[#4CC2E8]/35 text-[#A8E3F6]">
+                            🏃 {formatSigned(effectiveStats.speedBonus)} ft Speed
                           </span>
                         )}
                         {effectiveStats.visionRangeBonus !== 0 && (
-                          <span className="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-600/40 text-emerald-200">
-                            👁️ {formatSigned(effectiveStats.visionRangeBonus)} Kare Görüş
+                          <span className="px-2 py-0.5 rounded bg-[#34C786]/15 border border-[#34C786]/35 text-[#9DF0C8]">
+                            👁️ {formatSigned(effectiveStats.visionRangeBonus)} Cells Vision
                           </span>
                         )}
                         {effectiveStats.itemResistances?.map(r => (
-                          <span key={`eqres-${r}`} className="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-500/40 text-sky-200">
-                            🛡️ Direnç: {r}
+                          <span key={`eqres-${r}`} className="px-2 py-0.5 rounded bg-[#4CC2E8]/15 border border-[#4CC2E8]/[0.38] text-[#A8E3F6]">
+                            🛡️ Resistance: {r}
                           </span>
                         ))}
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-stone-300 font-sans">
-                      <span className="text-[11px] text-amber-300/90 font-semibold">
+                    <label className="flex items-center gap-2 text-xs text-[#C2C9D6] font-sans">
+                      <span className="text-[11px] text-[#E6C278]/90 font-semibold">
                         {lang === 'tr' ? 'Manuel AC Override:' : 'Manual AC Override:'}
                       </span>
                       <input
                         type="number"
                         min="1"
                         max="50"
-                        placeholder={lang === 'tr' ? 'Oto' : 'Auto'}
+                        placeholder={'Auto'}
                         value={normalizeAcOverrideEsm(formData.ac_override) ?? ''}
                         onChange={(e) => {
                           setFormData(prev => ({
@@ -2717,14 +2642,14 @@ export default function LoginPage() {
                             ac_override: normalizeAcOverrideEsm(e.target.value)
                           }));
                         }}
-                        className="w-20 px-2.5 py-1.5 rounded-lg bg-stone-950 border border-amber-900/50 text-stone-100 font-mono text-xs text-center"
+                        className="w-20 px-2.5 py-1.5 rounded-lg bg-[#131822] border border-slate-200/15 text-[#E6E9F0] font-sans tabular-nums text-xs text-center"
                       />
                     </label>
                   </div>
 
                   {/* Conflict / Requirement Warnings */}
                   {(equipWarnings.length > 0 || effectiveStats.minStrengthWarning || effectiveStats.stealthDisadvantage) && (
-                    <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-600/50 text-amber-200 text-xs space-y-1">
+                    <div className="p-3 rounded-xl bg-[#D4A853]/[0.12] border border-[#D4A853]/[0.45] text-[#E6E9F0] text-xs space-y-1">
                       {equipWarnings.map((w, idx) => (
                         <div key={`warn-${idx}`}>⚠️ {w}</div>
                       ))}
@@ -2732,23 +2657,23 @@ export default function LoginPage() {
                         <div>⚠️ {effectiveStats.minStrengthWarning}</div>
                       )}
                       {effectiveStats.stealthDisadvantage && (
-                        <div>⚠️ {lang === 'tr' ? 'Kuşanılan zırh Gizlilik (Stealth) zarlarında Dezavantaj verir.' : 'Equipped armor imposes Disadvantage on Stealth checks.'}</div>
+                        <div>⚠️ {'Equipped armor imposes Disadvantage on Stealth checks.'}</div>
                       )}
                     </div>
                   )}
 
                   {/* 8 Equipment Slots Grid */}
                   <div>
-                    <h4 className="text-xs font-cinzel font-bold text-amber-300 mb-2">
-                      {lang === 'tr' ? 'Kuşanılmış Ekipman (8 BG3 Yuvası)' : 'Equipped Gear (8 BG3 Slots)'}
+                    <h4 className="text-xs font-cinzel font-bold text-[#E6C278] mb-2">
+                      {'Equipped Gear (8 BG3 Slots)'}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       {EQUIPMENT_SLOTS.map((slot) => {
                         const eqItem = effectiveStats.equippedBySlot?.[slot] || null;
                         const rStyle = eqItem
                           ? (RARITY_STYLES[eqItem.rarity || 'common'] || RARITY_STYLES.common)
-                          : { card: 'border-stone-800/80 border-dashed bg-stone-950/50', badge: '', label: '' };
-                        const slotTitle = (EQUIPMENT_SLOT_LABELS[lang] || EQUIPMENT_SLOT_LABELS.tr)[slot] || slot;
+                          : { card: 'border-slate-200/10 border-dashed bg-[#131822]/90', badge: '', label: '' };
+                        const slotTitle = (EQUIPMENT_SLOT_LABELS.en || EQUIPMENT_SLOT_LABELS.tr)[slot] || slot;
 
                         return (
                           <div
@@ -2757,15 +2682,15 @@ export default function LoginPage() {
                             title={eqItem?.description || ''}
                           >
                             <div className="flex items-center justify-between gap-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
+                              <span className="text-[10px] font-bold uppercase tracking-wide text-[#9AA4B8]">
                                 {slotTitle}
                               </span>
                               {eqItem && (
                                 <button
                                   type="button"
                                   onClick={() => handleUnequipSlot(slot)}
-                                  className="px-1.5 py-0.5 rounded bg-red-950/60 hover:bg-red-800/70 text-red-300 border border-red-700/40 text-[10px]"
-                                  title={lang === 'tr' ? 'Çantaya Çıkar' : 'Unequip'}
+                                  className="px-1.5 py-0.5 rounded bg-[#E05A66]/[0.16] hover:bg-[#E05A66]/[0.32] text-[#F08892] border border-[#E05A66]/[0.38] text-[10px]"
+                                  title={'Unequip'}
                                 >
                                   ✕
                                 </button>
@@ -2773,14 +2698,14 @@ export default function LoginPage() {
                             </div>
                             {eqItem ? (
                               <div className="mt-1">
-                                <div className="text-xs font-bold text-stone-100 truncate">{eqItem.name}</div>
-                                <div className="text-[10px] text-stone-400 font-mono truncate">
+                                <div className="text-xs font-bold text-[#E6E9F0] truncate">{eqItem.name}</div>
+                                <div className="text-[10px] text-[#9AA4B8] font-sans tabular-nums truncate">
                                   {formatItemShortSpecEsm(eqItem)}
                                 </div>
                               </div>
                             ) : (
-                              <div className="text-[11px] text-stone-600 italic mt-1">
-                                — {lang === 'tr' ? 'Boş' : 'Empty'} —
+                              <div className="text-[11px] text-[#68738A] italic mt-1">
+                                — {'Empty'} —
                               </div>
                             )}
                           </div>
@@ -2792,15 +2717,15 @@ export default function LoginPage() {
                   {/* Two Columns: Bag & Item Library */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* Bag List */}
-                    <div className="p-3.5 rounded-xl bg-black/45 border border-stone-800 space-y-2.5">
+                    <div className="p-3.5 rounded-xl bg-[#0D1017]/75 border border-slate-200/10 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-amber-300">
-                          🎒 {lang === 'tr' ? `Çanta (${formData.inventory.length} Eşya)` : `Backpack (${formData.inventory.length} Items)`}
+                        <h4 className="text-xs font-bold text-[#E6C278]">
+                          🎒 {`Backpack (${formData.inventory.length} Items)`}
                         </h4>
                       </div>
                       {formData.inventory.length === 0 ? (
-                        <p className="text-xs text-stone-500 italic py-4 text-center">
-                          {lang === 'tr' ? 'Çanta boş. Sağdaki kütüphaneden eşya ekleyebilirsiniz.' : 'Bag is empty. Add items from the library.'}
+                        <p className="text-xs text-[#68738A] italic py-4 text-center">
+                          {'Bag is empty. Add items from the library.'}
                         </p>
                       ) : (
                         <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
@@ -2810,7 +2735,7 @@ export default function LoginPage() {
                             const allowed = getAllowedSlotsForItemEsm(it);
                             const rStyle = RARITY_STYLES[it.rarity || 'common'] || RARITY_STYLES.common;
                             const eqLabel = entry.equippedSlot
-                              ? ((EQUIPMENT_SLOT_LABELS[lang] || EQUIPMENT_SLOT_LABELS.tr)[entry.equippedSlot] || entry.equippedSlot)
+                              ? ((EQUIPMENT_SLOT_LABELS.en || EQUIPMENT_SLOT_LABELS.tr)[entry.equippedSlot] || entry.equippedSlot)
                               : null;
 
                             return (
@@ -2820,17 +2745,17 @@ export default function LoginPage() {
                               >
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-xs font-bold text-stone-100 truncate">{it.name}</span>
+                                    <span className="text-xs font-bold text-[#E6E9F0] truncate">{it.name}</span>
                                     {entry.quantity > 1 && (
-                                      <span className="text-[10px] font-mono text-stone-400">x{entry.quantity}</span>
+                                      <span className="text-[10px] font-sans tabular-nums text-[#9AA4B8]">x{entry.quantity}</span>
                                     )}
                                     {eqLabel && (
-                                      <span className="px-1.5 py-0.5 rounded bg-amber-900/50 border border-amber-500/40 text-amber-200 text-[9px] font-bold">
+                                      <span className="px-1.5 py-0.5 rounded bg-[#D4A853]/[0.22] border border-[#D4A853]/[0.38] text-[#E6E9F0] text-[9px] font-bold">
                                         {eqLabel}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] text-stone-400 font-mono truncate">
+                                  <div className="text-[10px] text-[#9AA4B8] font-sans tabular-nums truncate">
                                     {formatItemShortSpecEsm(it)}
                                   </div>
                                 </div>
@@ -2839,27 +2764,27 @@ export default function LoginPage() {
                                     <button
                                       type="button"
                                       onClick={() => handleUnequipSlot(entry.equippedSlot)}
-                                      className="px-2 py-1 rounded bg-stone-800 hover:bg-stone-700 text-stone-200 text-[10px] font-semibold"
+                                      className="px-2 py-1 rounded bg-[#242D40] hover:bg-[#2E3951] text-[#E6E9F0] text-[10px] font-semibold"
                                     >
-                                      {lang === 'tr' ? 'Çıkar' : 'Unequip'}
+                                      {'Unequip'}
                                     </button>
                                   ) : allowed.slice(0, 2).map(sl => (
                                     <button
                                       key={sl}
                                       type="button"
                                       onClick={() => handleEquipBagItem(entry.invId, sl)}
-                                      className="px-2 py-1 rounded bg-amber-700/30 hover:bg-amber-600/50 text-amber-200 border border-amber-600/40 text-[10px] font-semibold"
+                                      className="px-2 py-1 rounded bg-[#D4A853]/20 hover:bg-[#D4A853]/35 text-[#E6E9F0] border border-[#D4A853]/[0.38] text-[10px] font-semibold"
                                     >
                                       {allowed.length === 1
-                                        ? (lang === 'tr' ? 'Kuşan' : 'Equip')
-                                        : ((EQUIPMENT_SLOT_LABELS[lang] || EQUIPMENT_SLOT_LABELS.tr)[sl]?.replace(/^[^\s]+\s/, '') || sl)}
+                                        ? ('Equip')
+                                        : ((EQUIPMENT_SLOT_LABELS.en || EQUIPMENT_SLOT_LABELS.tr)[sl]?.replace(/^[^\s]+\s/, '') || sl)}
                                     </button>
                                   ))}
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveItemFromBag(entry.invId)}
-                                    className="px-1.5 py-1 rounded bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/40 text-[10px]"
-                                    title={lang === 'tr' ? 'Çantadan Sil' : 'Remove'}
+                                    className="px-1.5 py-1 rounded bg-[#E05A66]/[0.14] hover:bg-[#E05A66]/[0.26] text-[#F08892] border border-[#E05A66]/35 text-[10px]"
+                                    title={'Remove'}
                                   >
                                     🗑
                                   </button>
@@ -2872,41 +2797,41 @@ export default function LoginPage() {
                     </div>
 
                     {/* Central Items Library Picker */}
-                    <div className="p-3.5 rounded-xl bg-black/45 border border-stone-800 space-y-2.5">
+                    <div className="p-3.5 rounded-xl bg-[#0D1017]/75 border border-slate-200/10 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <h4 className="text-xs font-bold text-sky-300">
-                          ⚒️ {lang === 'tr' ? `Eşya Kütüphanesi (${itemsCatalog.filter(it => it && it.is_player_visible === true).length})` : `Item Library (${itemsCatalog.filter(it => it && it.is_player_visible === true).length})`}
+                        <h4 className="text-xs font-bold text-[#7CD3F0]">
+                          ⚒️ {`Item Library (${itemsCatalog.filter(it => it && it.is_player_visible === true).length})`}
                         </h4>
                       </div>
                       <div className="flex gap-2">
                         <div className="relative flex-1">
-                          <Search className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-2" />
+                          <Search className="w-3.5 h-3.5 text-[#68738A] absolute left-2.5 top-2" />
                           <input
                             type="text"
                             value={itemSearch}
                             onChange={(e) => setItemSearch(e.target.value)}
-                            placeholder={lang === 'tr' ? 'Silah, zırh, kalkan veya takı ara...' : 'Search weapons, armor, shields, accessories...'}
-                            className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-stone-950 border border-stone-700 text-stone-100 text-xs"
+                            placeholder={'Search weapons, armor, shields, accessories...'}
+                            className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[#131822] border border-slate-200/15 text-[#E6E9F0] text-xs"
                           />
                         </div>
                         <select
                           value={itemTypeFilter}
                           onChange={(e) => setItemTypeFilter(e.target.value)}
-                          className="px-2.5 py-1.5 rounded-lg bg-stone-950 border border-stone-700 text-stone-200 text-xs"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#131822] border border-slate-200/15 text-[#E6E9F0] text-xs"
                         >
-                          <option value="all">{lang === 'tr' ? 'Tümü' : 'All'}</option>
-                          <option value="weapon">{lang === 'tr' ? 'Silah' : 'Weapon'}</option>
-                          <option value="armor">{lang === 'tr' ? 'Zırh' : 'Armor'}</option>
-                          <option value="shield">{lang === 'tr' ? 'Kalkan' : 'Shield'}</option>
-                          <option value="accessory">{lang === 'tr' ? 'Takı' : 'Accessory'}</option>
-                          <option value="consumable">{lang === 'tr' ? 'Tüketim' : 'Consumable'}</option>
+                          <option value="all">{'All'}</option>
+                          <option value="weapon">{'Weapon'}</option>
+                          <option value="armor">{'Armor'}</option>
+                          <option value="shield">{'Shield'}</option>
+                          <option value="accessory">{'Accessory'}</option>
+                          <option value="consumable">{'Consumable'}</option>
                         </select>
                       </div>
 
                       {loadingItems ? (
-                        <p className="text-xs text-stone-400 text-center py-4">{lang === 'tr' ? 'Eşyalar yükleniyor...' : 'Loading items...'}</p>
+                        <p className="text-xs text-[#9AA4B8] text-center py-4">{'Loading items...'}</p>
                       ) : filteredItemsCatalog.length === 0 ? (
-                        <p className="text-xs text-stone-500 italic text-center py-4">{lang === 'tr' ? 'Eşleşen eşya bulunamadı.' : 'No matching items found.'}</p>
+                        <p className="text-xs text-[#68738A] italic text-center py-4">{'No matching items found.'}</p>
                       ) : (
                         <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
                           {filteredItemsCatalog.map((it) => {
@@ -2919,21 +2844,21 @@ export default function LoginPage() {
                               >
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-xs font-bold text-stone-100 truncate">{it.name}</span>
+                                    <span className="text-xs font-bold text-[#E6E9F0] truncate">{it.name}</span>
                                     <span className={`text-[9px] px-1.5 py-0.2 rounded border ${rStyle.badge}`}>
                                       {rStyle.label}
                                     </span>
                                   </div>
-                                  <div className="text-[10px] text-stone-400 font-mono truncate">
+                                  <div className="text-[10px] text-[#9AA4B8] font-sans tabular-nums truncate">
                                     {formatItemShortSpecEsm(it)}
                                   </div>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => handleAddItemToBag(it)}
-                                  className="px-2.5 py-1 rounded bg-sky-900/40 hover:bg-sky-700/50 text-sky-200 border border-sky-600/40 text-[10px] font-semibold flex-shrink-0"
+                                  className="px-2.5 py-1 rounded bg-[#4CC2E8]/[0.18] hover:bg-[#4CC2E8]/[0.28] text-[#A8E3F6] border border-[#4CC2E8]/35 text-[10px] font-semibold flex-shrink-0"
                                 >
-                                  + {lang === 'tr' ? 'Çantaya Ekle' : 'Add'}
+                                  + {'Add'}
                                 </button>
                               </div>
                             );
@@ -2946,14 +2871,14 @@ export default function LoginPage() {
               )}
 
               {/* Submit Action Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-amber-900/30">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200/[0.12]">
                 <button
                   type="button"
                   onClick={() => {
                     setEditingCharId(null);
                     setStep('character');
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-semibold transition"
+                  className="px-4 py-2.5 rounded-xl bg-[#242D40] hover:bg-[#2E3951] text-[#C2C9D6] text-xs font-semibold transition"
                 >
                   {t.cancel}
                 </button>
@@ -2963,7 +2888,7 @@ export default function LoginPage() {
                     type="button"
                     disabled={savingChar}
                     onClick={() => handleSaveCharacter(false)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-950/70 hover:bg-amber-900/70 text-amber-200 border border-amber-600/60 font-semibold text-xs transition disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D4A853]/15 hover:bg-[#D4A853]/30 text-[#E6E9F0] border border-[#D4A853]/50 font-semibold text-xs transition disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
                     {t.saveOnly}
@@ -2972,7 +2897,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={savingChar}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-700 text-stone-950 font-cinzel font-bold text-xs tracking-wider shadow-lg hover:brightness-110 disabled:opacity-50 transition"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#27A36C] via-[#34C786] to-[#1B734B] text-[#0D1017] font-cinzel font-bold text-xs tracking-wider shadow-lg hover:brightness-110 disabled:opacity-50 transition"
                   >
                     {savingChar ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2990,7 +2915,7 @@ export default function LoginPage() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 w-full py-4 text-center border-t border-amber-900/20 bg-black/40 text-[11px] text-stone-500 font-sans">
+      <footer className="relative z-10 w-full py-4 text-center border-t border-slate-200/10 bg-[#131822]/95 text-[11px] text-[#68738A] font-sans">
         WebDND &bull; Baldur&apos;s Gate 3 &amp; D&amp;D 5e Tabletop Experience &bull; Next.js &amp; Tailwind CSS
       </footer>
 

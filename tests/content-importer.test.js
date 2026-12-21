@@ -153,8 +153,8 @@ test('Tolerant JSON extraction: AI prose, markdown fences, trailing commas, smar
   // Broken JSON produces informative Turkish line/column error
   const broken = extractAndParseBundle('{\n  "items": [\n    { "name": "Bozuk" "rarity": "rare" }\n  ]\n}');
   assert.equal(broken.ok, false);
-  assert.match(broken.error, /JSON sözdizimi hatası/i);
-  assert.match(broken.error, /Satır \d+/i);
+  assert.match(broken.error, /JSON syntax error/i);
+  assert.match(broken.error, /Line \d+/i);
 });
 
 test('BG3 validation enforces blocking errors, strips unknown registry keys with warnings, and preserves 0 boundaries', () => {
@@ -291,7 +291,7 @@ test('Dynamic AI Schema Prompt reads live registries & Export round-trips NPC eq
 
   for (const tpl of ['full_bundle', 'items_only', 'presets_only', 'npcs_only']) {
     const prompt = buildAiSchemaPrompt(tpl);
-    assert.ok(prompt.includes('İsteğim: [Buraya istediğin NPC, silah veya büyüyü yaz]'));
+    assert.ok(prompt.includes('Request: [Describe the NPC, weapon, item, or spell you want generated]'));
     assert.ok(prompt.includes('hellish_rebuke'));
     assert.ok(prompt.includes('gaping_wounds'));
     assert.ok(prompt.includes('hamstring_shot'));
@@ -370,7 +370,7 @@ test('POST /api/dm/import-bundle: DM authorization, dryRun isolation, Name->UUID
         equipByName: {
           mainHand: 'Alev Kılıcı +1',
           armor: 'Runik Plaka Zırh',
-          offHand: 'Tahta Kalkan (Wooden Shield)'
+          offHand: 'Wooden Shield'
         },
         inventoryByName: ['Alev Kılıcı +1'],
         presetNames: ['Kül Dalgaları', 'Fireball']

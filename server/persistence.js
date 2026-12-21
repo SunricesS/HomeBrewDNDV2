@@ -45,7 +45,7 @@ function normalizeSavedMapRecord(raw = {}) {
 
   return {
     id: truncateStr(String(src.id || (`map_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`)), 80),
-    name: truncateStr(String(src.name || 'İsimsiz Harita').trim(), 80) || 'İsimsiz Harita',
+    name: truncateStr(String(src.name || 'Unnamed Map').trim(), 80) || 'Unnamed Map',
     background_url: safeBg,
     grid_settings: mergedGridSettings,
     walls: normFog.walls,

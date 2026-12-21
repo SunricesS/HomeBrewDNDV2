@@ -64,7 +64,7 @@ function enrichAttackPresetsWithConditions(presets = []) {
         tickTiming: cSpec.tickTiming,
         saveAbility: cSpec.saveAbility,
         repeatSaveTiming: cSpec.repeatSaveTiming,
-        spellName: p.turkishName || p.englishName || p.name
+        spellName: p.englishName || p.name || p.turkishName
       }));
       // Sadece eşlenen kanonik durumları statusEffectsToApply içinde de güncel tut (mevcut custom ekler varsa koru)
       const existingCustom = Array.isArray(p.statusEffectsToApply)

@@ -96,6 +96,7 @@ const {
   rollAdvantage,
   rollDisadvantage,
   normalizeDamageType,
+  getDamageTypeLabel,
   getDamageTypeTurkish,
   buildDamageOptionsForType,
   mergeEntityDefensesIntoEffects,
@@ -190,16 +191,16 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
   app.post('/upload', express.json({ limit: '10mb' }), async (req, res) => {
     try {
       const base64Image = req.body.image;
-      const fileName = truncateStr(req.body.name || 'İsimsiz Resim', 100);
+      const fileName = truncateStr(req.body.name || 'Unnamed Image', 100);
       if (!base64Image || typeof base64Image !== 'string') {
-        return res.status(400).json({ error: 'Resim verisi bulunamadı.' });
+        return res.status(400).json({ error: 'Image data is missing.' });
       }
 
       // data URI şemasını kaldır (ör. "data:image/png;base64,")
       const base64Data = base64Image.replace(/^data:.*?;base64,/, '');
 
       const payload = { image: base64Data };
-      if (fileName && fileName !== 'İsimsiz Resim') {
+      if (fileName && fileName !== 'Unnamed Image' && fileName !== 'İsimsiz Resim') {
         payload.name = fileName;
       }
 
@@ -220,7 +221,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
 
         res.json({ url: imgUrl });
       } else {
-        res.status(500).json({ error: 'Resim yüklenemedi.' });
+        res.status(500).json({ error: 'Failed to upload image.' });
       }
     } catch (error) {
       let errMessage = error.message;
@@ -228,7 +229,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         errMessage = typeof error.response.data === 'string' ? error.response.data : JSON.stringify(error.response.data);
       }
       console.error('ImgBB yükleme hatası:', errMessage);
-      res.status(500).json({ error: `Resim yüklenirken hata oluştu: ${errMessage}` });
+      res.status(500).json({ error: `Error uploading image: ${errMessage}` });
     }
   });
 
@@ -381,7 +382,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       return res.json(filtered);
     } catch (err) {
       console.error('BG3 eşyaları getirilemedi:', err);
-      res.status(500).json({ error: 'Eşya kütüphanesi getirilemedi.' });
+      res.status(500).json({ error: 'Failed to load item library.' });
     }
   });
 
@@ -389,10 +390,10 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     try {
       const body = req.body || {};
       if (isExplicitPlayerRequest(state, req, body)) {
-        return res.status(403).json({ success: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' });
+        return res.status(403).json({ success: false, error: 'This action is restricted to the DM.' });
       }
       if (!body.name || !String(body.name).trim()) {
-        return res.status(400).json({ error: 'Eşya adı zorunludur.' });
+        return res.status(400).json({ error: 'Item name is required.' });
       }
       const norm = normalizeBg3ItemRecord(body);
       const idx = state.bg3Items.findIndex(it => it.id === norm.id || (norm.dbId && it.dbId === norm.dbId) || (norm.slug && it.slug === norm.slug));
@@ -412,7 +413,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, item: savedItem });
     } catch (err) {
       console.error('BG3 eşya oluşturma hatası:', err);
-      res.status(500).json({ error: 'Eşya oluşturulamadı: ' + err.message });
+      res.status(500).json({ error: 'Failed to create item: ' + err.message });
     }
   });
 
@@ -421,7 +422,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       const itemId = req.params.itemId;
       const body = req.body || {};
       if (isExplicitPlayerRequest(state, req, body)) {
-        return res.status(403).json({ success: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' });
+        return res.status(403).json({ success: false, error: 'This action is restricted to the DM.' });
       }
       const existing = (state.bg3Items || []).find(it => it.id === itemId || it.dbId === itemId || it.slug === itemId) || {};
       const merged = normalizeBg3ItemRecord({ ...existing, ...body, id: existing.dbId || itemId });
@@ -443,7 +444,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, item: savedItem });
     } catch (err) {
       console.error('BG3 eşya güncelleme hatası:', err);
-      res.status(500).json({ error: 'Eşya güncellenemedi.' });
+      res.status(500).json({ error: 'Failed to update item.' });
     }
   });
 
@@ -451,7 +452,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     try {
       const itemId = req.params.itemId;
       if (isExplicitPlayerRequest(state, req, req.body || {})) {
-        return res.status(403).json({ success: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' });
+        return res.status(403).json({ success: false, error: 'This action is restricted to the DM.' });
       }
       const matched = (state.bg3Items || []).find(it => it.id === itemId || it.dbId === itemId || it.slug === itemId);
       state.bg3Items = (state.bg3Items || []).filter(it => it.id !== itemId && it.dbId !== itemId && it.slug !== itemId);
@@ -469,7 +470,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, id: itemId });
     } catch (err) {
       console.error('BG3 eşya silme hatası:', err);
-      res.status(500).json({ error: 'Eşya silinemedi.' });
+      res.status(500).json({ error: 'Failed to delete item.' });
     }
   });
 
@@ -544,7 +545,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       return res.json(filterAttackPresetsForPlayer(allPresets, { ownedPresetRefs: Array.from(ownedRefs) }));
     } catch (err) {
       console.error('Attack presets getirilemedi:', err);
-      res.status(500).json({ error: 'Saldırı presetleri getirilemedi.' });
+      res.status(500).json({ error: 'Failed to load attack presets.' });
     }
   });
 
@@ -552,15 +553,15 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     try {
       const p = req.body || {};
       if (!p.name || !String(p.name).trim()) {
-        return res.status(400).json({ error: 'Aksiyon/saldırı adı zorunludur.' });
+        return res.status(400).json({ error: 'Action/attack name is required.' });
       }
       const dmAuth = isRequestDmAuthorized(state, req, p);
       const existingIdx = p.id ? state.attackPresets.findIndex(item => item.id === p.id) : -1;
       if (existingIdx >= 0 && !dmAuth.ok) {
-        return res.status(403).json({ success: false, error: 'Mevcut saldırı/büyü presetlerini yalnızca DM güncelleyebilir.' });
+        return res.status(403).json({ success: false, error: 'Only the DM can update existing attack/spell presets.' });
       }
       if ((p.is_player_visible === false || p.isPlayerVisible === false) && !dmAuth.ok) {
-        return res.status(403).json({ success: false, error: 'Gizli (DM-only) preset oluşturma yalnızca DM yetkisine açıktır.' });
+        return res.status(403).json({ success: false, error: 'Only the DM can create hidden (DM-only) presets.' });
       }
       const existingPreset = existingIdx >= 0 ? state.attackPresets[existingIdx] : null;
       const resolvedVisible = typeof p.is_player_visible === 'boolean'
@@ -633,7 +634,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, preset: newPreset });
     } catch (err) {
       console.error('Attack preset oluşturma hatası:', err);
-      res.status(500).json({ error: 'Saldırı preseti oluşturulamadı.' });
+      res.status(500).json({ error: 'Failed to create attack preset.' });
     }
   });
 
@@ -641,10 +642,10 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     try {
       const auth = isRequestDmAuthorized(state, req, req.body || {});
       if (!auth.ok) {
-        return res.status(403).json({ success: false, error: auth.error || 'Saldırı/büyü presetlerini yalnızca DM silebilir.' });
+        return res.status(403).json({ success: false, error: auth.error || 'Only the DM can delete attack/spell presets.' });
       }
       const presetId = String(req.params.presetId || '').trim();
-      if (!presetId) return res.status(400).json({ error: 'Geçersiz preset ID.' });
+      if (!presetId) return res.status(400).json({ error: 'Invalid preset ID.' });
 
       state.attackPresets = (state.attackPresets || []).filter(p => p.id !== presetId);
       if (supabase) {
@@ -659,7 +660,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, id: presetId });
     } catch (err) {
       console.error('Attack preset silme hatası:', err);
-      res.status(500).json({ error: 'Saldırı preseti silinemedi.' });
+      res.status(500).json({ error: 'Failed to delete attack preset.' });
     }
   });
 
@@ -667,7 +668,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
   app.get('/api/npcs', (req, res) => {
     const auth = isRequestDmAuthorized(state, req);
     if (!auth.ok) {
-      return res.status(403).json({ success: false, error: auth.error || 'NPC şablon kütüphanesi yalnızca DM yetkisine açıktır.' });
+      return res.status(403).json({ success: false, error: auth.error || 'The NPC template library is restricted to the DM.' });
     }
     res.json(Array.isArray(state.tokenPresets) ? state.tokenPresets : []);
   });
@@ -677,10 +678,10 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       const body = req.body || {};
       const auth = isRequestDmAuthorized(state, req, body);
       if (!auth.ok) {
-        return res.status(403).json({ success: false, error: auth.error || 'Bu işlem yalnızca DM yetkisine açıktır.' });
+        return res.status(403).json({ success: false, error: auth.error || 'This action is restricted to the DM.' });
       }
       if (!body.name || !String(body.name).trim()) {
-        return res.status(400).json({ error: 'NPC şablon adı zorunludur.' });
+        return res.status(400).json({ error: 'NPC template name is required.' });
       }
       const normalized = normalizeBg3NpcRecord({ ...body, is_template: true });
       const idx = state.tokenPresets.findIndex(p => p.id === normalized.id || (normalized.dbId && p.dbId === normalized.dbId));
@@ -702,7 +703,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, npc: normalized });
     } catch (err) {
       console.error('BG3 NPC şablon kaydetme hatası:', err);
-      res.status(500).json({ error: 'NPC şablonu kaydedilemedi.' });
+      res.status(500).json({ error: 'Failed to save NPC template.' });
     }
   });
 
@@ -710,10 +711,10 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     try {
       const auth = isRequestDmAuthorized(state, req, req.body || {});
       if (!auth.ok) {
-        return res.status(403).json({ success: false, error: auth.error || 'Bu işlem yalnızca DM yetkisine açıktır.' });
+        return res.status(403).json({ success: false, error: auth.error || 'This action is restricted to the DM.' });
       }
       const npcId = String(req.params.npcId || '').trim();
-      if (!npcId) return res.status(400).json({ error: 'Geçersiz NPC ID.' });
+      if (!npcId) return res.status(400).json({ error: 'Invalid NPC ID.' });
 
       const matched = (state.tokenPresets || []).find(p => p.id === npcId || p.dbId === npcId || p.slug === npcId);
       state.tokenPresets = (state.tokenPresets || []).filter(p => p.id !== npcId && p.dbId !== npcId && p.slug !== npcId);
@@ -731,7 +732,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, id: npcId });
     } catch (err) {
       console.error('BG3 NPC silme hatası:', err);
-      res.status(500).json({ error: 'NPC şablonu silinemedi.' });
+      res.status(500).json({ error: 'Failed to delete NPC template.' });
     }
   });
 
@@ -849,7 +850,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           : Number(attackerEntity.current_hp ?? attackerEntity.hp_current ?? 0);
         if (curAtkHp <= skillEffects.hpCost) {
           return res.status(400).json({
-            error: `🩸 Yetersiz Can: Bu yetenek için mevcut HP > ${skillEffects.hpCost} olmalıdır.`,
+            error: `🩸 Insufficient HP: Current HP must be greater than ${skillEffects.hpCost} to use this ability.`,
             reasonCode: 'insufficient_hp_cost'
           });
         }
@@ -869,7 +870,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         const okCond = reqList.some(rc => tgtCondKeys.has(String(resolveConditionKey(rc) || rc).toLowerCase()));
         if (!okCond) {
           return res.status(400).json({
-            error: `🔒 Hedef Şartı Eksik: Hedef [${reqList.join(' / ')}] durumuna sahip olmalıdır.`,
+            error: `🔒 Target Requirement Not Met: Target must have [${reqList.join(' / ')}].`,
             reasonCode: 'requires_target_condition'
           });
         }
@@ -904,7 +905,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         const meleeReachCells = getEntityMeleeReachCells(attackerEntity || {}, state.bg3Items || []);
         if (resolvedDistanceCells > (meleeReachCells + 0.5)) {
           return res.status(400).json({
-            error: `📏 Menzil Dışı (Havada): Hedef ${targetAlt} ft irtifada, yakın dövüş erişimi (${meleeReachCells} kare / ${resolvedDistanceCells} hücre) dışında.`,
+            error: `📏 Out of Range (Airborne): Target is at ${targetAlt} ft altitude, outside melee reach (${meleeReachCells} cells / ${resolvedDistanceCells} cells away).`,
             reasonCode: 'out_of_range_airborne'
           });
         }
@@ -1007,7 +1008,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         : null;
       if (matchedItemAbility && matchedItemAbility.remainingCharges <= 0 && !dmOverride) {
         return res.status(400).json({
-          error: `${matchedItemAbility.name} için kullanılabilir şarj kalmadı (${matchedItemAbility.restType}).`
+          error: `No charges remaining for ${matchedItemAbility.name} (${matchedItemAbility.restType}).`
         });
       }
 
@@ -1043,7 +1044,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           casterId: attacker.id,
           incomingSpellLevel: effectiveSpellLevel,
           isSpell: true,
-          spellName: spellName || matchedAtkPreset?.turkishName || matchedAtkPreset?.name || 'Büyü',
+          spellName: spellName || matchedAtkPreset?.englishName || matchedAtkPreset?.name || 'Spell',
           allPresets: state.attackPresets
         });
         if (csRes.countered) {
@@ -1078,13 +1079,13 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       const advReasonsList = [
         ...(condAtkEval.advantageSources || []).map(s => `↑ ${s.label}`),
         ...(condAtkEval.disadvantageSources || []).map(s => `↓ ${s.label}`),
-        ...(attackerCondItemMods?.grantAdvantage ? ['↑ Eşya Avantajı'] : []),
-        ...(hasTargetGrantAdvantage ? ['↑ Hedef Açık Veriyor'] : []),
+        ...(attackerCondItemMods?.grantAdvantage ? ['↑ Item Advantage'] : []),
+        ...(hasTargetGrantAdvantage ? ['↑ Target Exposes Opening'] : []),
         ...(hasTargetDodging ? ['↓ Savunmada (Dodge)'] : []),
-        ...(hasAttackerBlind ? ['↓ Körlük/Dezavantaj'] : [])
+        ...(hasAttackerBlind ? ['↓ Blinded/Disadvantage'] : [])
       ];
 
-        const resolvedActionName = spellName || matchedAtkPreset?.turkishName || matchedAtkPreset?.name || (attackType === 'spell' ? 'Büyü Saldırısı' : 'Saldırı');
+        const resolvedActionName = spellName || matchedAtkPreset?.englishName || matchedAtkPreset?.name || (attackType === 'spell' ? 'Spell Attack' : 'Attack');
       const firstHitLogDetails = {
         actionName: resolvedActionName,
         rollType: isGuaranteedHit ? 'auto' : (saveStat ? 'saving_throw' : 'attack_roll'),
@@ -1126,7 +1127,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             isCritFail: true,
             damage: 0,
             heal: 0,
-            breakdown: '🔇 ENGELLENDİ (Susturulmuş / Silenced: Büyü yapılamaz!)'
+            breakdown: '🔇 BLOCKED (Silenced: Cannot cast spells!)'
           });
           continue;
         }
@@ -1155,7 +1156,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           } else if (e.effects?.attackRollDiceBonus === '1d4' || e.key === 'blessed') {
             const rolled = rollDie(1, 4);
             statusRollBonus += rolled;
-            rollBonusNotes.push(`${e.label || 'Kutsanmış'}: +${rolled}`);
+            rollBonusNotes.push(`${e.label || 'Blessed'}: +${rolled}`);
           }
           const rp = e.effects?.attackRollPenalty;
           if (rp) {
@@ -1173,7 +1174,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
 
         const itemAtkBonus = attackerCondItemMods?.attackRollBonus || 0;
         if (itemAtkBonus !== 0) {
-          rollBonusNotes.push(`Eşya: ${itemAtkBonus > 0 ? `+${itemAtkBonus}` : itemAtkBonus}`);
+          rollBonusNotes.push(`Item: ${itemAtkBonus > 0 ? `+${itemAtkBonus}` : itemAtkBonus}`);
         }
         const auraAtkBonus = Number(attackerEntity?.activeAuraModifiers?.attackRollBonus || 0) || 0;
         if (auraAtkBonus !== 0) {
@@ -1268,7 +1269,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             isHit = true;
             isCritical = false;
             isCritFail = false;
-            saveNote = `💥 [${upperSaveKey} Kurtarma Zarı]: OTOMATİK BAŞARISIZ (${condSaveEval.autoFailSources.map(s => s.label).join(', ')}) vs DC ${spellDC}`;
+            saveNote = `💥 [${upperSaveKey} Save]: AUTO-FAIL (${condSaveEval.autoFailSources.map(s => s.label).join(', ')}) vs DC ${spellDC}`;
           } else {
             const saveRoll = condSaveEval.netAdvantage
               ? rollAdvantage(1, 20)
@@ -1282,8 +1283,8 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             const extraSaveNote = condSaveEval.bonusDetails.length > 0 ? ` [${condSaveEval.bonusDetails.join(', ')}]` : '';
             const advNote = condSaveEval.netAdvantage ? ' (Adv)' : (condSaveEval.netDisadvantage ? ' (Disadv)' : '');
             saveNote = saveSucceeded
-              ? `🛡️ [${upperSaveKey} Kurtarma Zarı]: ${targetTotalSave} (Zar: ${saveRoll}${advNote}${targetMod >= 0 ? `+${targetMod}` : targetMod}${isTargetSaveProf ? ' +Prof' : ''}${extraSaveNote}) vs DC ${spellDC} -> BAŞARILI (${halfDamageOnMiss ? '½ Hasar' : 'Etkisiz'})`
-              : `💥 [${upperSaveKey} Kurtarma Zarı]: ${targetTotalSave} (Zar: ${saveRoll}${advNote}${targetMod >= 0 ? `+${targetMod}` : targetMod}${isTargetSaveProf ? ' +Prof' : ''}${extraSaveNote}) vs DC ${spellDC} -> BAŞARISIZ (Tam Etki)`;
+              ? `🛡️ [${upperSaveKey} Save]: ${targetTotalSave} (Roll: ${saveRoll}${advNote}${targetMod >= 0 ? `+${targetMod}` : targetMod}${isTargetSaveProf ? ' +Prof' : ''}${extraSaveNote}) vs DC ${spellDC} -> SUCCESS (${halfDamageOnMiss ? '½ Damage' : 'No Effect'})`
+              : `💥 [${upperSaveKey} Save]: ${targetTotalSave} (Roll: ${saveRoll}${advNote}${targetMod >= 0 ? `+${targetMod}` : targetMod}${isTargetSaveProf ? ' +Prof' : ''}${extraSaveNote}) vs DC ${spellDC} -> FAILED (Full Effect)`;
           }
         } else {
           isHit = isCritical || (!isCritFail && modifiedRoll >= safeAC);
@@ -1344,22 +1345,22 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           let healAmount = healRes.damage + (hasHealDice ? safeExtra : 0);
           const healParts = [];
 
-          if (healRes.breakdown) healParts.push(`Şifa Zarı: ${healRes.breakdown}`);
-          if (hasHealDice && safeExtra > 0) healParts.push(`Ek Şifa: +${safeExtra}`);
-          if (hasMaxHeal && healAmount > 0) healParts.push('(🌅 Umut Işığı: Maksimum Şifa!)');
+          if (healRes.breakdown) healParts.push(`Heal Roll: ${healRes.breakdown}`);
+          if (hasHealDice && safeExtra > 0) healParts.push(`Ek Heal: +${safeExtra}`);
+          if (hasMaxHeal && healAmount > 0) healParts.push('(🌅 Beacon of Hope: Max Heal!)');
 
           if (isCritical && healAmount > 0) {
             healAmount = Math.floor(healAmount * 1.5);
-            healParts.push('(✨ KRİTİK ŞİFA x1.5)');
+            healParts.push('(✨ CRITICAL HEAL x1.5)');
           }
 
           totalHeal += healAmount;
 
-          let defaultSupportLabel = '✨ Aksiyon Başarılı';
-          if (healAmount > 0) defaultSupportLabel = `💚 +${healAmount} Can`;
-          else if (effectiveNature === 'summon' || spawnTokenConfig) defaultSupportLabel = `🌀 Çağrı: ${spawnTokenConfig?.name || 'Varlık Çağrıldı'}`;
-          else if (effectiveNature === 'teleport') defaultSupportLabel = '⚡ Işınlanma Başarılı';
-          else if (effectiveNature === 'cleanse') defaultSupportLabel = '✨ Arındırma / Temizleme Başarılı';
+          let defaultSupportLabel = '✨ Action Succeeded';
+          if (healAmount > 0) defaultSupportLabel = `💚 +${healAmount} HP`;
+          else if (effectiveNature === 'summon' || spawnTokenConfig) defaultSupportLabel = `🌀 Summoned: ${spawnTokenConfig?.name || 'Creature'}`;
+          else if (effectiveNature === 'teleport') defaultSupportLabel = '⚡ Teleported';
+          else if (effectiveNature === 'cleanse') defaultSupportLabel = '✨ Cleansed';
           else if (effectiveNature === 'hazard' || spawnTerrainConfig) defaultSupportLabel = `🌋 Arazi: ${spawnTerrainConfig?.name || 'Tehlikeli Alan'}`;
           else if (effectiveNature === 'utility') defaultSupportLabel = '🗣️ Sosyal / Rol Etkisi Devrede';
           else if (Array.isArray(statusEffectsToApply) && statusEffectsToApply.length > 0) {
@@ -1384,7 +1385,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         if (!isHit) {
           let missDamage = 0;
           let missHeal = 0;
-          let missReason = saveNote || (saveStat ? `KURTARMA BAŞARILI (${saveStat} Save - Iska)` : 'ISKA');
+          let missReason = saveNote || (saveStat ? `SAVE SUCCEEDED (${saveStat} Save - Miss)` : 'MISS');
 
           if (halfDamageOnMiss && hasDmgDice) {
             let rawDmg = 0;
@@ -1395,15 +1396,15 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               const elem1Res = rollChannelDamage(element1, elem1ResOptions);
               const elem2Res = rollChannelDamage(element2, elem2ResOptions);
 
-              if (physRes.breakdown) missParts.push(`${getDamageTypeTurkish(physType)}: ${physRes.breakdown}`);
-              if (elem1Res.breakdown) missParts.push(`${getDamageTypeTurkish(elem1Type)}: ${elem1Res.breakdown}`);
-              if (elem2Res.breakdown) missParts.push(`${getDamageTypeTurkish(elem2Type)}: ${elem2Res.breakdown}`);
+              if (physRes.breakdown) missParts.push(`${getDamageTypeLabel(physType)}: ${physRes.breakdown}`);
+              if (elem1Res.breakdown) missParts.push(`${getDamageTypeLabel(elem1Type)}: ${elem1Res.breakdown}`);
+              if (elem2Res.breakdown) missParts.push(`${getDamageTypeLabel(elem2Type)}: ${elem2Res.breakdown}`);
 
               rawDmg = physRes.damage + elem1Res.damage + elem2Res.damage + safeExtra;
               if (safeExtra > 0) missParts.push(`Manuel Ek: +${safeExtra}`);
             } else {
               const spellRes = rollSpellDamage(spell, magicResOptions);
-              if (spellRes.breakdown) missParts.push(`${getDamageTypeTurkish(spellType)}: ${spellRes.breakdown}`);
+              if (spellRes.breakdown) missParts.push(`${getDamageTypeLabel(spellType)}: ${spellRes.breakdown}`);
               rawDmg = spellRes.damage + safeExtra;
               if (safeExtra > 0) missParts.push(`Manuel Ek: +${safeExtra}`);
             }
@@ -1420,13 +1421,13 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               totalHeal += missHeal;
             }
 
-            missReason = `KURTARMA / YARI HASAR (½ Hasar: ${missDamage}${missHeal > 0 ? `, 💚 Can Çalma: +${missHeal}` : ''}) [Ham: ${rawDmg}]`;
+            missReason = `SAVE / HALF DAMAGE (½ Damage: ${missDamage}${missHeal > 0 ? `, 💚 Lifesteal: +${missHeal}` : ''}) [Raw: ${rawDmg}]`;
           } else {
-            if (magicMissileBlocked) missReason = '🛡️ KALKAN (Shield): Büyülü Ok (Magic Missile) tamamen engellendi!';
+            if (magicMissileBlocked) missReason = '🛡️ SHIELD: Magic Missile completely blocked!';
             else if (shieldPreventedHit) missReason = '🛡️ KALKAN (Shield +5 AC) → ISKA!';
-            else if (hasAttackerBlind) missReason = 'ISKA (Dezavantaj / Körlük)';
-            else if (hasTargetDodging) missReason = 'ISKA (Hedef Savunmada / Dodging)';
-            else if (hasTargetPrepared) missReason = 'ISKA (Hedef Koruması / Bulanıklık)';
+            else if (hasAttackerBlind) missReason = 'MISS (Disadvantage / Blinded)';
+            else if (hasTargetDodging) missReason = 'MISS (Target Dodging)';
+            else if (hasTargetPrepared) missReason = 'MISS (Target Warded / Blurred)';
           }
 
           attacks.push({
@@ -1449,8 +1450,8 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         const breakdownParts = [];
         const structuredDmgParts = [];
         if (saveNote) breakdownParts.push(saveNote);
-        if (rollBonusNotes.length > 0) breakdownParts.push(`Zar Bonusu [${rollBonusNotes.join(', ')}]`);
-        if (isGuaranteedHit && hasDmgDice) breakdownParts.push('🎯 Kesin İsabet');
+        if (rollBonusNotes.length > 0) breakdownParts.push(`Roll Bonus [${rollBonusNotes.join(', ')}]`);
+        if (isGuaranteedHit && hasDmgDice) breakdownParts.push('🎯 Guaranteed Hit');
 
         if (attackType === 'physical' || physical || element1 || element2) {
           const physRes = rollChannelDamage(physical, { ...physResOptions, isCritical });
@@ -1458,7 +1459,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           const elem2Res = rollChannelDamage(element2, { ...elem2ResOptions, isCritical });
 
           if (physRes.breakdown) {
-            breakdownParts.push(`${getDamageTypeTurkish(physType)}: ${physRes.breakdown}`);
+            breakdownParts.push(`${getDamageTypeLabel(physType)}: ${physRes.breakdown}`);
             structuredDmgParts.push({
               label: resolvedActionName,
               formula: physRes.formula || physRes.breakdown,
@@ -1470,9 +1471,9 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             });
           }
           if (elem1Res.breakdown) {
-            breakdownParts.push(`${getDamageTypeTurkish(elem1Type)}: ${elem1Res.breakdown}`);
+            breakdownParts.push(`${getDamageTypeLabel(elem1Type)}: ${elem1Res.breakdown}`);
             structuredDmgParts.push({
-              label: `${getDamageTypeTurkish(elem1Type)} Eki`,
+              label: `${getDamageTypeLabel(elem1Type)} Extra`,
               formula: elem1Res.formula || elem1Res.breakdown,
               raw: elem1Res.rawDamage ?? elem1Res.damage,
               type: elem1Type,
@@ -1482,9 +1483,9 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             });
           }
           if (elem2Res.breakdown) {
-            breakdownParts.push(`${getDamageTypeTurkish(elem2Type)}: ${elem2Res.breakdown}`);
+            breakdownParts.push(`${getDamageTypeLabel(elem2Type)}: ${elem2Res.breakdown}`);
             structuredDmgParts.push({
-              label: `${getDamageTypeTurkish(elem2Type)} Eki`,
+              label: `${getDamageTypeLabel(elem2Type)} Extra`,
               formula: elem2Res.formula || elem2Res.breakdown,
               raw: elem2Res.rawDamage ?? elem2Res.damage,
               type: elem2Type,
@@ -1502,7 +1503,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         } else if (spell) {
           const spellRes = rollSpellDamage(spell, { ...magicResOptions, isCritical });
           if (spellRes.breakdown) {
-            breakdownParts.push(`${getDamageTypeTurkish(spellType)}: ${spellRes.breakdown}`);
+            breakdownParts.push(`${getDamageTypeLabel(spellType)}: ${spellRes.breakdown}`);
             structuredDmgParts.push({
               label: resolvedActionName,
               formula: spellRes.formula || spellRes.breakdown,
@@ -1531,7 +1532,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                 if (opts.isVulnerable) val *= 2;
                 else if (opts.isResistant) val = Math.floor(val / 2);
                 damage += val;
-                breakdownParts.push(`⚔️ ${e.name}: +${val} ${getDamageTypeTurkish(extraType)}`);
+                breakdownParts.push(`⚔️ ${e.name}: +${val} ${getDamageTypeLabel(extraType)}`);
               }
             }
           });
@@ -1546,7 +1547,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                 if (opts.isVulnerable) val *= 2;
                 else if (opts.isResistant) val = Math.floor(val / 2);
                 damage += val;
-                breakdownParts.push(`🎯 ${e.label || e.name}: +${val} ${getDamageTypeTurkish(extraType)}`);
+                breakdownParts.push(`🎯 ${e.label || e.name}: +${val} ${getDamageTypeLabel(extraType)}`);
               }
             }
           });
@@ -1562,7 +1563,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                 else if (opts.isResistant) val = Math.floor(val / 2);
                 if (val > 0) {
                   damage += val;
-                  breakdownParts.push(`💢 ${part.label || 'Açık Yara'}: +${val} ${getDamageTypeTurkish(pType)}`);
+                  breakdownParts.push(`💢 ${part.label || 'Gaping Wounds'}: +${val} ${getDamageTypeLabel(pType)}`);
                 }
               }
             });
@@ -1589,7 +1590,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               else if (opts.isResistant) finalVal = Math.floor(finalVal / 2);
               if (finalVal > 0) {
                 damage += finalVal;
-                breakdownParts.push(`✨ ${part.itemName} (${part.label}): +${finalVal} ${getDamageTypeTurkish(pType)}${critNote}`);
+                breakdownParts.push(`✨ ${part.itemName} (${part.label}): +${finalVal} ${getDamageTypeLabel(pType)}${critNote}`);
               }
             });
           }
@@ -1642,7 +1643,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               else if (opts.isResistant) val = Math.floor(val / 2);
               if (val > 0) {
                 damage += val;
-                breakdownParts.push(`⚡ ${bd.itemName} (${bd.label}): +${val} ${getDamageTypeTurkish(bType)}`);
+                breakdownParts.push(`⚡ ${bd.itemName} (${bd.label}): +${val} ${getDamageTypeLabel(bType)}`);
               }
             });
           }
@@ -1650,20 +1651,20 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
 
         if (weakenMultiplier < 1 && damage > 0) {
           damage = Math.floor(damage * weakenMultiplier);
-          breakdownParts.push(`(🥀 Güçten Düşmüş ${weakenMultiplier}x)`);
+          breakdownParts.push(`(🥀 Weakened ${weakenMultiplier}x)`);
         }
 
         if (isCritical && damage > 0) {
           if (hasTargetParalyzed) {
-            breakdownParts.push('(⚡ FELÇ/UYKU OTO-KRİTİK — 2x Zar)');
+            breakdownParts.push('(⚡ PARALYZED/ASLEEP AUTO-CRIT — 2x Dice)');
           } else {
-            breakdownParts.push('(✨ KRİTİK İSABET — 2x Zar)');
+            breakdownParts.push('(✨ CRITICAL HIT — 2x Dice)');
           }
         }
 
         if (safeDmgMult !== 1 && damage > 0) {
           damage = Math.max(1, Math.floor(damage * safeDmgMult));
-          breakdownParts.push(`(🪓 Alan/Yarım Çarpan ${safeDmgMult}x → ${damage})`);
+          breakdownParts.push(`(🪓 AoE/Half Multiplier ${safeDmgMult}x → ${damage})`);
         }
 
         if (onHitSave && onHitSave.stat && !isSupportNature) {
@@ -1704,9 +1705,9 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             breakdownParts.push(`🛡️ [${upperOhStat} Save]: ${ohTotal} (${ohRoll}${tgtSaveMod >= 0 ? `+${tgtSaveMod}` : tgtSaveMod}) vs DC ${saveDc} → KURTULDU`);
           } else {
             const failTag = ohCondEval.autoFail
-              ? 'OTOMATİK BAŞARISIZ'
+              ? 'AUTO-FAIL'
               : `${ohTotal} (${ohRoll}${tgtSaveMod >= 0 ? `+${tgtSaveMod}` : tgtSaveMod})`;
-            breakdownParts.push(`⚡ [${upperOhStat} Save]: ${failTag} vs DC ${saveDc} → BAŞARISIZ (${onHitSave.effectName})`);
+            breakdownParts.push(`⚡ [${upperOhStat} Save]: ${failTag} vs DC ${saveDc} → FAILED (${onHitSave.effectName})`);
             const alreadyQueued = onHitTriggeredEffects.some(e => e.name === onHitSave.effectName || (onHitSave.key && e.key === onHitSave.key));
             if (!alreadyQueued) {
               const condInstance = createConditionInstance({
@@ -1739,31 +1740,31 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           if (effectiveLs > 0 && damage > 0) {
             const lifestealVal = Math.max(0, Math.floor(damage * (effectiveLs / 100)));
             rolledHeal += lifestealVal;
-            healDetail.push(`%${effectiveLs} Çalma: +${lifestealVal}`);
+            healDetail.push(`${effectiveLs}% Lifesteal: +${lifestealVal}`);
           }
 
           if (isCritical && rolledHeal > 0) {
             rolledHeal = Math.floor(rolledHeal * 1.5);
-            healDetail.push('(KRİTİK x1.5)');
+            healDetail.push('(CRITICAL x1.5)');
           }
 
           attackHeal = rolledHeal;
           totalHeal += attackHeal;
 
           if (attackHeal > 0) {
-            breakdownParts.push(`💚 Şifa: +${attackHeal} Can (${healDetail.join(' ') || attackHeal})`);
+            breakdownParts.push(`💚 Heal: +${attackHeal} HP (${healDetail.join(' ') || attackHeal})`);
           }
         }
 
         if (breakdownParts.length === 0 && Array.isArray(statusEffectsToApply) && statusEffectsToApply.length > 0) {
-          breakdownParts.push(`✨ Durum Etkisi: ${statusEffectsToApply.map(s => s.name).join(', ')}`);
+          breakdownParts.push(`✨ Condition: ${statusEffectsToApply.map(s => s.name).join(', ')}`);
         }
 
         const rollFormulaText = isGuaranteedHit
-          ? '🎯 Otomatik İsabet'
+          ? '🎯 Auto-Hit'
           : (saveStat
             ? (saveNote || `${String(saveStat).toUpperCase()} Save vs DC ${computedSpellSaveDC}`)
-            : `d20(${hitRoll}) ${attackBonusVal >= 0 ? `+${attackBonusVal}` : attackBonusVal}${elevAtkMod.bonus !== 0 ? ` (${elevAtkMod.label})` : ''}${statusRollBonus ? ` ${statusRollBonus >= 0 ? `+${statusRollBonus}` : statusRollBonus}(Durum)` : ''} = ${modifiedRoll} vs AC ${safeAC}`);
+            : `d20(${hitRoll}) ${attackBonusVal >= 0 ? `+${attackBonusVal}` : attackBonusVal}${elevAtkMod.bonus !== 0 ? ` (${elevAtkMod.label})` : ''}${statusRollBonus ? ` ${statusRollBonus >= 0 ? `+${statusRollBonus}` : statusRollBonus}(Condition)` : ''} = ${modifiedRoll} vs AC ${safeAC}`);
         const atkLogDet = {
           actionName: resolvedActionName,
           rollType: isGuaranteedHit ? 'auto' : (saveStat ? 'saving_throw' : 'attack_roll'),
@@ -1918,7 +1919,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       });
     } catch (err) {
       console.error('Saldırı hesaplama hatası:', err);
-      res.status(500).json({ error: 'Saldırı hesaplanamadı.' });
+      res.status(500).json({ error: 'Failed to resolve attack.' });
     }
   });
 
@@ -2027,7 +2028,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       let targetPreDamageHp = null;
       if (hasShelter && safeDamage > 0) {
         damageApplied = 0;
-        io.emit('logMessage', { message: '🛡️ Barınak / Dokunulmazlık: Hasar tamamen engellendi!', color: '#3498db' });
+        io.emit('logMessage', { message: '🛡️ Sanctuary / Immunity: All damage blocked!', color: '#3498db' });
       }
 
       if (Array.isArray(cleanseTags) && cleanseTags.length > 0 && targetId && (targetType === 'character' || targetType === 'marker')) {
@@ -2059,7 +2060,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         });
         if (cleansedNames.length > 0) {
           io.emit('logMessage', {
-            message: `✨ [ARINDIRMA]: Hedef üzerindeki olumsuz durumlar temizlendi: ${cleansedNames.join(', ')}!`,
+            message: `✨ [CLEANSE]: Removed negative conditions: ${cleansedNames.join(', ')}!`,
             color: '#38bdf8'
           });
         }
@@ -2075,7 +2076,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               delete state.markers[mid];
               io.emit('removeMarker', mid);
               io.emit('logMessage', {
-                message: `💨 [SU YOK ETME]: "${m.name}" alanı buharlaştırılarak yok edildi!`,
+                message: `💨 [DESTROY WATER]: "${m.name}" evaporated!`,
                 color: '#38bdf8'
               });
             }
@@ -2091,13 +2092,13 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         if (recDs.status === 'dead' && !reviveDead) {
           safeHeal = 0;
           io.emit('logMessage', {
-            message: '💀 [Ölü Hedef]: Ölü hedefler normal iyileştirme ile diriltilemez (Diriltme büyüsü / DM müdahalesi gerekir).',
+            message: '💀 [Dead Target]: Dead targets cannot be healed normally (requires Revivify or DM action).',
             color: '#ef4444'
           });
         } else if (recEffects.some(e => e.effects?.preventHealing)) {
           safeHeal = 0;
           io.emit('logMessage', {
-            message: '🦴 [Mezar Soğuğu / Bone Chilled]: Hedef üzerindeki iyileşme (Şifa) etkisi engellendi!',
+            message: '🦴 [Bone Chilled]: Healing blocked on target!',
             color: '#ef4444'
           });
         }
@@ -2115,11 +2116,11 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         matchedPreset?.dice_pools?._meta?.skillEffects ||
         {}
       );
-      const effectiveActionTitle = actionName || spellName || matchedPreset?.turkishName || matchedPreset?.name || (attackType === 'spell' ? 'Büyü' : 'Saldırı');
+      const effectiveActionTitle = actionName || spellName || matchedPreset?.englishName || matchedPreset?.name || (attackType === 'spell' ? 'Spell' : 'Attack');
       const effectiveReqConcentration = requiresConcentration !== undefined
         ? Boolean(requiresConcentration)
         : Boolean(matchedPreset?.requiresConcentration || skillEff.grantsAura?.requiresConcentration);
-      const effectiveSpellName = spellName || matchedPreset?.turkishName || matchedPreset?.englishName || matchedPreset?.name || 'Odaklanma Büyüsü';
+      const effectiveSpellName = spellName || matchedPreset?.englishName || matchedPreset?.name || 'Concentration Spell';
       const effectiveCastBatchId = castBatchId || impactId || null;
       const effectiveIsAreaOrSelf = Boolean(
         isAreaOrSelf ||
@@ -2156,7 +2157,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               atkDesc.marker.hp = nextAtkHp;
               emitMarkerEventScoped(io, state, 'updateMarkerData', atkDesc.marker);
               syncCombatantHp(atkDesc.targetId, nextAtkHp, atkDesc.marker.maxHp);
-              io.emit('logMessage', { message: `🩸 [${atkDesc.name}] ${effectiveActionTitle} için -${skillEff.hpCost} HP harcadı (Kalan: ${nextAtkHp}).`, color: '#ef4444' });
+              io.emit('logMessage', { message: `🩸 [${atkDesc.name}] spent ${skillEff.hpCost} HP for ${effectiveActionTitle} (HP: ${nextAtkHp}).`, color: '#ef4444' });
             } else if (atkDesc.character) {
               const curAtkHp = Number(atkDesc.character.current_hp ?? atkDesc.character.hp_current ?? 0);
               if (!dmOverride && curAtkHp <= skillEff.hpCost) {
@@ -2174,7 +2175,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                   updates: { current_hp: nextAtkHp, hp_current: nextAtkHp }
                 });
               }
-              io.emit('logMessage', { message: `🩸 [${atkDesc.name}] ${effectiveActionTitle} için -${skillEff.hpCost} HP harcadı (Kalan: ${nextAtkHp}).`, color: '#ef4444' });
+              io.emit('logMessage', { message: `🩸 [${atkDesc.name}] spent ${skillEff.hpCost} HP for ${effectiveActionTitle} (HP: ${nextAtkHp}).`, color: '#ef4444' });
             }
           }
         }
@@ -2302,7 +2303,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           if (fetchErr) throw fetchErr;
           charData = dbChar;
         }
-        if (!charData) throw new Error('Karakter bulunamadı.');
+        if (!charData) throw new Error('Character not found.');
 
         const oldHp = charData.current_hp || 0;
         targetPreDamageHp = oldHp;
@@ -2325,7 +2326,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         if (deathWardTriggered && deathWardEff) {
           removeStatusEffectFromTarget('character', targetId, deathWardEff.id);
           io.emit('logMessage', {
-            message: `👼 [${deathWardEff.name}]: ${charData.name || 'Hedef'} ölümcül darbeden korundu ve 1 HP ile hayatta kaldı!`,
+            message: `👼 [${deathWardEff.name}]: ${charData.name || 'Target'} was protected from lethal damage and survived at 1 HP!`,
             color: '#facc15'
           });
         }
@@ -2398,7 +2399,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             targetFloatingTexts.push({ text: `+${totalTargetGain} HP`, color: '#10b981' });
           }
           io.emit('logMessage', {
-            message: `💚 [ŞİFA / KORUMA] ${charData.name || 'Hedef'} +${totalTargetGain} Can Puanı Kazandı! (${newHp}/${effectiveMaxHp})`,
+            message: `💚 [HEAL / WARD] ${charData.name || 'Target'} gained +${totalTargetGain} HP! (${newHp}/${effectiveMaxHp})`,
             color: '#10b981'
           });
         }
@@ -2431,7 +2432,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           if (deathWardTriggered && deathWardEff) {
             removeStatusEffectFromTarget('marker', targetId, deathWardEff.id);
             io.emit('logMessage', {
-              message: `👼 [${deathWardEff.name}]: "${state.markers[targetId].name}" ölümcül darbeden korundu ve 1 HP ile hayatta kaldı!`,
+              message: `👼 [${deathWardEff.name}]: "${state.markers[targetId].name}" was protected from lethal damage and survived at 1 HP!`,
               color: '#facc15'
             });
           }
@@ -2480,7 +2481,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               targetFloatingTexts.push({ text: `+${totalTargetGain} HP`, color: '#10b981' });
             }
             io.emit('logMessage', {
-              message: `💚 [ŞİFA / KORUMA] "${state.markers[targetId].name}" +${totalTargetGain} Can Puanı Kazandı! (${state.markers[targetId].hp}/${state.markers[targetId].maxHp || '?'})`,
+              message: `💚 [HEAL / WARD] "${state.markers[targetId].name}" gained +${totalTargetGain} HP! (${state.markers[targetId].hp}/${state.markers[targetId].maxHp || '?'})`,
               color: '#10b981'
             });
           }
@@ -2496,7 +2497,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             if (!justApplied) {
               removeStatusEffectFromTarget(targetType, targetId, eff.id);
               io.emit('logMessage', {
-                message: `💥 [ETKİ BOZULDU]: Alınan hasar nedeniyle "${eff.name}" etkisi kırıldı!`,
+                message: `💥 [EFFECT BROKEN]: "${eff.name}" broke upon taking damage!`,
                 color: '#f59e0b'
               });
             }
@@ -2562,7 +2563,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                   }
                 }
                 io.emit('logMessage', {
-                  message: `🛡️⚡ [MİSİLLEME — ${eff.name}]: Saldırana ${thornsVal} ${getDamageTypeTurkish(thornsType)} misilleme hasarı yansıtıldı!`,
+                  message: `🛡️⚡ [RETALIATION — ${eff.name}]: Reflected ${thornsVal} ${getDamageTypeLabel(thornsType)} damage to attacker!`,
                   color: '#38bdf8'
                 });
               }
@@ -2596,7 +2597,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         if (damageApplied > 0) {
           concentrationCheckResult = checkConcentrationOnDamage(targetType, targetId, damageApplied);
         } else if (targetNewHp !== null && targetNewHp <= 0) {
-          breakConcentration(targetType, targetId, { reason: '0 HP (Baygın / Ölü)' });
+          breakConcentration(targetType, targetId, { reason: '0 HP (Downed / Dead)' });
         }
       }
 
@@ -2688,7 +2689,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             });
 
             io.emit('logMessage', {
-              message: `💚 [CAN ÇALMA / ŞİFA] ${atkCharData.name || 'Saldıran'} +${safeHeal} Can Yeniledi! (${healedHp}/${atkCharData.max_hp})`,
+              message: `💚 [LIFESTEAL / HEAL] ${atkCharData.name || 'Attacker'} restored +${safeHeal} HP! (${healedHp}/${atkCharData.max_hp})`,
               color: '#10b981'
             });
           }
@@ -2720,7 +2721,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             });
 
             io.emit('logMessage', {
-              message: `💚 [CAN ÇALMA / ŞİFA] "${mAttacker.name}" +${safeHeal} Can Yeniledi! (${mAttacker.hp}/${maxHp})`,
+              message: `💚 [LIFESTEAL / HEAL] "${mAttacker.name}" restored +${safeHeal} HP! (${mAttacker.hp}/${maxHp})`,
               color: '#10b981'
             });
           }
@@ -2815,7 +2816,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         }
         emitMarkerEventScoped(io, state, 'newMarker', terrainMarker);
         io.emit('logMessage', {
-          message: `${normSurf.icon} [YÜZEY OLUŞTU]: "${normSurf.name}" sahneye yayıldı (${normSurf.durationRounds > 0 ? `${normSurf.durationRounds} Tur` : 'Kalıcı'}).`,
+          message: `${normSurf.icon} [SURFACE CREATED]: "${normSurf.name}" spread across the battlefield (${normSurf.durationRounds > 0 ? `${normSurf.durationRounds} Rounds` : 'Permanent'}).`,
           color: normSurf.strokeColor || '#e67e22'
         });
         await handleTerrainHazardPulse(terrainId, {
@@ -2933,7 +2934,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         }
 
         io.emit('logMessage', {
-          message: `🌀 [ÇAĞRI BÜYÜSÜ]: "${summonMarker.name}" (${summonMarker.hp} HP, ${summonMarker.ac} AC) savaş alanına çağrıldı!`,
+          message: `🌀 [SUMMON]: "${summonMarker.name}" (${summonMarker.hp} HP, ${summonMarker.ac} AC) summoned to the battlefield!`,
           color: '#38bdf8'
         });
       }
@@ -2948,7 +2949,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           state.markers[attackerId].committedY = destY;
           io.emit('updateTokenPosition', { id: attackerId, x: destX, y: destY });
           io.emit('logMessage', {
-            message: `🌀 [IŞINLANMA]: "${state.markers[attackerId].name}" (${destX}, ${destY}) konumuna ışınlandı!`,
+            message: `🌀 [TELEPORT]: "${state.markers[attackerId].name}" teleported to (${destX}, ${destY})!`,
             color: '#a855f7'
           });
         } else if (attackerType === 'character') {
@@ -2961,7 +2962,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             pData.committedY = destY;
             io.emit('updateTokenPosition', { id: sId, x: destX, y: destY });
             io.emit('logMessage', {
-              message: `🌀 [IŞINLANMA]: "${pData.character?.name || 'Karakter'}" (${destX}, ${destY}) konumuna ışınlandı!`,
+              message: `🌀 [TELEPORT]: "${pData.character?.name || 'Character'}" teleported to (${destX}, ${destY})!`,
               color: '#a855f7'
             });
           }
@@ -3049,7 +3050,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                 emitCombatStateScoped(io, state);
               }
               io.emit('logMessage', {
-                message: `✨ [Eşya Yeteneği]: ${mAtk.name || 'Token'} → "${matchedAb?.name || cleanItemAbKey}" kullanıldı (Kalan: ${chargeRes.remaining}/${cap}).`,
+                message: `✨ [Item Ability]: ${mAtk.name || 'Token'} used "${matchedAb?.name || cleanItemAbKey}" (Remaining: ${chargeRes.remaining}/${cap}).`,
                 color: '#a855f7'
               });
             }
@@ -3080,7 +3081,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
                   if (!deferCombatStateEmit) emitCombatStateScoped(io, state);
                 }
                 io.emit('logMessage', {
-                  message: `✨ [Eşya Yeteneği]: ${pData.character.name || 'Karakter'} → "${matchedAb?.name || cleanItemAbKey}" kullanıldı (Kalan: ${chargeRes.remaining}/${cap}).`,
+                  message: `✨ [Item Ability]: ${pData.character.name || 'Character'} used "${matchedAb?.name || cleanItemAbKey}" (Remaining: ${chargeRes.remaining}/${cap}).`,
                   color: '#a855f7'
                 });
               }
@@ -3207,7 +3208,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             targetType,
             targetId,
             effects: skillEff.onFailSaveEffects,
-            sourceLabel: `${effectiveActionTitle} (Kurtarma Başarısız)`,
+            sourceLabel: `${effectiveActionTitle} (Failed Save)`,
             triggerDepth: 0,
             damageApplied,
             linkedConcentrationId: activeConcObj?.id || null,
@@ -3234,7 +3235,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             targetType,
             targetId,
             effects: skillEff.onKillEffects,
-            sourceLabel: `${effectiveActionTitle} (Öldürme)`,
+            sourceLabel: `${effectiveActionTitle} (On Kill)`,
             triggerDepth: 0,
             damageApplied,
             linkedConcentrationId: activeConcObj?.id || null,
@@ -3274,41 +3275,41 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       if (targetId && (targetType === 'character' || targetType === 'marker') && !isTriggeredEffect) {
         const atkEntName = attackerName || (attackerType === 'marker'
           ? state.markers[attackerId]?.name
-          : Object.values(state.players).find(p => p.id === attackerId || p.character?.id === attackerId)?.character?.name) || 'Saldıran';
+          : Object.values(state.players).find(p => p.id === attackerId || p.character?.id === attackerId)?.character?.name) || 'Attacker';
         const tgtEntName = targetName || (targetType === 'marker'
           ? state.markers[targetId]?.name
-          : Object.values(state.players).find(p => p.id === targetId || p.character?.id === targetId)?.character?.name) || 'Hedef';
-        const actLabel = actionName || effectiveSpellName || (attackType === 'spell' ? 'Büyü' : 'Saldırı');
+          : Object.values(state.players).find(p => p.id === targetId || p.character?.id === targetId)?.character?.name) || 'Target';
+        const actLabel = actionName || effectiveSpellName || (attackType === 'spell' ? 'Spell' : 'Attack');
         const baseDet = (logDetails && typeof logDetails === 'object') ? logDetails : {};
         const sideEffects = Array.isArray(baseDet.sideEffects) ? [...baseDet.sideEffects] : [];
         if (rawAppliedList.length > 0 && effRecipientId) {
-          sideEffects.push(`✨ Durum: ${rawAppliedList.map(e => `${e.icon || ''}${e.label || e.name || e.key}`).join(', ')}`);
+          sideEffects.push(`✨ Condition: ${rawAppliedList.map(e => `${e.icon || ''}${e.label || e.name || e.key}`).join(', ')}`);
         }
         if (concentrationCheckResult && !concentrationCheckResult.pendingManual) {
           sideEffects.push(
             concentrationCheckResult.broke
-              ? `💔 Odak Bozuldu (${concentrationCheckResult.spellName || 'Büyü'})`
-              : `🔮 Odak Korundu (${concentrationCheckResult.total ?? '?'} vs DC ${concentrationCheckResult.dc ?? 10})`
+              ? `💔 Concentration Broken (${concentrationCheckResult.spellName || 'Spell'})`
+              : `🔮 Concentration Maintained (${concentrationCheckResult.total ?? '?'} vs DC ${concentrationCheckResult.dc ?? 10})`
           );
         }
         if (hasShelter && safeDamage > 0) {
-          sideEffects.push('🛡️ Barınak/Dokunulmazlık: Hasar engellendi');
+          sideEffects.push('🛡️ Sanctuary/Immunity: Damage blocked');
         }
 
         const isImmuneAll = Boolean(baseDet.isImmuneAll) || Boolean(hasShelter && safeDamage > 0);
         let badge = null;
-        if (isImmuneAll && damageApplied === 0) badge = 'BAĞIŞIK';
-        else if (isCritical && damageApplied > 0) badge = 'KRİTİK';
+        if (isImmuneAll && damageApplied === 0) badge = 'IMMUNE';
+        else if (isCritical && damageApplied > 0) badge = 'CRIT';
         else if (isMissOnly) badge = 'ISKA';
-        else if (safeHeal > 0 && damageApplied === 0) badge = 'ŞİFA';
+        else if (safeHeal > 0 && damageApplied === 0) badge = 'HEAL';
 
         const summaryText = isImmuneAll && damageApplied === 0
-          ? `🛡️ ${atkEntName} → ${tgtEntName}: Bağışık (${actLabel})`
+          ? `🛡️ ${atkEntName} → ${tgtEntName}: Immune (${actLabel})`
           : (isMissOnly
             ? `⚔️ ${atkEntName} → ${tgtEntName}: ISKA (${actLabel})`
             : (safeHeal > 0 && damageApplied === 0
-              ? `💚 ${atkEntName} → ${tgtEntName}: +${safeHeal} Şifa (${actLabel})`
-              : `⚔️ ${atkEntName} → ${tgtEntName}: ${damageApplied} Hasar${isCritical ? ' (Kritik!)' : ''} (${actLabel})`));
+              ? `💚 ${atkEntName} → ${tgtEntName}: +${safeHeal} Heal (${actLabel})`
+              : `⚔️ ${atkEntName} → ${tgtEntName}: ${damageApplied} Damage${isCritical ? ' (Crit!)' : ''} (${actLabel})`));
 
         emitCombatLog({
           category: isImmuneAll || isMissOnly || damageApplied > 0 ? (attackType === 'spell' ? 'spell' : 'attack') : (safeHeal > 0 ? 'heal' : 'condition'),
@@ -3415,7 +3416,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     let curDmg = Number(primaryResult.damageApplied) || 0;
     const mult = Number(chain.damageMultiplierPerBounce) || 0.75;
     const dmgType = chain.damageType || body.damageType || 'lightning';
-    const baseLabel = body.actionName || body.spellName || matchedPreset?.turkishName || matchedPreset?.name || 'Zincir Saldırısı';
+    const baseLabel = body.actionName || body.spellName || matchedPreset?.englishName || matchedPreset?.name || 'Chain Attack';
 
     for (let b = 0; b < (Number(chain.maxBounces) || 1); b++) {
       curDmg = Math.max(1, Math.floor(curDmg * mult));
@@ -3540,8 +3541,8 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         ...(bouncedResults.length > 0 ? { chainBounces: bouncedResults } : {})
       });
     } catch (err) {
-      console.error('Hasar/şifa uygulama hatası:', err);
-      res.status(500).json({ error: 'Hasar/şifa uygulanamadı.' });
+      console.error('Damage/şifa uygulama hatası:', err);
+      res.status(500).json({ error: 'Failed to apply damage/healing.' });
     }
   });
 
@@ -3685,7 +3686,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       });
     } catch (err) {
       console.error('Toplu hasar/etki uygulama hatası:', err);
-      res.status(500).json({ error: 'Toplu hasar/etki uygulanamadı.' });
+      res.status(500).json({ error: 'Failed to apply area damage/effects.' });
     }
   });
 
@@ -3704,7 +3705,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       } = body;
 
       if (!rawActorId || !itemId) {
-        return res.status(400).json({ success: false, error: 'actorId ve itemId alanları zorunludur.' });
+        return res.status(400).json({ success: false, error: 'actorId and itemId are required.' });
       }
 
       const authDm = isRequestDmAuthorized(state, req, body);
@@ -3713,7 +3714,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
 
       if (!authDm.ok) {
         if (isNpcReq) {
-          return res.status(403).json({ success: false, error: 'NPC sarf eşyalarını yalnızca DM kullanabilir.' });
+          return res.status(403).json({ success: false, error: 'Only the DM can use NPC consumables.' });
         }
         const senderPlayer = reqSocketId ? state.players[reqSocketId] : null;
         const ownsActor = Boolean(
@@ -3722,7 +3723,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           (String(senderPlayer.character?.id || '') === String(rawActorId) || String(senderPlayer.id || '') === String(rawActorId))
         );
         if (!ownsActor) {
-          return res.status(403).json({ success: false, error: 'Bu karakterin sarf eşyasını kullanma yetkiniz yok.' });
+          return res.status(403).json({ success: false, error: 'You do not have permission to use this character\'s consumables.' });
         }
       }
 
@@ -3738,7 +3739,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       if (isNpcReq) {
         actorMarker = state.markers[resolvedActorId];
         if (!actorMarker) {
-          return res.status(404).json({ success: false, error: 'NPC / token bulunamadı.' });
+          return res.status(404).json({ success: false, error: 'NPC / token not found.' });
         }
         actorEntity = actorMarker;
         actorCombatant = state.combatState.combatants.find(c => String(c.id) === resolvedActorId) || null;
@@ -3747,7 +3748,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           ([sid, p]) => p && (String(p.id) === resolvedActorId || String(p.character?.id || '') === resolvedActorId)
         );
         if (!pEntry || !pEntry[1].character) {
-          return res.status(404).json({ success: false, error: 'Oyuncu karakteri bulunamadı.' });
+          return res.status(404).json({ success: false, error: 'Player character not found.' });
         }
         actorPlayerSocketId = pEntry[0];
         actorPlayer = pEntry[1];
@@ -3766,7 +3767,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         || null;
 
       if (!catalogItem) {
-        return res.status(404).json({ success: false, error: 'Sarf eşyası katalogda veya envanterde bulunamadı.' });
+        return res.status(404).json({ success: false, error: 'Consumable not found in catalog or inventory.' });
       }
 
       const combatActive = Boolean(state.combatState.active);
@@ -3825,7 +3826,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       if (subType === 'scroll') {
         scrollSpell = resolveScrollSpellPreset(cd, actorEntity, state.attackPresets || []);
         if (!scrollSpell) {
-          return res.status(400).json({ success: false, error: 'Parşömen üzerindeki büyü tarifi çözülemedi.' });
+          return res.status(400).json({ success: false, error: 'Could not resolve the spell on this scroll.' });
         }
       }
 
@@ -3880,7 +3881,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           const b0 = getDescBox(explicitTargets[0].desc);
           aoeOriginPoint = { x: b0.cx, y: b0.cy };
         } else {
-          return res.status(400).json({ success: false, error: 'Alan hedefli sarf eşyası için hedef koordinatı gereklidir.' });
+          return res.status(400).json({ success: false, error: 'Target coordinates are required for an area consumable.' });
         }
 
         if (!effectiveDmOverride) {
@@ -3890,20 +3891,20 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           if (effRangeCells > 0 && distPt > effRangeCells + 0.35) {
             return res.status(400).json({
               success: false,
-              error: `Hedef noktası menzil dışında (${Math.round(distPt * 10) / 10} / Maks ${effRangeCells} kare). Eşya harcanmadı.`
+              error: `Target point is Out of Range (${Math.round(distPt * 10) / 10} / Max ${effRangeCells} cells). Item was not consumed.`
             });
           }
           const loeClear = hasLineOfEffect(actorCenter.x, actorCenter.y, aoeOriginPoint.x, aoeOriginPoint.y, scaledFog.walls || [], scaledFog.interiors || [], [actorCenter]);
           if (!loeClear) {
             return res.status(400).json({
               success: false,
-              error: 'Hedef noktası duvar veya kapalı kapı arkasında! Eşya harcanmadı.'
+              error: 'Line of Sight Blocked by a wall or closed door! Item was not consumed.'
             });
           }
         }
       } else if (effTargetType === 'single' && !isSelfPotionShortcut) {
         if (explicitTargets.length === 0) {
-          return res.status(400).json({ success: false, error: 'Geçerli bir hedef seçilmedi. Eşya harcanmadı.' });
+          return res.status(400).json({ success: false, error: 'No valid target selected. Item was not consumed.' });
         }
         if (!effectiveDmOverride) {
           for (const tgt of explicitTargets) {
@@ -3913,14 +3914,14 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             if (effRangeCells > 0 && distCells > effRangeCells + 0.1) {
               return res.status(400).json({
                 success: false,
-                error: `${tgt.desc.name} menzil dışında (${Math.round(distCells * 10) / 10} / Maks ${effRangeCells} kare). Eşya harcanmadı.`
+                error: `${tgt.desc.name} is Out of Range (${Math.round(distCells * 10) / 10} / Max ${effRangeCells} cells). Item was not consumed.`
               });
             }
             const loeClear = hasLineOfEffect(actorCenter.x, actorCenter.y, tgtBox.cx, tgtBox.cy, scaledFog.walls || [], scaledFog.interiors || [], [actorCenter]);
             if (!loeClear) {
               return res.status(400).json({
                 success: false,
-                error: `${tgt.desc.name} duvar veya kapalı kapı arkasında! Eşya harcanmadı.`
+                error: `Line of Sight Blocked to ${tgt.desc.name} by a wall or closed door! Item was not consumed.`
               });
             }
           }
@@ -3964,7 +3965,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         return { total, breakdown: `${s}=${total}` };
       };
 
-      const actorName = actorEntity.name || actorCombatant?.name || 'Kullanıcı';
+      const actorName = actorEntity.name || actorCombatant?.name || 'User';
       const impactEntries = [];
       const affectedDescriptors = [];
       const logSideEffects = [];
@@ -3986,9 +3987,9 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           const effList = getTokenActiveEffects(desc.targetType, desc.targetId);
           const ds = getEntityDeathSaves(desc.targetType, desc.targetId);
           if (ds?.status === 'dead') {
-            logSideEffects.push(`💀 ${desc.name}: Ölü hedefe şifa etki etmez`);
+            logSideEffects.push(`💀 ${desc.name}: Healing has no effect on a dead target`);
           } else if (effList.some(e => e.effects?.preventHealing)) {
-            logSideEffects.push(`🦴 ${desc.name}: İyileşme engellendi`);
+            logSideEffects.push(`🦴 ${desc.name}: Healing blocked`);
           } else {
             newHp = Math.min(maxHp, oldHp + healAmt);
             totalHealSum += healAmt;
@@ -4129,13 +4130,13 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         const healAmt = healRoll.total + cd.flatHeal;
         const tempRoll = evalDiceExpr(cd.tempHpDice);
         const tempAmt = tempRoll.total + cd.flatTempHp;
-        if (healRoll.breakdown) breakdownParts.push(`Şifa: ${healRoll.breakdown}${cd.flatHeal > 0 ? `+${cd.flatHeal}` : ''}`);
-        if (tempRoll.breakdown) breakdownParts.push(`Geçici HP: ${tempRoll.breakdown}`);
+        if (healRoll.breakdown) breakdownParts.push(`Heal: ${healRoll.breakdown}${cd.flatHeal > 0 ? `+${cd.flatHeal}` : ''}`);
+        if (tempRoll.breakdown) breakdownParts.push(`Temp HP: ${tempRoll.breakdown}`);
 
         await applyHpAndSync(targetDesc, {
           healAmt,
           tempHpAmt: tempAmt,
-          floatingText: healAmt > 0 ? `🧪 +${healAmt} HP` : (tempAmt > 0 ? `🛡️ +${tempAmt} Geçici HP` : `🧪 ${catalogItem.name}`)
+          floatingText: healAmt > 0 ? `🧪 +${healAmt} HP` : (tempAmt > 0 ? `🛡️ +${tempAmt} Temp HP` : `🧪 ${catalogItem.name}`)
         });
 
         // İksir durum etkileri ASLA Concentration gerektirmez (linkedConcentrationId: null)
@@ -4150,7 +4151,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             linkedConcentrationId: null
           });
           if (applied) {
-            logSideEffects.push(`✨ ${applied.label || applied.name || condSpec.key} (${condSpec.duration} Tur)`);
+            logSideEffects.push(`✨ ${applied.label || applied.name || condSpec.key} (${condSpec.duration} Rounds)`);
           }
         }
 
@@ -4182,7 +4183,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               characterId: resolvedActorId,
               updates: { spell_slots: actorEntity.spell_slots }
             });
-            logSideEffects.push(`🔮 +1 Seviye ${lvlKey} Büyü Slotu yenilendi`);
+            logSideEffects.push(`🔮 Restored +1 Lv.${lvlKey} Spell Slot`);
           }
         }
       } else {
@@ -4243,7 +4244,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           affectedDescriptors.push({ targetType: tDesc.targetType, targetId: tDesc.targetId });
           if (activeHealDice) {
             const hRoll = evalDiceExpr(activeHealDice);
-            if (hRoll.breakdown) breakdownParts.push(`${tDesc.name} Şifa: ${hRoll.breakdown}`);
+            if (hRoll.breakdown) breakdownParts.push(`${tDesc.name} Heal: ${hRoll.breakdown}`);
             await applyHpAndSync(tDesc, { healAmt: hRoll.total, floatingText: `💚 +${hRoll.total}` });
             continue;
           }
@@ -4255,7 +4256,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           if (activeSaveStat && activeSaveDc > 0) {
             saveRes = rollTargetSave(tDesc, activeSaveStat, activeSaveDc);
             if (saveRes.performed) {
-              breakdownParts.push(`${tDesc.name} ${saveRes.ability} Save: ${saveRes.breakdown} (${saveRes.passed ? 'Başarılı' : 'Başarısız'})`);
+              breakdownParts.push(`${tDesc.name} ${saveRes.ability} Save: ${saveRes.breakdown} (${saveRes.passed ? 'Success' : 'Failed'})`);
               mainHit = !saveRes.passed;
             }
           } else if (useAttackRoll) {
@@ -4266,7 +4267,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             const tgtAc = effStats.effectiveBaseAC ?? (tDesc.entity?.ac || 10);
             const totalAtk = d20 + atkBonus;
             mainHit = isCrit || (d20 !== 1 && totalAtk >= tgtAc);
-            breakdownParts.push(`${tDesc.name} Saldırı: 1d20(${d20})+${atkBonus}=${totalAtk} vs AC ${tgtAc}`);
+            breakdownParts.push(`${tDesc.name} Attack: 1d20(${d20})+${atkBonus}=${totalAtk} vs AC ${tgtAc}`);
           }
 
           let dmgFinal = 0;
@@ -4287,17 +4288,17 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
               rawDmg = Math.floor(rawDmg / 2);
             }
             dmgFinal = Math.max(0, rawDmg);
-            breakdownParts.push(`${tDesc.name} Hasar: ${dRoll.breakdown} → ${dmgFinal}`);
+            breakdownParts.push(`${tDesc.name} Damage: ${dRoll.breakdown} → ${dmgFinal}`);
           }
 
           const iconLead = subType === 'scroll' ? '📜' : '💣';
-          const dmgTr = activeDmgType ? (getDamageTypeTurkish(activeDmgType) || activeDmgType) : '';
+          const dmgTr = activeDmgType ? (getDamageTypeLabel(activeDmgType) || activeDmgType) : '';
           await applyHpAndSync(tDesc, {
             dmgAmt: dmgFinal,
             isCrit,
             isImmune: isImmuneTarget && dmgFinal === 0,
             damageTypeLabel: activeDmgType || 'magic',
-            floatingText: dmgFinal > 0 ? `${iconLead} -${dmgFinal} ${dmgTr}`.trim() : (isImmuneTarget ? '🛡️ Bağışık' : (saveRes.passed ? `🛡️ ${saveRes.ability} Save` : `${iconLead} İska`))
+            floatingText: dmgFinal > 0 ? `${iconLead} -${dmgFinal} ${dmgTr}`.trim() : (isImmuneTarget ? '🛡️ Immune' : (saveRes.passed ? `🛡️ ${saveRes.ability} Save` : `${iconLead} Miss`))
           });
 
           // Durum efektlerini uygula (kendi saveStat/saveDc varsa ayrı save, yoksa ana isabet/save başarısızlığı)
@@ -4362,7 +4363,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             // Düzeltme #2: Patlama anında etki/save alan hedefler aynı aksiyonda on_enter ile çift tetiklenmesin
             markTargetsTriggeredForSurface(terrainId, affectedDescriptors);
             emitMarkerEventScoped(io, state, 'newMarker', terrainMarker);
-            logSideEffects.push(`${normSurf.icon} Yüzey: ${normSurf.name} (${normSurf.durationRounds > 0 ? `${normSurf.durationRounds} Tur` : 'Kalıcı'})`);
+            logSideEffects.push(`${normSurf.icon} Surface: ${normSurf.name} (${normSurf.durationRounds > 0 ? `${normSurf.durationRounds} Rounds` : 'Permanent'})`);
 
             await applySurfaceElementalReactionsAtPoint({
               x: pt.x,
@@ -4409,12 +4410,12 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         emitCombatStateScoped(io, state);
       }
 
-      const qtyBadge = decRes.remainingQuantity > 0 ? `(Kalan: x${decRes.remainingQuantity})` : '(Tükendi)';
+      const qtyBadge = decRes.remainingQuantity > 0 ? `(Left: x${decRes.remainingQuantity})` : '(Depleted)';
       const summaryIcon = subType === 'potion' ? '🧪' : (subType === 'scroll' ? '📜' : '💣');
       const summaryOutcome = totalHealSum > 0
         ? `+${totalHealSum} HP`
-        : (totalDamageSum > 0 ? `${totalDamageSum} Toplam Hasar` : (logSideEffects[0] || 'Etki uygulandı'));
-      const logMsg = `${summaryIcon} [${actorName}] **${catalogItem.name}** kullandı → ${summaryOutcome} ${qtyBadge}`;
+        : (totalDamageSum > 0 ? `${totalDamageSum} Total Damage` : (logSideEffects[0] || 'Effect applied'));
+      const logMsg = `${summaryIcon} [${actorName}] used **${catalogItem.name}** → ${summaryOutcome} ${qtyBadge}`;
 
       io.emit('logMessage', {
         message: logMsg.replace(/\*\*/g, ''),
@@ -4424,7 +4425,8 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       emitCombatLog({
         category: subType === 'potion' ? (totalHealSum > 0 ? 'heal' : 'condition') : (subType === 'scroll' ? 'spell' : 'attack'),
         summary: `${summaryIcon} ${actorName}: ${catalogItem.name} → ${summaryOutcome} ${qtyBadge}`,
-        badge: subType === 'scroll' ? 'PARŞÖMEN' : (subType === 'potion' ? 'İKSİR' : 'BOMBA'),
+        badge: subType === 'scroll' ? 'SCROLL' : (subType === 'potion' ? 'POTION' : 'BOMB'),
+      badgeCode: subType === 'scroll' ? 'scroll' : (subType === 'potion' ? 'potion' : 'bomb'),
         details: {
           actionName: `${catalogItem.name} (${qtyBadge})`,
           rollType: cd.saveStat ? 'save' : (cd.healDice ? 'heal' : 'auto'),
@@ -4451,7 +4453,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       });
     } catch (err) {
       console.error('Sarf eşyası kullanım hatası:', err);
-      res.status(500).json({ success: false, error: 'Sarf eşyası kullanılamadı.' });
+      res.status(500).json({ success: false, error: 'Failed to use consumable.' });
     }
   });
 
@@ -4471,7 +4473,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json(restRes);
     } catch (err) {
       console.error('Kısa dinlenme hatası:', err);
-      res.status(500).json({ error: 'Kısa dinlenme uygulanamadı.' });
+      res.status(500).json({ error: 'Failed to apply Short Rest.' });
     }
   });
 
@@ -4492,7 +4494,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json(restRes);
     } catch (err) {
       console.error('Uzun dinlenme hatası:', err);
-      res.status(500).json({ error: 'Uzun dinlenme uygulanamadı.' });
+      res.status(500).json({ error: 'Failed to apply Long Rest.' });
     }
   });
 
@@ -4513,7 +4515,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, ...rollRes });
     } catch (err) {
       console.error('Ölüm zarı hatası:', err);
-      res.status(500).json({ error: 'Ölüm kurtarma zarı atılamadı.' });
+      res.status(500).json({ error: 'Failed to roll Death Saving Throw.' });
     }
   });
 
@@ -4534,8 +4536,8 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       }
       res.json({ success: true, ...out });
     } catch (err) {
-      console.error('Tepki kararı hatası:', err);
-      res.status(500).json({ error: 'Tepki kararı işlenemedi.' });
+      console.error('Reaction kararı hatası:', err);
+      res.status(500).json({ error: 'Failed to process reaction decision.' });
     }
   });
 
@@ -4548,8 +4550,8 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       }
       res.json({ success: true, ...out });
     } catch (err) {
-      console.error('Tepki tercihi güncelleme hatası:', err);
-      res.status(500).json({ error: 'Tepki tercihi güncellenemedi.' });
+      console.error('Reaction tercihi güncelleme hatası:', err);
+      res.status(500).json({ error: 'Failed to update reaction preference.' });
     }
   });
 
@@ -4588,7 +4590,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           if (!mutCheck.allowed) {
             return res.status(403).json({
               success: false,
-              error: mutCheck.error || 'Bu eşyayı envanterinize ekleyemezsiniz.',
+              error: mutCheck.error || 'You cannot add this item to your inventory.',
               forbiddenItemId: mutCheck.forbiddenItemId || null
             });
           }
@@ -4604,7 +4606,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
             if (!eqCatItem || eqCatItem.is_player_visible !== true || state.allowPlayerStarterCatalog === false) {
               return res.status(403).json({
                 success: false,
-                error: 'Envanterinizde bulunmayan veya gizli eşya kuşanma isteği reddedildi.',
+                error: 'Cannot equip a hidden item or an item not in your inventory.',
                 forbiddenItemId: slotVal
               });
             }
@@ -4628,7 +4630,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       }
 
       if (Object.keys(dbUpdates).length === 0) {
-        return res.status(400).json({ error: 'Güncellenecek alan yok.' });
+        return res.status(400).json({ error: 'No fields to update.' });
       }
 
       let updatedRow = null;
@@ -4728,7 +4730,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json({ success: true, character: clientUpdates, updates: clientUpdates });
     } catch (err) {
       console.error('BG3 karakter güncelleme hatası:', err);
-      res.status(500).json({ error: 'Karakter güncellenemedi.' });
+      res.status(500).json({ error: 'Failed to update character.' });
     }
   });
 
@@ -4754,7 +4756,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         if (!mutCheck.allowed) {
           return res.status(403).json({
             success: false,
-            error: mutCheck.error || 'Gizli eşyalarla karakter oluşturulamaz.',
+            error: mutCheck.error || 'Cannot create a character with hidden items.',
             forbiddenItemId: mutCheck.forbiddenItemId || null
           });
         }
@@ -4776,7 +4778,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       res.json(normalizedRows);
     } catch (err) {
       console.error('BG3 karakter oluşturma hatası:', err);
-      res.status(500).json({ error: 'Karakter oluşturulamadı: ' + err.message });
+      res.status(500).json({ error: 'Failed to create character: ' + err.message });
     }
   });
 
@@ -4806,7 +4808,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       }
       res.json(Array.isArray(state.savedMaps) ? state.savedMaps : []);
     } catch (err) {
-      res.status(500).json({ error: 'Kayıtlı haritalar alınamadı.' });
+      res.status(500).json({ error: 'Failed to load saved maps.' });
     }
   });
 
@@ -4841,7 +4843,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         isDm: body.isDm
       });
       if (!auth.ok) {
-        return res.status(403).json({ success: false, error: auth.error || 'Yetkisiz erişim: Sadece DM.' });
+        return res.status(403).json({ success: false, error: auth.error || 'Unauthorized: DM only.' });
       }
 
       const rawBundle = body.bundle !== undefined ? body.bundle : (body.rawText !== undefined ? body.rawText : body);
@@ -4866,7 +4868,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       return res.json(result);
     } catch (err) {
       console.error('DM toplu içerik içe aktarma hatası:', err);
-      return res.status(500).json({ success: false, error: 'Toplu içe aktarma hatası: ' + err.message });
+      return res.status(500).json({ success: false, error: 'Bulk import error: ' + err.message });
     }
   });
 
@@ -4876,7 +4878,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       const body = req.body || {};
       const auth = isRequestDmAuthorized(state, req, body);
       if (!auth.ok) {
-        return res.status(403).json({ success: false, error: auth.error || 'Yetkisiz erişim: Sadece DM.' });
+        return res.status(403).json({ success: false, error: auth.error || 'Unauthorized: DM only.' });
       }
 
       const result = await grantBg3ItemToCharacter({
@@ -4903,7 +4905,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       });
     } catch (err) {
       console.error('DM eşya verme hatası:', err);
-      return res.status(500).json({ success: false, error: 'Eşya verilemedi: ' + err.message });
+      return res.status(500).json({ success: false, error: 'Failed to grant item: ' + err.message });
     }
   });
 
@@ -4912,7 +4914,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
     const body = req.body || {};
     const auth = isRequestDmAuthorized(state, req, body);
     if (!auth.ok) {
-      return res.status(403).json({ success: false, error: auth.error || 'Yetkisiz erişim: Sadece DM.' });
+      return res.status(403).json({ success: false, error: auth.error || 'Unauthorized: DM only.' });
     }
     if (body.allowPlayerStarterCatalog !== undefined) {
       state.allowPlayerStarterCatalog = Boolean(body.allowPlayerStarterCatalog);
@@ -4930,7 +4932,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       const body = req.body || {};
       const auth = isRequestDmAuthorized(state, req, body);
       if (!auth.ok) {
-        return res.status(403).json({ success: false, error: auth.error || 'Yetkisiz erişim: Sadece DM.' });
+        return res.status(403).json({ success: false, error: auth.error || 'Unauthorized: DM only.' });
       }
       const result = await dmRechargeItemAbilities({
         scope: body.scope || (body.targetId ? 'single' : 'party'),
@@ -4941,7 +4943,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
       return res.status(result.success ? 200 : 400).json(result);
     } catch (err) {
       console.error('DM eşya şarj yenileme hatası:', err);
-      return res.status(500).json({ success: false, error: 'Eşya şarjları yenilenemedi: ' + err.message });
+      return res.status(500).json({ success: false, error: 'Failed to recharge item abilities: ' + err.message });
     }
   });
 }

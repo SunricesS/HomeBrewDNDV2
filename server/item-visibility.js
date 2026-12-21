@@ -352,11 +352,11 @@ function isRequestDmAuthorized(state, req = {}, body = {}) {
 
   const normRole = String(roleVal || '').trim().toLowerCase();
   if (normRole === 'player' || isDmFlag === false) {
-    return { ok: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' };
+    return { ok: false, error: 'This action is restricted to the DM.' };
   }
   if (socketId && state?.players?.[socketId]) {
     if (state.players[socketId].role !== 'dm') {
-      return { ok: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' };
+      return { ok: false, error: 'This action is restricted to the DM.' };
     }
     return { ok: true };
   }
@@ -366,7 +366,7 @@ function isRequestDmAuthorized(state, req = {}, body = {}) {
   if (normRole === 'dm' || isDmFlag === true) {
     return { ok: true };
   }
-  return { ok: false, error: 'DM kimliği doğrulanamadı. Bu işlem yalnızca DM yetkisine açıktır.' };
+  return { ok: false, error: 'DM identity could not be verified. This action is restricted to the DM.' };
 }
 
 function isExplicitPlayerRequest(state, req = {}, body = {}) {
@@ -427,12 +427,12 @@ async function grantBg3ItemToCharacter({
   autoEquip = false
 }) {
   if (!itemId) {
-    return { ok: false, statusCode: 400, error: 'Verilecek eşya ID değeri zorunludur.' };
+    return { ok: false, statusCode: 400, error: 'Item ID is required.' };
   }
 
   const catalogItem = resolveCatalogItemById(itemId, state?.bg3Items || []);
   if (!catalogItem) {
-    return { ok: false, statusCode: 404, error: 'Eşya kütüphanede bulunamadı.' };
+    return { ok: false, statusCode: 404, error: 'Item not found in library.' };
   }
 
   const qty = Math.max(1, parseInt(quantity, 10) || 1);
@@ -467,7 +467,7 @@ async function grantBg3ItemToCharacter({
   }
 
   if (!charRecord) {
-    return { ok: false, statusCode: 404, error: 'Hedef oyuncu karakteri bulunamadı.' };
+    return { ok: false, statusCode: 404, error: 'Target player character not found.' };
   }
 
   const prevInv = Array.isArray(charRecord.inventory) ? charRecord.inventory : [];

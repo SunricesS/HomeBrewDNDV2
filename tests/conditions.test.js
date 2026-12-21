@@ -234,9 +234,9 @@ test('Condition Registry: all 17+ canonical BG3/5e conditions, aliases, tooltips
     spellName: 'Hold Person',
     linkedConcentrationId: 'conc_1'
   }));
-  assert.match(tip, /Felçli \(2 Tur\)/);
-  assert.match(tip, /Tur Sonu Tekrar Save: WIS/);
-  assert.match(tip, /Hold Person \(Odak\)/);
+  assert.match(tip, /Paralyzed \(2 Rounds\)/);
+  assert.match(tip, /Turn-End Repeat Save: WIS/);
+  assert.match(tip, /Hold Person \(Conc\)/);
 });
 
 test('Concentration DC formula (Math.max(10, floor(dmg/2))) & CON Save with Bleeding/Bless/Bane/Proficiency', () => {
@@ -373,7 +373,7 @@ test('Stage 2 Weapon Actions, Stage 3 Miss Cleanup (Hidden/Helped/Invisible) & P
   assert.equal(atkVsPara.body.effectiveTargetAC, 13); // 15 base - 2 Acid
   assert.equal(atkVsPara.body.attacks[0].hit, true);
   assert.equal(atkVsPara.body.attacks[0].isCritical, true); // Paralyzed melee Auto-Crit!
-  assert.match(atkVsPara.body.attacks[0].breakdown, /Açık Yara: \+2 (Delme|Delici)/);
+  assert.match(atkVsPara.body.attacks[0].breakdown, /Gaping Wounds: \+2 Piercing/);
 
   // Apply Lacerate weapon action with impossibly high DC (35) so Goblin fails CON save and receives canonical Bleeding
   const lacRes = await callPost('/api/combat/attack', {

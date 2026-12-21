@@ -487,7 +487,7 @@
           </div>
           <div class="floating-window-actions">
             <button type="button" class="floating-btn floating-btn-dock" title="Panele Geri Sabitle">⤓</button>
-            <button type="button" class="floating-btn floating-btn-close" title="Kapat">✕</button>
+            <button type="button" class="floating-btn floating-btn-close" title="Close">✕</button>
           </div>
         </div>
         <div class="floating-window-body"></div>
@@ -538,7 +538,7 @@
       this.floatingStates[modId] = { open: true, left: left, top: top };
       localStorage.setItem(STORAGE_FLOATING_KEY, JSON.stringify(this.floatingStates));
 
-      this.showToast(`🪟 "${title}" yüzen pencereye dönüştürüldü.`);
+      this.showToast(`🪟 "${title}" popped out.`);
     }
 
     dockModule(modId) {
@@ -563,8 +563,8 @@
         mod.classList.remove('is-collapsed');
 
         const titleEl = mod.querySelector('.panel-module-title');
-        const title = titleEl ? titleEl.textContent : 'Modül';
-        this.showToast(`⤓ "${title}" sağ panele geri sabitlendi.`);
+        const title = titleEl ? titleEl.textContent : 'Module';
+        this.showToast(`⤓ "${title}" docked back to sidebar.`);
       }
 
       // Remove floating window
@@ -677,8 +677,8 @@
         dropOverlay.innerHTML = `
           <div class="map-undock-drop-box">
             <div class="map-undock-drop-icon">🪟</div>
-            <div class="map-undock-drop-text">Buraya Bırakarak Yüzen Pencere Yap</div>
-            <div class="map-undock-drop-sub">Modül harita üzerinde bağımsız pencereye dönüşür</div>
+            <div class="map-undock-drop-text">Drop Here to Pop Out Window</div>
+            <div class="map-undock-drop-sub">Module becomes a floating window on the map</div>
           </div>
         `;
         gameMap.appendChild(dropOverlay);
@@ -746,7 +746,7 @@
         const titleEl = mod ? mod.querySelector('.panel-module-title') : null;
         const textEl = dropOverlay.querySelector('.map-undock-drop-text');
         if (textEl && titleEl) {
-          textEl.textContent = `"${titleEl.textContent}" Yüzen Pencere Yap`;
+          textEl.textContent = `Pop out "${titleEl.textContent}"`;
         }
       }
     }
@@ -886,7 +886,7 @@
             <div class="cmd-palette-header">
               <span class="cmd-palette-search-icon">🔍</span>
               <input type="text" id="cmd-palette-input" class="cmd-palette-input"
-                placeholder="Canavar veya şablon ara... (Enter: Merkezde Spawn, Shift+Enter: Yerleştir)"
+                placeholder="Search monsters or templates... (Enter: Spawn, Shift+Enter: Place)"
                 autocomplete="off" spellcheck="false">
               <span class="cmd-palette-badge">ESC</span>
             </div>
@@ -895,9 +895,9 @@
               <div class="cmd-footer-keys">
                 <span class="cmd-footer-key"><kbd>↑</kbd><kbd>↓</kbd> Gezin</span>
                 <span class="cmd-footer-key"><kbd>Enter</kbd> Spawn (Merkez)</span>
-                <span class="cmd-footer-key"><kbd>Shift</kbd>+<kbd>Enter</kbd> Yerleştir</span>
+                <span class="cmd-footer-key"><kbd>Shift</kbd>+<kbd>Enter</kbd> Place</span>
               </div>
-              <div><kbd>Esc</kbd> Kapat</div>
+              <div><kbd>Esc</kbd> Close</div>
             </div>
           </div>
         `;
@@ -977,7 +977,7 @@
         if (!currentFilteredPresets.length) {
           resultsContainer.innerHTML = `
             <div style="text-align:center; padding:24px; color:#8a7b68; font-style:italic;">
-              "${escHtml(query)}" ile eşleşen canavar veya şablon bulunamadı.
+              No monsters or templates match "${escHtml(query)}".
             </div>
           `;
           return;
@@ -999,7 +999,7 @@
                 ${avatarHtml}
               </div>
               <div class="cmd-palette-meta">
-                <span class="cmd-palette-name">${escHtml(preset.name || 'İsimsiz Canavar')}</span>
+                <span class="cmd-palette-name">${escHtml(preset.name || 'Unnamed Creature')}</span>
                 <span class="cmd-palette-stats">
                   <span>HP ${preset.hp ?? 10}</span>
                   <span>•</span>
@@ -1011,7 +1011,7 @@
             </div>
             <div class="cmd-palette-actions">
               <button type="button" class="cmd-palette-btn cmd-btn-spawn" title="Merkezde Spawn Et">⚡ Spawn</button>
-              <button type="button" class="cmd-palette-btn cmd-btn-place" title="Haritada Tıkla ve Bırak">🎯 Yerleştir</button>
+              <button type="button" class="cmd-palette-btn cmd-btn-place" title="Click map to place">🎯 Place</button>
             </div>
           `;
 
@@ -1147,7 +1147,7 @@
           if (!emptyEl) {
             emptyEl = document.createElement('div');
             emptyEl.className = 'shortcuts-empty-state';
-            emptyEl.textContent = 'Eşleşen kısayol bulunamadı.';
+            emptyEl.textContent = 'No matching shortcuts.';
             container.appendChild(emptyEl);
           }
           emptyEl.style.display = 'block';

@@ -3293,9 +3293,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Asit Sıçratması",
+        "spellName": "Acid Splash",
         "locked": false,
-        "customRuleText": "Efektif AC değerini -2 düşürür.",
+        "customRuleText": "Reduces effective AC by 2.",
         "effects": {
           "acid": true,
           "acBonus": -2
@@ -5038,9 +5038,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "cha",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Yıkım Laneti (Bane)",
+        "spellName": "Bane",
         "locked": false,
-        "customRuleText": "Saldırı zarlarından ve kurtarma zarlarından -1d4 düşer.",
+        "customRuleText": "Subtracts -1d4 from Attack Rolls and Saving Throws.",
         "effects": {
           "bane": true,
           "attackRollDicePenalty": "1d4",
@@ -5109,8 +5109,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_blessed",
         "key": "blessed",
-        "label": "Kutsanmış",
-        "name": "Kutsanmış",
+        "label": "Blessed",
+        "name": "Blessed",
         "icon": "✨",
         "category": "buff",
         "duration": 10,
@@ -5121,9 +5121,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Kutsama (Bless)",
+        "spellName": "Bless",
         "locked": false,
-        "customRuleText": "Saldırı zarlarına ve kurtarma zarlarına +1d4 ekler.",
+        "customRuleText": "Adds +1d4 to Attack Rolls and Saving Throws.",
         "effects": {
           "blessed": true,
           "attackRollDiceBonus": "1d4",
@@ -5152,7 +5152,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "blessed",
-        "label": "Kutsanmış",
+        "label": "Blessed",
         "icon": "✨",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -5595,8 +5595,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_prone",
         "key": "prone",
-        "label": "Yere Düşmüş",
-        "name": "Yere Düşmüş",
+        "label": "Prone",
+        "name": "Prone",
         "icon": "🤸",
         "category": "debuff",
         "duration": 1,
@@ -5607,9 +5607,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "İlahi Emir (Command)",
+        "spellName": "Command",
         "locked": false,
-        "customRuleText": "Yakın (≤1h) saldırılara Advantage, menzilli (>1h) saldırılara Disadvantage verir; kendi saldırıları Disadvantage alır. Kalkmak yarı hareket harcar.",
+        "customRuleText": "Melee attacks (≤1 cell) have Advantage; ranged (>1 cell) have Disadvantage; own attacks have Disadvantage. Standing up costs half Movement.",
         "effects": {
           "prone": true,
           "meleeIncomingAdvantage": true,
@@ -5658,7 +5658,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "prone",
-        "label": "Yere Düşmüş",
+        "label": "Prone",
         "icon": "🤸",
         "duration": 1,
         "tickTiming": "turn_end",
@@ -6238,8 +6238,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_frightened",
         "key": "frightened",
-        "label": "Korkmuş",
-        "name": "Korkmuş",
+        "label": "Frightened",
+        "name": "Frightened",
         "icon": "😱",
         "category": "debuff",
         "duration": 1,
@@ -6250,9 +6250,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Uyumsuz Fısıltılar",
+        "spellName": "Dissonant Whispers",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "frightened": true,
           "disadvantageOnAttacks": true
@@ -6280,7 +6280,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "frightened",
-        "label": "Korkmuş",
+        "label": "Frightened",
         "icon": "😱",
         "duration": 1,
         "tickTiming": "turn_end",
@@ -6401,8 +6401,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_restrained",
         "key": "restrained",
-        "label": "Kısıtlanmış",
-        "name": "Kısıtlanmış",
+        "label": "Restrained",
+        "name": "Restrained",
         "icon": "🕸️",
         "category": "debuff",
         "duration": 10,
@@ -6413,9 +6413,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "str",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Kapan Vuruşu (Ensnaring Strike)",
+        "spellName": "Ensnaring Strike",
         "locked": false,
-        "customRuleText": "Hareket 0 olur. Kendi saldırıları ve DEX save zarları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Movement becomes 0. Own attacks and DEX saves have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "restrained": true,
           "immobilized": true,
@@ -6475,7 +6475,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "restrained",
-        "label": "Kısıtlanmış",
+        "label": "Restrained",
         "icon": "🕸️",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -6675,8 +6675,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_restrained",
         "key": "restrained",
-        "label": "Kısıtlanmış",
-        "name": "Kısıtlanmış",
+        "label": "Restrained",
+        "name": "Restrained",
         "icon": "🕸️",
         "category": "debuff",
         "duration": 10,
@@ -6687,9 +6687,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "str",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Sarmaşık Kapanı (Entangle)",
+        "spellName": "Entangle",
         "locked": false,
-        "customRuleText": "Hareket 0 olur. Kendi saldırıları ve DEX save zarları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Movement becomes 0. Own attacks and DEX saves have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "restrained": true,
           "immobilized": true,
@@ -6759,7 +6759,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "restrained",
-        "label": "Kısıtlanmış",
+        "label": "Restrained",
         "icon": "🕸️",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -6863,8 +6863,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_faerie_fire",
         "key": "faerie_fire",
-        "label": "Peri Ateşi",
-        "name": "Peri Ateşi",
+        "label": "Faerie Fire",
+        "name": "Faerie Fire",
         "icon": "🧚",
         "category": "debuff",
         "duration": 10,
@@ -6875,9 +6875,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Peri Ateşi",
+        "spellName": "Faerie Fire",
         "locked": false,
-        "customRuleText": "Parlayan ışıkla işaretlenmiştir; bu hedefe yapılan saldırılar Advantage kazanır.",
+        "customRuleText": "Outlined in radiant light; attacks against this target have Advantage.",
         "effects": {
           "faerieFire": true,
           "grantAdvantageOnIncomingAttacks": true
@@ -6905,7 +6905,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "faerie_fire",
-        "label": "Peri Ateşi",
+        "label": "Faerie Fire",
         "icon": "🧚",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -7133,8 +7133,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_blinded",
         "key": "blinded",
-        "label": "Kör",
-        "name": "Kör",
+        "label": "Blinded",
+        "name": "Blinded",
         "icon": "🙈",
         "category": "debuff",
         "duration": 10,
@@ -7145,9 +7145,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Sis Bulutu",
+        "spellName": "Fog Cloud",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Own attacks have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "blinded": true,
           "disadvantageOnAttacks": true,
@@ -7187,7 +7187,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "blinded",
-        "label": "Kör",
+        "label": "Blinded",
         "icon": "🙈",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -7422,8 +7422,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_prone",
         "key": "prone",
-        "label": "Yere Düşmüş",
-        "name": "Yere Düşmüş",
+        "label": "Prone",
+        "name": "Prone",
         "icon": "🤸",
         "category": "debuff",
         "duration": 1,
@@ -7434,9 +7434,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Kaygan Yağ (Grease)",
+        "spellName": "Grease",
         "locked": false,
-        "customRuleText": "Yakın (≤1h) saldırılara Advantage, menzilli (>1h) saldırılara Disadvantage verir; kendi saldırıları Disadvantage alır. Kalkmak yarı hareket harcar.",
+        "customRuleText": "Melee attacks (≤1 cell) have Advantage; ranged (>1 cell) have Disadvantage; own attacks have Disadvantage. Standing up costs half Movement.",
         "effects": {
           "prone": true,
           "meleeIncomingAdvantage": true,
@@ -7484,7 +7484,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "prone",
-        "label": "Yere Düşmüş",
+        "label": "Prone",
         "icon": "🤸",
         "duration": 1,
         "tickTiming": "turn_end",
@@ -8257,8 +8257,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_enhanced_leap",
         "key": "enhanced_leap",
-        "label": "Güçlü Sıçrayış",
-        "name": "Güçlü Sıçrayış",
+        "label": "Enhanced Leap",
+        "name": "Enhanced Leap",
         "icon": "🦘",
         "category": "buff",
         "duration": 10,
@@ -8269,9 +8269,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Gelişmiş Sıçrama (Jump)",
+        "spellName": "Jump",
         "locked": false,
-        "customRuleText": "Zıplama (Jump) mesafesini 3 katına (3x) çıkarır.",
+        "customRuleText": "Triples (3x) Jump distance.",
         "effects": {
           "enhancedLeap": true,
           "jumpMultiplier": 3
@@ -8299,7 +8299,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "enhanced_leap",
-        "label": "Güçlü Sıçrayış",
+        "label": "Enhanced Leap",
         "icon": "🦘",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -8736,8 +8736,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_poisoned",
         "key": "poisoned",
-        "label": "Zehirlenmiş",
-        "name": "Zehirlenmiş",
+        "label": "Poisoned",
+        "name": "Poisoned",
         "icon": "🤢",
         "category": "debuff",
         "duration": 1,
@@ -8748,9 +8748,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Hastalık Işını",
+        "spellName": "Ray of Sickness",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "poisoned": true,
           "disadvantageOnAttacks": true
@@ -8794,7 +8794,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "poisoned",
-        "label": "Zehirlenmiş",
+        "label": "Poisoned",
         "icon": "🤢",
         "duration": 1,
         "tickTiming": "turn_end",
@@ -9013,8 +9013,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_burning",
         "key": "burning",
-        "label": "Yanıyor",
-        "name": "Yanıyor",
+        "label": "Burning",
+        "name": "Burning",
         "icon": "🔥",
         "category": "debuff",
         "duration": 10,
@@ -9025,9 +9025,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Yakıcı İlahi Darbe (Searing Smite)",
+        "spellName": "Searing Smite",
         "locked": false,
-        "customRuleText": "Her tur başında 1d4 Ateş hasarı alır.",
+        "customRuleText": "Takes 1d4 Fire damage at turn start.",
         "effects": {
           "burning": true,
           "dotDice": "1d4",
@@ -9083,7 +9083,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "burning",
-        "label": "Yanıyor",
+        "label": "Burning",
         "icon": "🔥",
         "duration": 10,
         "tickTiming": "turn_start",
@@ -9324,8 +9324,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_prone",
         "key": "prone",
-        "label": "Yere Düşmüş",
-        "name": "Yere Düşmüş",
+        "label": "Prone",
+        "name": "Prone",
         "icon": "🤸",
         "category": "debuff",
         "duration": 10,
@@ -9336,9 +9336,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Tasha'nın Korkunç Kahkahası",
+        "spellName": "Tasha's Hideous Laughter",
         "locked": false,
-        "customRuleText": "Yakın (≤1h) saldırılara Advantage, menzilli (>1h) saldırılara Disadvantage verir; kendi saldırıları Disadvantage alır. Kalkmak yarı hareket harcar.",
+        "customRuleText": "Melee attacks (≤1 cell) have Advantage; ranged (>1 cell) have Disadvantage; own attacks have Disadvantage. Standing up costs half Movement.",
         "effects": {
           "prone": true,
           "meleeIncomingAdvantage": true,
@@ -9362,9 +9362,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Tasha'nın Korkunç Kahkahası",
+        "spellName": "Tasha's Hideous Laughter",
         "locked": false,
-        "customRuleText": "Action, Bonus Action ve Reaction kullanılamaz. Odaklanmayı anında bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, or Reaction. Immediately breaks Concentration.",
         "effects": {
           "incapacitated": true,
           "noAction": true,
@@ -9415,7 +9415,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "prone",
-        "label": "Yere Düşmüş",
+        "label": "Prone",
         "icon": "🤸",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -9476,8 +9476,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_prone",
         "key": "prone",
-        "label": "Yere Düşmüş",
-        "name": "Yere Düşmüş",
+        "label": "Prone",
+        "name": "Prone",
         "icon": "🤸",
         "category": "debuff",
         "duration": 1,
@@ -9488,9 +9488,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "str",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Gürleyen İlahi Darbe (Thunderous Smite)",
+        "spellName": "Thunderous Smite",
         "locked": false,
-        "customRuleText": "Yakın (≤1h) saldırılara Advantage, menzilli (>1h) saldırılara Disadvantage verir; kendi saldırıları Disadvantage alır. Kalkmak yarı hareket harcar.",
+        "customRuleText": "Melee attacks (≤1 cell) have Advantage; ranged (>1 cell) have Disadvantage; own attacks have Disadvantage. Standing up costs half Movement.",
         "effects": {
           "prone": true,
           "meleeIncomingAdvantage": true,
@@ -9521,7 +9521,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "prone",
-        "label": "Yere Düşmüş",
+        "label": "Prone",
         "icon": "🤸",
         "duration": 1,
         "tickTiming": "turn_end",
@@ -9838,8 +9838,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_frightened",
         "key": "frightened",
-        "label": "Korkmuş",
-        "name": "Korkmuş",
+        "label": "Frightened",
+        "name": "Frightened",
         "icon": "😱",
         "category": "debuff",
         "duration": 10,
@@ -9850,9 +9850,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Gazapkar İlahi Darbe (Wrathful Smite)",
+        "spellName": "Wrathful Smite",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "frightened": true,
           "disadvantageOnAttacks": true
@@ -9880,7 +9880,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "frightened",
-        "label": "Korkmuş",
+        "label": "Frightened",
         "icon": "😱",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -10098,8 +10098,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_blinded",
         "key": "blinded",
-        "label": "Kör",
-        "name": "Kör",
+        "label": "Blinded",
+        "name": "Blinded",
         "icon": "🙈",
         "category": "debuff",
         "duration": 10,
@@ -10110,9 +10110,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Körlük (Blindness)",
+        "spellName": "Blindness",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Own attacks have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "blinded": true,
           "disadvantageOnAttacks": true,
@@ -10141,7 +10141,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "blinded",
-        "label": "Kör",
+        "label": "Blinded",
         "icon": "🙈",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -10658,8 +10658,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_blinded",
         "key": "blinded",
-        "label": "Kör",
-        "name": "Kör",
+        "label": "Blinded",
+        "name": "Blinded",
         "icon": "🙈",
         "category": "debuff",
         "duration": 10,
@@ -10670,9 +10670,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Büyülü Karanlık (Darkness)",
+        "spellName": "Darkness",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Own attacks have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "blinded": true,
           "disadvantageOnAttacks": true,
@@ -10712,7 +10712,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "blinded",
-        "label": "Kör",
+        "label": "Blinded",
         "icon": "🙈",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -11212,8 +11212,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_burning",
         "key": "burning",
-        "label": "Yanıyor",
-        "name": "Yanıyor",
+        "label": "Burning",
+        "name": "Burning",
         "icon": "🔥",
         "category": "debuff",
         "duration": 2,
@@ -11224,9 +11224,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Alev Küresi Çağır (Flaming Sphere)",
+        "spellName": "Flaming Sphere",
         "locked": false,
-        "customRuleText": "Her tur başında 1d4 Ateş hasarı alır.",
+        "customRuleText": "Takes 1d4 Fire damage at turn start.",
         "effects": {
           "burning": true,
           "dotDice": "1d4",
@@ -11272,7 +11272,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "burning",
-        "label": "Yanıyor",
+        "label": "Burning",
         "icon": "🔥",
         "duration": 2,
         "tickTiming": "turn_start",
@@ -11444,8 +11444,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_paralyzed",
         "key": "paralyzed",
-        "label": "Felçli",
-        "name": "Felçli",
+        "label": "Paralyzed",
+        "name": "Paralyzed",
         "icon": "⚡",
         "category": "debuff",
         "duration": 10,
@@ -11456,9 +11456,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Kişiyi Sabitle / Felç Et (Hold Person)",
+        "spellName": "Hold Person",
         "locked": false,
-        "customRuleText": "Aksiyon/Hareket yok, STR/DEX save otomatik başarısız, gelen saldırılar Advantage ve yakın (≤1h) saldırılar otomatik Kritik İsabet (Auto-Crit). Odağı bozar.",
+        "customRuleText": "No Actions/Movement, auto-fails STR/DEX saves, incoming attacks have Advantage, and melee (≤1 cell) hits Auto-Crit. Breaks Concentration.",
         "effects": {
           "paralyzed": true,
           "noAction": true,
@@ -11497,7 +11497,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "paralyzed",
-        "label": "Felçli",
+        "label": "Paralyzed",
         "icon": "⚡",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -11537,8 +11537,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_invisible",
         "key": "invisible",
-        "label": "Görünmez",
-        "name": "Görünmez",
+        "label": "Invisible",
+        "name": "Invisible",
         "icon": "👻",
         "category": "buff",
         "duration": 10,
@@ -11549,9 +11549,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Görünmezlik (Invisibility)",
+        "spellName": "Invisibility",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Advantage, gelen saldırılar Disadvantage alır. Saldırı/büyü yapınca otomatik kalkar.",
+        "customRuleText": "Own attacks have Advantage; incoming attacks have Disadvantage. Breaks on attack or spell cast.",
         "effects": {
           "invisible": true,
           "advantageOnAttacks": true,
@@ -11581,7 +11581,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "invisible",
-        "label": "Görünmez",
+        "label": "Invisible",
         "icon": "👻",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -11828,9 +11828,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Melf'in Asit Oku",
+        "spellName": "Melf's Acid Arrow",
         "locked": false,
-        "customRuleText": "Efektif AC değerini -2 düşürür.",
+        "customRuleText": "Reduces effective AC by 2.",
         "effects": {
           "acid": true,
           "acBonus": -2
@@ -12895,8 +12895,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_restrained",
         "key": "restrained",
-        "label": "Kısıtlanmış",
-        "name": "Kısıtlanmış",
+        "label": "Restrained",
+        "name": "Restrained",
         "icon": "🕸️",
         "category": "debuff",
         "duration": 10,
@@ -12907,9 +12907,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Örümcek Ağı (Web)",
+        "spellName": "Web",
         "locked": false,
-        "customRuleText": "Hareket 0 olur. Kendi saldırıları ve DEX save zarları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Movement becomes 0. Own attacks and DEX saves have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "restrained": true,
           "immobilized": true,
@@ -12980,7 +12980,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "restrained",
-        "label": "Kısıtlanmış",
+        "label": "Restrained",
         "icon": "🕸️",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -13156,9 +13156,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Lanet Yağdır (Bestow Curse)",
+        "spellName": "Bestow Curse",
         "locked": false,
-        "customRuleText": "Saldırı zarlarından ve kurtarma zarlarından -1d4 düşer.",
+        "customRuleText": "Subtracts -1d4 from Attack Rolls and Saving Throws.",
         "effects": {
           "bane": true,
           "attackRollDicePenalty": "1d4",
@@ -13503,8 +13503,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_frightened",
         "key": "frightened",
-        "label": "Korkmuş",
-        "name": "Korkmuş",
+        "label": "Frightened",
+        "name": "Frightened",
         "icon": "😱",
         "category": "debuff",
         "duration": 10,
@@ -13515,9 +13515,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Dehşet Sal (Fear)",
+        "spellName": "Fear",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "frightened": true,
           "disadvantageOnAttacks": true
@@ -13545,7 +13545,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "frightened",
-        "label": "Korkmuş",
+        "label": "Frightened",
         "icon": "😱",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -13787,8 +13787,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_flying",
         "key": "flying",
-        "label": "Uçuyor",
-        "name": "Uçuyor",
+        "label": "Flying",
+        "name": "Flying",
         "icon": "🪽",
         "category": "buff",
         "duration": 10,
@@ -13799,9 +13799,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Uçuş Büyüsü (Fly)",
+        "spellName": "Fly",
         "locked": false,
-        "customRuleText": "Havada uçabilir (60 ft uçuş hızı), zorlu arazi ve yer tehlikelerini yoksayar. Odak bozulursa veya felç/sersem/yere düşme alırsa yere düşer.",
+        "customRuleText": "Can fly (60 ft fly speed), ignoring difficult terrain and ground hazards. Falls if Concentration breaks or hard CC hits.",
         "effects": {
           "flying": true,
           "flySpeed": 60,
@@ -13831,7 +13831,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "flying",
-        "label": "Uçuyor",
+        "label": "Flying",
         "icon": "🪽",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -14046,8 +14046,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_hasted",
         "key": "hasted",
-        "label": "Hızlandırılmış",
-        "name": "Hızlandırılmış",
+        "label": "Hasted",
+        "name": "Hasted",
         "icon": "⏩",
         "category": "buff",
         "duration": 10,
@@ -14058,9 +14058,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Hızlandırma (Haste)",
+        "spellName": "Haste",
         "locked": false,
-        "customRuleText": "+2 AC, 2x hareket mesafesi ve tur başına +1 ekstra Action verir. Odaklanma bozulursa 1 tur Bitkin (Lethargic) bırakır.",
+        "customRuleText": "Grants +2 AC, 2x Movement speed, and +1 extra Action per turn. Losing Concentration inflicts Lethargic for 1 round.",
         "effects": {
           "hasted": true,
           "acBonus": 2,
@@ -14092,7 +14092,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "hasted",
-        "label": "Hızlandırılmış",
+        "label": "Hasted",
         "icon": "⏩",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -14233,9 +14233,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Hipnotik Desen (Hypnotic Pattern)",
+        "spellName": "Hypnotic Pattern",
         "locked": false,
-        "customRuleText": "Action, Bonus Action ve Reaction kullanılamaz. Odaklanmayı anında bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, or Reaction. Immediately breaks Concentration.",
         "effects": {
           "incapacitated": true,
           "noAction": true,
@@ -14671,8 +14671,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_prone",
         "key": "prone",
-        "label": "Yere Düşmüş",
-        "name": "Yere Düşmüş",
+        "label": "Prone",
+        "name": "Prone",
         "icon": "🤸",
         "category": "debuff",
         "duration": 1,
@@ -14683,9 +14683,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Sulusepken Fırtınası (Sleet Storm)",
+        "spellName": "Sleet Storm",
         "locked": false,
-        "customRuleText": "Yakın (≤1h) saldırılara Advantage, menzilli (>1h) saldırılara Disadvantage verir; kendi saldırıları Disadvantage alır. Kalkmak yarı hareket harcar.",
+        "customRuleText": "Melee attacks (≤1 cell) have Advantage; ranged (>1 cell) have Disadvantage; own attacks have Disadvantage. Standing up costs half Movement.",
         "effects": {
           "prone": true,
           "meleeIncomingAdvantage": true,
@@ -14732,7 +14732,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "prone",
-        "label": "Yere Düşmüş",
+        "label": "Prone",
         "icon": "🤸",
         "duration": 1,
         "tickTiming": "turn_end",
@@ -14887,8 +14887,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_slowed",
         "key": "slowed",
-        "label": "Yavaşlamış",
-        "name": "Yavaşlamış",
+        "label": "Slowed",
+        "name": "Slowed",
         "icon": "🐌",
         "category": "debuff",
         "duration": 10,
@@ -14899,9 +14899,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Ruh Muhafızları (Spirit Guardians)",
+        "spellName": "Spirit Guardians",
         "locked": false,
-        "customRuleText": "-2 AC, yarı hareket ve Reaction kullanamaz.",
+        "customRuleText": "-2 AC, halved Movement, and cannot use Reactions.",
         "effects": {
           "slowed": true,
           "acBonus": -2,
@@ -14952,7 +14952,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "slowed",
-        "label": "Yavaşlamış",
+        "label": "Slowed",
         "icon": "🐌",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -15004,9 +15004,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Pis Kokulu Bulut (Stinking Cloud)",
+        "spellName": "Stinking Cloud",
         "locked": false,
-        "customRuleText": "Action, Bonus Action ve Reaction kullanılamaz. Odaklanmayı anında bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, or Reaction. Immediately breaks Concentration.",
         "effects": {
           "incapacitated": true,
           "noAction": true,
@@ -15255,9 +15255,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "cha",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Sürgün (Banishment)",
+        "spellName": "Banishment",
         "locked": false,
-        "customRuleText": "Action, Bonus Action ve Reaction kullanılamaz. Odaklanmayı anında bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, or Reaction. Immediately breaks Concentration.",
         "effects": {
           "incapacitated": true,
           "noAction": true,
@@ -15992,8 +15992,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_restrained",
         "key": "restrained",
-        "label": "Kısıtlanmış",
-        "name": "Kısıtlanmış",
+        "label": "Restrained",
+        "name": "Restrained",
         "icon": "🕸️",
         "category": "debuff",
         "duration": 10,
@@ -16004,9 +16004,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Evard'ın Kara Dokunaçları (Evard's Black Tentacles)",
+        "spellName": "Evard's Black Tentacles",
         "locked": false,
-        "customRuleText": "Hareket 0 olur. Kendi saldırıları ve DEX save zarları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Movement becomes 0. Own attacks and DEX saves have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "restrained": true,
           "immobilized": true,
@@ -16077,7 +16077,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "restrained",
-        "label": "Kısıtlanmış",
+        "label": "Restrained",
         "icon": "🕸️",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -16319,8 +16319,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_greater_invisible",
         "key": "greater_invisible",
-        "label": "Üstün Görünmezlik",
-        "name": "Üstün Görünmezlik",
+        "label": "Greater Invisibility",
+        "name": "Greater Invisibility",
         "icon": "👁️",
         "category": "buff",
         "duration": 10,
@@ -16331,9 +16331,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Üstün Görünmezlik (Greater Invisibility)",
+        "spellName": "Greater Invisibility",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Advantage, gelen saldırılar Disadvantage alır. Saldırı veya büyü yapınca bozulmaz.",
+        "customRuleText": "Own attacks have Advantage; incoming attacks have Disadvantage. Does not break on attack or spell cast.",
         "effects": {
           "invisible": true,
           "greaterInvisible": true,
@@ -16364,7 +16364,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "greater_invisible",
-        "label": "Üstün Görünmezlik",
+        "label": "Greater Invisibility",
         "icon": "👁️",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -16606,9 +16606,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "dex",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Otiluke'un Esnek Küresi",
+        "spellName": "Otiluke's Resilient Sphere",
         "locked": false,
-        "customRuleText": "Action, Bonus Action ve Reaction kullanılamaz. Odaklanmayı anında bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, or Reaction. Immediately breaks Concentration.",
         "effects": {
           "incapacitated": true,
           "noAction": true,
@@ -16730,8 +16730,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_frightened",
         "key": "frightened",
-        "label": "Korkmuş",
-        "name": "Korkmuş",
+        "label": "Frightened",
+        "name": "Frightened",
         "icon": "😱",
         "category": "debuff",
         "duration": 10,
@@ -16742,9 +16742,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Hayali Katil (Phantasmal Killer)",
+        "spellName": "Phantasmal Killer",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "frightened": true,
           "disadvantageOnAttacks": true
@@ -16795,7 +16795,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "frightened",
-        "label": "Korkmuş",
+        "label": "Frightened",
         "icon": "😱",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -16847,9 +16847,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Biçim Değiştirme: Koyun (Polymorph)",
+        "spellName": "Polymorph",
         "locked": false,
-        "customRuleText": "Action, Bonus Action ve Reaction kullanılamaz. Odaklanmayı anında bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, or Reaction. Immediately breaks Concentration.",
         "effects": {
           "incapacitated": true,
           "noAction": true,
@@ -17449,8 +17449,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_blinded",
         "key": "blinded",
-        "label": "Kör",
-        "name": "Kör",
+        "label": "Blinded",
+        "name": "Blinded",
         "icon": "🙈",
         "category": "debuff",
         "duration": 10,
@@ -17461,9 +17461,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Salgın Veba: Körlük Hastalığı (Blinding Sickness)",
+        "spellName": "Contagion: Blinding Sickness",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Own attacks have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "blinded": true,
           "disadvantageOnAttacks": true,
@@ -17492,7 +17492,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "blinded",
-        "label": "Kör",
+        "label": "Blinded",
         "icon": "🙈",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -17842,8 +17842,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_stunned",
         "key": "stunned",
-        "label": "Sersemlemiş",
-        "name": "Sersemlemiş",
+        "label": "Stunned",
+        "name": "Stunned",
         "icon": "💫",
         "category": "debuff",
         "duration": 10,
@@ -17854,9 +17854,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Salgın Veba: Sümüksü Kıyamet (Slimy Doom)",
+        "spellName": "Contagion: Slimy Doom",
         "locked": false,
-        "customRuleText": "Action, Bonus Action, Reaction ve Hareket kullanılamaz. STR/DEX save otomatik başarısız, gelen saldırılar Advantage kazanır. Odağı bozar.",
+        "customRuleText": "Cannot use Action, Bonus Action, Reaction, or Movement. Auto-fails STR/DEX saves; incoming attacks have Advantage. Breaks Concentration.",
         "effects": {
           "stunned": true,
           "noAction": true,
@@ -17914,7 +17914,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "stunned",
-        "label": "Sersemlemiş",
+        "label": "Stunned",
         "icon": "💫",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -18308,8 +18308,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_paralyzed",
         "key": "paralyzed",
-        "label": "Felçli",
-        "name": "Felçli",
+        "label": "Paralyzed",
+        "name": "Paralyzed",
         "icon": "⚡",
         "category": "debuff",
         "duration": 10,
@@ -18320,9 +18320,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": "turn_end",
         "linkedConcentrationId": null,
-        "spellName": "Canavarı Sabitle / Felç Et (Hold Monster)",
+        "spellName": "Hold Monster",
         "locked": false,
-        "customRuleText": "Aksiyon/Hareket yok, STR/DEX save otomatik başarısız, gelen saldırılar Advantage ve yakın (≤1h) saldırılar otomatik Kritik İsabet (Auto-Crit). Odağı bozar.",
+        "customRuleText": "No Actions/Movement, auto-fails STR/DEX saves, incoming attacks have Advantage, and melee (≤1 cell) hits Auto-Crit. Breaks Concentration.",
         "effects": {
           "paralyzed": true,
           "noAction": true,
@@ -18361,7 +18361,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "paralyzed",
-        "label": "Felçli",
+        "label": "Paralyzed",
         "icon": "⚡",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -18682,8 +18682,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_restrained",
         "key": "restrained",
-        "label": "Kısıtlanmış",
-        "name": "Kısıtlanmış",
+        "label": "Restrained",
+        "name": "Restrained",
         "icon": "🕸️",
         "category": "debuff",
         "duration": 10,
@@ -18694,9 +18694,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "str",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Telekinezi (Telekinesis)",
+        "spellName": "Telekinesis",
         "locked": false,
-        "customRuleText": "Hareket 0 olur. Kendi saldırıları ve DEX save zarları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Movement becomes 0. Own attacks and DEX saves have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "restrained": true,
           "immobilized": true,
@@ -18749,7 +18749,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "restrained",
-        "label": "Kısıtlanmış",
+        "label": "Restrained",
         "icon": "🕸️",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -19706,8 +19706,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_frightened",
         "key": "frightened",
-        "label": "Korkmuş",
-        "name": "Korkmuş",
+        "label": "Frightened",
+        "name": "Frightened",
         "icon": "😱",
         "category": "debuff",
         "duration": 10,
@@ -19718,9 +19718,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Kem Göz (Eyebite)",
+        "spellName": "Eyebite",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "frightened": true,
           "disadvantageOnAttacks": true
@@ -19787,7 +19787,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "frightened",
-        "label": "Korkmuş",
+        "label": "Frightened",
         "icon": "😱",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -19892,8 +19892,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_frightened",
         "key": "frightened",
-        "label": "Korkmuş",
-        "name": "Korkmuş",
+        "label": "Frightened",
+        "name": "Frightened",
         "icon": "😱",
         "category": "debuff",
         "duration": 10,
@@ -19904,9 +19904,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "wis",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Kem Göz: Panik Bakışı (Eyebite: Panicked)",
+        "spellName": "Eyebite: Panicked",
         "locked": false,
-        "customRuleText": "Saldırı zarlarında Disadvantage alır.",
+        "customRuleText": "Attack Rolls suffer Disadvantage.",
         "effects": {
           "frightened": true,
           "disadvantageOnAttacks": true
@@ -19951,7 +19951,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "frightened",
-        "label": "Korkmuş",
+        "label": "Frightened",
         "icon": "😱",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -20469,8 +20469,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_dazed",
         "key": "dazed",
-        "label": "Şaşkın",
-        "name": "Şaşkın",
+        "label": "Dazed",
+        "name": "Dazed",
         "icon": "🤯",
         "category": "debuff",
         "duration": 10,
@@ -20481,9 +20481,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": null,
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Otto'nun Durdurulamaz Dansı (Otto's Irresistible Dance)",
+        "spellName": "Otto's Irresistible Dance",
         "locked": false,
-        "customRuleText": "Reaction kullanamaz, WIS save zarlarında Disadvantage alır, pozitif DEX AC bonusu devre dışı kalır.",
+        "customRuleText": "Cannot use Reactions, WIS saves have Disadvantage, and positive DEX bonus to AC is disabled.",
         "effects": {
           "dazed": true,
           "noReaction": true,
@@ -20535,7 +20535,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "dazed",
-        "label": "Şaşkın",
+        "label": "Dazed",
         "icon": "🤯",
         "duration": 10,
         "tickTiming": "turn_end",
@@ -20640,8 +20640,8 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
       {
         "id": "bg3_spell_blinded",
         "key": "blinded",
-        "label": "Kör",
-        "name": "Kör",
+        "label": "Blinded",
+        "name": "Blinded",
         "icon": "🙈",
         "category": "debuff",
         "duration": 1,
@@ -20652,9 +20652,9 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
         "saveAbility": "con",
         "repeatSaveTiming": null,
         "linkedConcentrationId": null,
-        "spellName": "Güneş Işını (Sunbeam)",
+        "spellName": "Sunbeam",
         "locked": false,
-        "customRuleText": "Kendi saldırıları Disadvantage, gelen saldırılar Advantage alır.",
+        "customRuleText": "Own attacks have Disadvantage; incoming attacks have Advantage.",
         "effects": {
           "blinded": true,
           "disadvantageOnAttacks": true,
@@ -20683,7 +20683,7 @@ const COMPREHENSIVE_ATTACK_PRESETS = [
     "appliedConditions": [
       {
         "key": "blinded",
-        "label": "Kör",
+        "label": "Blinded",
         "icon": "🙈",
         "duration": 1,
         "tickTiming": "turn_end",

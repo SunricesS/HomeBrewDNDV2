@@ -2,7 +2,7 @@ import './globals.css';
 
 export const metadata = {
   title: 'WebDND — Modern Tabletop VTT',
-  description: 'Gelişmiş D&D 5e ve BG3 esintili Masaüstü Rol Yapma ve Harita Yönetim Platformu',
+  description: 'Modern D&D 5e and BG3-inspired Tabletop RPG & Virtual Map Platform',
 };
 
 export const viewport = {
@@ -12,11 +12,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="tr" className="dark">
+    <html lang="en" className="dark">
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
       </head>
-      <body className="bg-dnd-deepest text-dnd-parchmentLight min-h-screen selection:bg-gold-500/30 selection:text-gold-300">
+      <body className="bg-[#0D1017] text-[#E6E9F0] font-sans antialiased min-h-screen selection:bg-[#D4A853]/25 selection:text-[#E6C278]">
         {children}
       </body>
     </html>

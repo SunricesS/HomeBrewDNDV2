@@ -446,7 +446,7 @@ if (canvas && ctx) {
       lastClearedDrawings = null;
       redrawHistory();
       socket.emit('restoreDrawings', localDrawHistory);
-      showDrawingToast(t('draw_restored_toast', {}, '↩️ Çizimler başarıyla geri yüklendi.'));
+      showDrawingToast(t('draw_restored_toast', {}, '↩️ Drawings restored.'));
       return;
     }
 
@@ -522,7 +522,7 @@ if (canvas && ctx) {
     const isEraser = toolName === 'eraser';
     if (colorSettingItem) colorSettingItem.style.display = isEraser ? 'none' : 'flex';
     if (fillToggleLabel) fillToggleLabel.style.display = (toolName === 'rect' || toolName === 'circle') ? 'inline-flex' : 'none';
-    if (sizeLabel) sizeLabel.textContent = isEraser ? 'Silgi:' : 'Kalınlık:';
+    if (sizeLabel) sizeLabel.textContent = isEraser ? 'Eraser:' : 'Size:';
 
     // Slider ve pill değerini silgi / kalem boyutuna göre ayarla
     const currentSize = isEraser ? currentEraserWidth : currentDrawWidth;
@@ -654,7 +654,7 @@ if (canvas && ctx) {
     }
 
     if (!localDrawHistory || localDrawHistory.length === 0) {
-      showDrawingToast(t('draw_empty_toast', {}, 'Haritada silinecek çizim bulunmuyor.'));
+      showDrawingToast(t('draw_empty_toast', {}, 'No drawings to clear.'));
       return;
     }
 
@@ -666,7 +666,7 @@ if (canvas && ctx) {
 
     // Kullanıcıya şık, geri alınabilir bildirim göster
     showDrawingToast(
-      t('draw_cleared_toast', {}, '🗑️ Haritadaki tüm çizimler temizlendi.'),
+      t('draw_cleared_toast', {}, '🗑️ All drawings cleared.'),
       t('draw_undo', {}, '↩️ Geri Al'),
       () => {
         undoLastDrawing();

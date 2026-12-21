@@ -232,10 +232,24 @@
       return 'crit_hit';
     }
 
-    // 2. immune_block
+    // 2. immune_block (structural fields first, string fallback second)
     var badgeUpper = String(item.badge || '').toUpperCase();
+    var badgeCode = String(item.badgeCode || '').toLowerCase();
+    var itemStatus = String(item.status || '').toLowerCase();
+    var itemEvent = String(item.eventType || '').toLowerCase();
     if (
-      Boolean(item.isImmune || item.shieldBlocked || item.blocked || badgeUpper === 'BAĞIŞIK') ||
+      Boolean(
+        item.isImmune ||
+        item.shieldBlocked ||
+        item.blocked ||
+        itemStatus === 'immune' ||
+        badgeCode === 'immune' ||
+        itemEvent === 'immune_block' ||
+        itemEvent === 'shield_block' ||
+        badgeUpper === 'IMMUNE' ||
+        badgeUpper === 'BLOCKED' ||
+        badgeUpper === 'BAĞIŞIK'
+      ) ||
       (dmg === 0 && hasImmunityFloatingText(item))
     ) {
       return 'immune_block';
@@ -854,7 +868,7 @@
     var isEffectivelyMuted = cachedPrefs.muted || cachedPrefs.volume <= 0;
     if (btn) {
       btn.classList.toggle('is-muted', isEffectivelyMuted);
-      btn.title = isEffectivelyMuted ? 'Ses Efektleri (Sessiz)' : 'Ses Efektleri (Açık)';
+      btn.title = isEffectivelyMuted ? 'Sound Effects (Muted)' : 'Sound Effects (On)';
     }
     if (iconEl) {
       iconEl.textContent = isEffectivelyMuted ? '🔇' : '🔊';

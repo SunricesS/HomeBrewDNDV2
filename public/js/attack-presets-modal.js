@@ -107,7 +107,7 @@
     const tagEl = document.getElementById('atk-builder-pools-lvl-tag');
     if (tagEl) {
       if (lvl === 1) tagEl.textContent = '[Seviye 1 - Taban]';
-      else tagEl.textContent = `[Seviye ${lvl} Özel Zar]`;
+      else tagEl.textContent = `[Lv.${lvl} Custom Dice]`;
     }
 
     const hintEl = document.getElementById('atk-lvl-tab-hint');
@@ -115,16 +115,16 @@
     const clearBtn = document.getElementById('btn-clear-curr-lvl');
 
     if (lvl === 1) {
-      if (hintEl) hintEl.innerHTML = `📌 <strong>Seviye 1 (Taban Zar Havuzu)</strong>: Bu seviyedeki zarlar varsayılan hasar olarak kullanılır.`;
+      if (hintEl) hintEl.innerHTML = `📌 <strong>Level 1 (Base Dice Pool)</strong>: Default damage dice used when cast at base level.`;
       if (copyBtn) copyBtn.style.display = 'none';
       if (clearBtn) clearBtn.style.display = 'none';
     } else {
       const hasCustom = builderSlotScaling[lvl] && bridge.hasAnyDice(builderSlotScaling[lvl]);
       if (hintEl) {
         if (hasCustom) {
-          hintEl.innerHTML = `✨ <strong>Seviye ${lvl} Özel Etkisi</strong>: Bu seviyeye özel hasar zarları tanımlandı.`;
+          hintEl.innerHTML = `✨ <strong>Level ${lvl} Custom Scaling</strong>: Custom dice defined for this spell level.`;
         } else {
-          hintEl.innerHTML = `ℹ️ <strong>Seviye ${lvl} (Boş)</strong>: Özel zar tanımlanmadı, kullanılırsa <strong>Taban (Lvl 1)</strong> hasarı geçerli olur.`;
+          hintEl.innerHTML = `ℹ️ <strong>Level ${lvl} (Empty)</strong>: Uses <strong>Base (Lv.1)</strong> damage unless customized.`;
         }
       }
       if (copyBtn) copyBtn.style.display = 'inline-block';
@@ -151,7 +151,7 @@
   }
 
   function formatPoolSummary(pools) {
-    if (!pools) return 'Havuz boş';
+    if (!pools) return 'Empty pool';
     const parts = [];
     const formatPool = (p, label) => {
       if (!p) return;
@@ -166,10 +166,10 @@
     };
 
     formatPool(pools.phys || pools.physical, 'Ana');
-    formatPool(pools.elem1, 'Ateş');
+    formatPool(pools.elem1, 'Fire');
     formatPool(pools.elem2, 'Buz');
 
-    return parts.join(' | ') || 'Havuz boş';
+    return parts.join(' | ') || 'Empty pool';
   }
 
   let catalogSearchTerm = '';
@@ -185,14 +185,14 @@
 
     if (preset && preset.id) {
       if (banner) banner.className = 'atk-builder-mode-banner is-editing';
-      if (text) text.innerHTML = `✏️ <strong>Preset Düzenleniyor:</strong> "${bridge.escapeHtml(preset.name)}"`;
+      if (text) text.innerHTML = `✏️ <strong>Editing Preset:</strong> "${bridge.escapeHtml(preset.name)}"`;
       if (resetBtn) resetBtn.style.display = 'inline-block';
-      if (saveBtn) saveBtn.textContent = '💾 Değişiklikleri Güncelle';
+      if (saveBtn) saveBtn.textContent = '💾 Update Preset';
     } else {
       if (banner) banner.className = 'atk-builder-mode-banner';
-      if (text) text.innerHTML = `✨ <strong>Yeni Saldırı Preseti Yarat</strong> <span style="font-size:11px; opacity:0.8;">(Sınırsız)</span>`;
+      if (text) text.innerHTML = `✨ <strong>Create New Action Preset</strong> <span style="font-size:11px; opacity:0.8;">(Unlimited)</span>`;
       if (resetBtn) resetBtn.style.display = 'none';
-      if (saveBtn) saveBtn.textContent = '💾 Preseti Kaydet';
+      if (saveBtn) saveBtn.textContent = '💾 Save Preset';
     }
   }
 
@@ -385,10 +385,10 @@
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; text-align: center; padding: 28px 10px; color: #888;">
-          <p style="margin: 0 0 12px 0; font-size: 13px;">${term || lvlFilter !== 'all' ? `Seçili filtreyle eşleşen saldırı/büyü preseti bulunamadı.` : 'Henüz kayıtlı saldırı preseti yok.'}</p>
+          <p style="margin: 0 0 12px 0; font-size: 13px;">${term || lvlFilter !== 'all' ? `No attack or spell presets match this filter.` : 'No attack presets saved yet.'}</p>
           <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn primary action-btn" id="btn-empty-create-preset">+ Yeni Preset Yarat</button>
-            <button type="button" class="btn secondary" id="btn-empty-load-defaults">📦 210 BG3 Büyüsünü Yükle</button>
+            <button type="button" class="btn secondary" id="btn-empty-load-defaults">📦 Load BG3 Spells</button>
           </div>
         </div>
       `;
@@ -397,7 +397,7 @@
       const defaultsBtn = grid.querySelector('#btn-empty-load-defaults');
       if (defaultsBtn) {
         defaultsBtn.addEventListener('click', () => {
-          if (confirm('Tüm BG3 büyülerini ve varsayılan saldırı şablonlarını yüklemek istiyor musunuz?')) {
+          if (confirm('Load all default BG3 spells and attack presets?')) {
             if (typeof socket !== 'undefined') {
               socket.emit('restoreDefaultAttackPresets');
             }
@@ -416,26 +416,26 @@
 
       const pLvl = preset.baseSpellLevel ?? preset.spellLevel ?? 0;
       const typeLabel = preset.consumesSpellSlot
-        ? `✨ Seviye ${pLvl} Büyü`
+        ? `✨ Level ${pLvl} Spell`
         : (preset.attackType === 'spell' ? '✨ Cantrip (Lvl 0)' : `⚔️ ${bridge.getDamageTypeTurkish(preset.physicalDamageType)}`);
       const halfBadge = preset.halfDamageOnMiss ? `<span class="atk-preset-chip" style="background:rgba(230,126,34,0.2); border-color:#e67e22;">🛡️ Iska: ½</span>` : '';
-      const autoHitBadge = preset.autoHit ? `<span class="atk-preset-chip" style="background:rgba(250,204,21,0.2); border-color:#facc15; color:#fef08a;">🎯 Kesin İsabet</span>` : '';
+      const autoHitBadge = preset.autoHit ? `<span class="atk-preset-chip" style="background:rgba(250,204,21,0.2); border-color:#facc15; color:#fef08a;">🎯 Auto-Hit</span>` : '';
       const saveBadge = preset.saveStat ? `<span class="atk-preset-chip" style="background:rgba(148,163,184,0.2); border-color:#94a3b8;">🛡️ ${preset.saveStat} Save</span>` : '';
       const resolvedTargetType = ['single', 'multi', 'aoe'].includes(preset.targetType)
         ? preset.targetType
         : ((preset.isAoe || preset.deliveryType === 'ranged_aoe') ? 'aoe' : ((preset.attackCount || 1) > 1 ? 'multi' : 'single'));
-      const shapeLabels = { circle: 'Daire', cone: 'Koni', line: 'Hat', square: 'Kare' };
+      const shapeLabels = { circle: 'Circle', cone: 'Cone', line: 'Line', square: 'Square' };
       const shapeText = shapeLabels[preset.aoeShape] || 'Daire';
       const targetingBadge = resolvedTargetType === 'aoe'
-        ? `<span class="atk-preset-chip" style="background:rgba(239,68,68,0.25); border-color:#ef4444; color:#fca5a5;">💥 Alan (${shapeText} ${preset.aoeRadius || 2} Kare)</span>`
+        ? `<span class="atk-preset-chip" style="background:rgba(239,68,68,0.25); border-color:#ef4444; color:#fca5a5;">💥 AoE (${shapeText} ${preset.aoeRadius || 2} Cells)</span>`
         : (resolvedTargetType === 'multi'
-          ? `<span class="atk-preset-chip" style="background:rgba(16,185,129,0.22); border-color:#10b981; color:#6ee7b7;">🎯 Çoklu (${preset.maxTargets || Math.max(2, preset.attackCount || 3)} Hedef${preset.allowDuplicateTargets !== false ? ' • xN' : ''})</span>`
-          : `<span class="atk-preset-chip" style="background:rgba(148,163,184,0.16); border-color:rgba(148,163,184,0.45); color:#cbd5e1;">🎯 Tek Hedef</span>`);
+          ? `<span class="atk-preset-chip" style="background:rgba(16,185,129,0.22); border-color:#10b981; color:#6ee7b7;">🎯 Multi (${preset.maxTargets || Math.max(2, preset.attackCount || 3)} Targets${preset.allowDuplicateTargets !== false ? ' • xN' : ''})</span>`
+          : `<span class="atk-preset-chip" style="background:rgba(148,163,184,0.16); border-color:rgba(148,163,184,0.45); color:#cbd5e1;">🎯 Single Target</span>`);
       const statusBadge = preset.statusEffectsToApply?.length
         ? `<span class="atk-preset-chip" style="background:rgba(241,196,15,0.2); border-color:#f1c40f;">${preset.statusEffectsToApply[0].icon || '✨'} ${bridge.escapeHtml(preset.statusEffectsToApply[0].name)}</span>`
         : '';
       const summonBadge = preset.spawnTokenConfig
-        ? `<span class="atk-preset-chip" style="background:rgba(168,85,247,0.25); border-color:#a855f7; color:#e9d5ff;">🐉 Çağrı</span>`
+        ? `<span class="atk-preset-chip" style="background:rgba(168,85,247,0.25); border-color:#a855f7; color:#e9d5ff;">🐉 Summon</span>`
         : '';
       const terrainBadge = preset.spawnTerrainConfig
         ? `<span class="atk-preset-chip" style="background:rgba(217,119,6,0.25); border-color:#f59e0b; color:#fde68a;">🌋 Arazi</span>`
@@ -445,7 +445,7 @@
       const upScaling = preset.upcastScaling || {};
       const upParts = [];
       if (upScaling.extraDamageDicePerLevel) upParts.push(`+${bridge.escapeHtml(upScaling.extraDamageDicePerLevel)}/Sev`);
-      if (Number(upScaling.extraTargetsPerLevel) > 0) upParts.push(`+${upScaling.extraTargetsPerLevel} Hedef/Sev`);
+      if (Number(upScaling.extraTargetsPerLevel) > 0) upParts.push(`+${upScaling.extraTargetsPerLevel} Target/Lv`);
       if (upParts.length > 0) {
         scalingBadge = `<span class="atk-preset-chip" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#7dd3fc;">⚡ Upcast (${upParts.join(', ')})</span>`;
       } else if (preset.consumesSpellSlot && preset.slotScaling) {
@@ -457,9 +457,9 @@
 
       let natureBadge = '';
       if (preset.actionNature === 'heal') {
-        natureBadge = `<span class="atk-preset-chip" style="background:rgba(16,185,129,0.25); border-color:#10b981; color:#6ee7b7; font-weight:700;">💚 Şifa</span>`;
+        natureBadge = `<span class="atk-preset-chip" style="background:rgba(16,185,129,0.25); border-color:#10b981; color:#6ee7b7; font-weight:700;">💚 Heal</span>`;
       } else if (preset.actionNature === 'hybrid') {
-        natureBadge = `<span class="atk-preset-chip" style="background:rgba(239,68,68,0.25); border-color:#ef4444; color:#fca5a5; font-weight:700;">🩸 Hasar + Şifa</span>`;
+        natureBadge = `<span class="atk-preset-chip" style="background:rgba(239,68,68,0.25); border-color:#ef4444; color:#fca5a5; font-weight:700;">🩸 Dmg + Heal</span>`;
       } else if (preset.actionNature === 'buff') {
         natureBadge = `<span class="atk-preset-chip" style="background:rgba(56,189,248,0.22); border-color:#38bdf8; color:#bae6fd;">✨ Buff</span>`;
       } else if (preset.actionNature === 'debuff') {
@@ -470,10 +470,10 @@
       const costChip = normCost === 'bonus_action'
         ? `<span class="atk-preset-chip" style="background:rgba(249,115,22,0.22); border-color:#f97316; color:#fdba74;">🟠 Bonus</span>`
         : (normCost === 'reaction'
-          ? `<span class="atk-preset-chip" style="background:rgba(168,85,247,0.22); border-color:#a855f7; color:#d8b4fe;">🟣 Tepki</span>`
+          ? `<span class="atk-preset-chip" style="background:rgba(168,85,247,0.22); border-color:#a855f7; color:#d8b4fe;">🟣 Reaction</span>`
           : (normCost === 'free'
             ? `<span class="atk-preset-chip" style="background:rgba(148,163,184,0.2); border-color:#94a3b8; color:#e2e8f0;">⚪ Serbest</span>`
-            : `<span class="atk-preset-chip" style="background:rgba(34,197,94,0.2); border-color:#22c55e; color:#86efac;">🟢 Aksiyon</span>`));
+            : `<span class="atk-preset-chip" style="background:rgba(34,197,94,0.2); border-color:#22c55e; color:#86efac;">🟢 Action</span>`));
 
       let poolSummaryText = formatPoolSummary(preset.dicePools);
       if (preset.healPool && (preset.actionNature === 'heal' || preset.actionNature === 'hybrid')) {
@@ -484,11 +484,11 @@
           if (c > 0) healDiceParts.push(`${c}d${s}`);
         });
         if (preset.healPool.bonus) healDiceParts.push(`+${preset.healPool.bonus}`);
-        const healDiceStr = healDiceParts.length > 0 ? healDiceParts.join(' ') : (preset.lifestealPercent ? `%${preset.lifestealPercent} Can Çalma` : '0');
+        const healDiceStr = healDiceParts.length > 0 ? healDiceParts.join(' ') : (preset.lifestealPercent ? `${preset.lifestealPercent}% Lifesteal` : '0');
         if (preset.actionNature === 'heal') {
-          poolSummaryText = `<span style="color:#34d399; font-weight:600;">💚 Şifa: ${healDiceStr}</span>`;
+          poolSummaryText = `<span style="color:#34d399; font-weight:600;">💚 Heal: ${healDiceStr}</span>`;
         } else {
-          poolSummaryText += ` | <span style="color:#34d399; font-weight:600;">💚 Şifa: ${healDiceStr}</span>`;
+          poolSummaryText += ` | <span style="color:#34d399; font-weight:600;">💚 Heal: ${healDiceStr}</span>`;
         }
       }
 
@@ -496,7 +496,7 @@
         ? `<img src="${bridge.escapeHtml(preset.iconUrl)}" alt="" loading="lazy" decoding="async" style="width:26px; height:26px; border-radius:5px; object-fit:cover; border:1px solid rgba(255,255,255,0.2); flex-shrink:0;" onerror="this.style.display='none'">`
         : '';
       const isPlayerVisible = preset.is_player_visible !== false;
-      const visToggleHtml = `<button type="button" class="atk-preset-chip btn-toggle-preset-vis" title="Tıkla: Oyuncu görünürlüğünü değiştir (${isPlayerVisible ? 'Şu an Açık' : 'Şu an Sadece DM'})" style="cursor:pointer; font-weight:700; ${isPlayerVisible ? 'background:rgba(16,185,129,0.18); border-color:#10b981; color:#6ee7b7;' : 'background:rgba(244,63,94,0.22); border-color:#f43f5e; color:#fda4af;'}">${isPlayerVisible ? '🌐 Açık' : '🔒 Gizli'}</button>`;
+      const visToggleHtml = `<button type="button" class="atk-preset-chip btn-toggle-preset-vis" title="Click to toggle player visibility (${isPlayerVisible ? 'Player Visible' : 'DM Only'})" style="cursor:pointer; font-weight:700; ${isPlayerVisible ? 'background:rgba(16,185,129,0.18); border-color:#10b981; color:#6ee7b7;' : 'background:rgba(244,63,94,0.22); border-color:#f43f5e; color:#fda4af;'}">${isPlayerVisible ? '🌐 Visible' : '🔒 Hidden'}</button>`;
 
       card.innerHTML = `
         <div>
@@ -523,11 +523,11 @@
           ${preset.description ? `<div class="atk-preset-card-desc" style="margin-top:4px;">${bridge.escapeHtml(preset.description)}</div>` : ''}
         </div>
         <div class="atk-preset-card-actions">
-          <button type="button" class="btn-equip-preset" title="Bu Saldırıyı Kuşan">⚡ Kuşan</button>
-          <button type="button" class="btn-edit-preset" title="Düzenle">✏️</button>
-          <button type="button" class="btn-duplicate-preset" title="Kopyala / Çoğalt">📄</button>
+          <button type="button" class="btn-equip-preset" title="Equip Action">⚡ Equip</button>
+          <button type="button" class="btn-edit-preset" title="Edit">✏️</button>
+          <button type="button" class="btn-duplicate-preset" title="Duplicate">📄</button>
           <button type="button" class="btn-export-preset-json dm-only" title="JSON olarak kopyala">📋 JSON</button>
-          <button type="button" class="btn-delete-atk-preset" title="Sil">🗑️</button>
+          <button type="button" class="btn-delete-atk-preset" title="Delete">🗑️</button>
         </div>
       `;
 
@@ -585,14 +585,14 @@
     if (!select) return;
 
     const currentVal = select.value;
-    select.innerHTML = '<option value="">— Durum Etkisi Yok —</option>';
+    select.innerHTML = '<option value="">— No Condition —</option>';
 
     // Custom status presets listesinden al
     const statusPresets = (typeof currentStatusPresets !== 'undefined' ? currentStatusPresets : []) || [];
     statusPresets.forEach(eff => {
       const opt = document.createElement('option');
       opt.value = eff.id;
-      opt.textContent = `${eff.icon || '✨'} ${eff.name} (${eff.duration ? eff.duration + ' Tur' : 'Kalıcı'})`;
+      opt.textContent = `${eff.icon || '✨'} ${eff.name} (${eff.duration ? eff.duration + ' Rounds' : 'Permanent'})`;
       select.appendChild(opt);
     });
 
@@ -601,7 +601,7 @@
     const condSel = document.getElementById('atk-builder-condition-key');
     if (condSel) {
       const prevCond = condSel.value;
-      condSel.innerHTML = '<option value="">— Durum Etkisi Yok —</option>';
+      condSel.innerHTML = '<option value="">— No Condition —</option>';
       const list = window.WebDndConditions?.listCanonicalConditions?.() || [];
       list.forEach(c => {
         const opt = document.createElement('option');
@@ -1038,7 +1038,7 @@
     renderAttackPresetsCatalog();
   });
   document.getElementById('btn-restore-default-atk-presets')?.addEventListener('click', () => {
-    if (confirm('Tüm 210 BG3 büyüsünü ve varsayılan saldırı şablonlarını veritabanına yüklemek istiyor musunuz?')) {
+    if (confirm('Load all default BG3 spells and attack presets into the database?')) {
       if (typeof socket !== 'undefined') {
         socket.emit('restoreDefaultAttackPresets');
       }

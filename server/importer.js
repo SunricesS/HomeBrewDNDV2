@@ -120,11 +120,11 @@ function createContentImporterService({ io, supabase, state }) {
   function verifyDmAuthorized({ socketId = null, role = null, isDm = undefined } = {}) {
     const normRole = String(role || '').trim().toLowerCase();
     if (normRole === 'player' || isDm === false) {
-      return { ok: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' };
+      return { ok: false, error: 'This action is restricted to the DM.' };
     }
     if (socketId && state.players && state.players[socketId]) {
       if (state.players[socketId].role !== 'dm') {
-        return { ok: false, error: 'Bu işlem yalnızca DM yetkisine açıktır.' };
+        return { ok: false, error: 'This action is restricted to the DM.' };
       }
       return { ok: true };
     }
@@ -134,7 +134,7 @@ function createContentImporterService({ io, supabase, state }) {
     if (normRole === 'dm' || isDm === true) {
       return { ok: true };
     }
-    return { ok: false, error: 'DM kimliği doğrulanamadı. Bu işlem yalnızca DM yetkisine açıktır.' };
+    return { ok: false, error: 'DM identity could not be verified. This action is restricted to the DM.' };
   }
 
   function analyzeImportBundle({ bundle, conflictPolicy = 'reuse', selectedKeys = null }) {
@@ -204,9 +204,9 @@ function createContentImporterService({ io, supabase, state }) {
           abilityRefs.push({ abilityName: labelName, presetName, resolved: false, source: inlineObj ? 'inline' : null, matchedId: null, matchedName: null, hasInlinePreset: Boolean(inlineObj) });
         }
       };
-      abilities.forEach(ab => pushRef(ab?.name, ab?.presetName, ab?.inlinePreset, `"${ab?.presetName}" adlı eşya yeteneği büyüsü pakette veya kütüphanede bulunamadı.`));
+      abilities.forEach(ab => pushRef(ab?.name, ab?.presetName, ab?.inlinePreset, `Item ability spell "${ab?.presetName}" was not found in the bundle or library.`));
       if (scrollPresetName) {
-        pushRef(itemEntry.normalized.name, scrollPresetName, itemEntry.normalized?.consumable_data?.inlinePreset, `"${scrollPresetName}" parşömen büyüsü pakette veya kütüphanede bulunamadı.`);
+        pushRef(itemEntry.normalized.name, scrollPresetName, itemEntry.normalized?.consumable_data?.inlinePreset, `Scroll spell "${scrollPresetName}" was not found in the bundle or library.`);
       }
       if (abilityRefs.length > 0) {
         itemEntry.references = { ...(itemEntry.references || {}), abilities: abilityRefs };
@@ -234,7 +234,7 @@ function createContentImporterService({ io, supabase, state }) {
           const exItem = itemByName.get(lk);
           return { name: itemName, slot, resolved: true, source: 'existing', matchedId: exItem.id, matchedName: exItem.name };
         }
-        extraWarnings.push(`"${itemName}" adlı eşya pakette veya kütüphanede bulunamadı.`);
+        extraWarnings.push(`Item "${itemName}" was not found in the bundle or library.`);
         return { name: itemName, slot, resolved: false, source: null, matchedId: null, matchedName: null };
       };
 
@@ -255,7 +255,7 @@ function createContentImporterService({ io, supabase, state }) {
           const exPreset = presetByName.get(lk);
           presetRefs.push({ name: pName, resolved: true, source: 'existing', matchedId: exPreset.id, matchedName: exPreset.name });
         } else {
-          extraWarnings.push(`"${pName}" adlı büyü/preset pakette veya kütüphanede bulunamadı.`);
+          extraWarnings.push(`Spell/preset "${pName}" was not found in the bundle or library.`);
           presetRefs.push({ name: pName, resolved: false, source: null, matchedId: null, matchedName: null });
         }
       });
@@ -287,7 +287,7 @@ function createContentImporterService({ io, supabase, state }) {
       entry.errors.forEach(e => blockingErrors.push(`[${entry.rawName}] ${e}`));
     });
     if (selectedAll.length === 0 && !validation.parseError) {
-      blockingErrors.push('İçe aktarılacak seçili geçerli kayıt bulunamadı.');
+      blockingErrors.push('No valid selected entries to import.');
     }
 
     const combinedWarnings = [];
@@ -337,7 +337,7 @@ function createContentImporterService({ io, supabase, state }) {
     return {
       ...normPreset,
       id: presetId,
-      name: String(normPreset.name || 'Büyü / Aksiyon').trim().slice(0, 85),
+      name: String(normPreset.name || 'Spell / Action').trim().slice(0, 85),
       is_player_visible: isPlayerVisible,
       englishName: normPreset.englishName || '',
       turkishName: normPreset.turkishName || '',
@@ -396,7 +396,7 @@ function createContentImporterService({ io, supabase, state }) {
         success: false,
         dryRun: false,
         statusCode: 400,
-        error: analysis.errors[0] || 'Doğrulama hatası nedeniyle içe aktarma iptal edildi.',
+        error: analysis.errors[0] || 'Import cancelled due to validation error.',
         ...analysis
       };
     }
@@ -546,7 +546,7 @@ function createContentImporterService({ io, supabase, state }) {
         if (foundItem) {
           inventory = addBg3ItemToInventory({ inventory, item: foundItem, quantity: invReq.quantity || 1 });
         } else {
-          linkWarnings.push(`"${invReq.name}" envantere bağlanamadı.`);
+          linkWarnings.push(`Could not add "${invReq.name}" to inventory.`);
         }
       }
 
@@ -554,7 +554,7 @@ function createContentImporterService({ io, supabase, state }) {
       for (const [slot, itemName] of Object.entries(entry.meta?.equipByName || {})) {
         const foundItem = resolveItemForNpc(itemName);
         if (!foundItem) {
-          linkWarnings.push(`"${itemName}" (${slot}) bulunamadığı için kuşanılmadı.`);
+          linkWarnings.push(`"${itemName}" (${slot}) was not equipped because it was not found.`);
           continue;
         }
         const eqRes = equipBg3Item({
@@ -568,7 +568,7 @@ function createContentImporterService({ io, supabase, state }) {
           inventory = eqRes.inventory;
           equipment = eqRes.equipment;
         } else {
-          linkWarnings.push(eqRes.error || `"${itemName}" ${slot} slotuna kuşanılamadı.`);
+          linkWarnings.push(eqRes.error || `Could not equip "${itemName}" in slot ${slot}.`);
         }
       }
 
@@ -579,7 +579,7 @@ function createContentImporterService({ io, supabase, state }) {
         if (pid) {
           if (!resolvedPresetIds.includes(pid)) resolvedPresetIds.push(pid);
         } else {
-          linkWarnings.push(`"${pName}" preseti bulunamadığı için atanmadı.`);
+          linkWarnings.push(`Preset "${pName}" was not assigned because it was not found.`);
         }
       }
 

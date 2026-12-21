@@ -58,7 +58,7 @@ function addToken(playerData) {
 
   if (playerData.isMarker) {
     t.classList.add('token-marker');
-    const objPrefix = playerData.objectType === 'explosive' ? '💣 Patlayıcı: ' : (playerData.objectType === 'aura' ? '🔮 Totem: ' : (playerData.objectType === 'spawner' ? '🌀 Yuva: ' : 'İşaret: '));
+    const objPrefix = playerData.objectType === 'explosive' ? '💣 Explosive: ' : (playerData.objectType === 'aura' ? '🔮 Totem: ' : (playerData.objectType === 'spawner' ? '🌀 Spawner: ' : 'Marker: '));
     t.title = objPrefix + escapeHtml(playerData.name);
     if (!playerData.objectType || playerData.objectType === 'creature') {
       t.classList.add('token-creature');
@@ -229,7 +229,7 @@ function updateToken(playerData) {
 
   // Başlık / İsim güncelle
   if (playerData.isMarker) {
-    const objPrefix = playerData.objectType === 'explosive' ? '💣 Patlayıcı: ' : (playerData.objectType === 'aura' ? '🔮 Totem: ' : (playerData.objectType === 'spawner' ? '🌀 Yuva: ' : 'İşaret: '));
+    const objPrefix = playerData.objectType === 'explosive' ? '💣 Explosive: ' : (playerData.objectType === 'aura' ? '🔮 Totem: ' : (playerData.objectType === 'spawner' ? '🌀 Spawner: ' : 'Marker: '));
     t.title = objPrefix + escapeHtml(playerData.name || '');
   } else {
     t.title = escapeHtml(getPlayerDisplayName(playerData));
@@ -300,7 +300,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
       tokenEl.appendChild(concBadge);
     }
     concBadge.textContent = 'C';
-    concBadge.title = `🔮 Odaklanma: ${activeConc.spellName || 'Büyü'}${role === 'dm' ? ' (DM Sağ tık: Boz)' : ''}`;
+    concBadge.title = `🔮 Concentration: ${activeConc.spellName || 'Spell'}${role === 'dm' ? ' (Right-click: Break)' : ''}`;
     if (role === 'dm' && !concBadge._boundCtx) {
       concBadge._boundCtx = true;
       concBadge.addEventListener('contextmenu', (e) => {
@@ -348,7 +348,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
       tokenEl.appendChild(skullBadgeEl);
     }
     skullBadgeEl.textContent = '💀';
-    skullBadgeEl.title = 'Öldü (0 HP)';
+    skullBadgeEl.title = 'Dead (0 HP)';
   } else if (skullBadgeEl) {
     skullBadgeEl.remove();
   }
@@ -360,7 +360,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
       tokenEl.appendChild(stabBadgeEl);
     }
     stabBadgeEl.textContent = '🕊️';
-    stabBadgeEl.title = 'Stabilize (0 HP — Ölüm Zarı Atmaz)';
+    stabBadgeEl.title = 'Stabilized (0 HP — No Death Saves)';
   } else if (stabBadgeEl) {
     stabBadgeEl.remove();
   }
@@ -380,7 +380,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
       pipsHtml += `<span class="token-death-dot is-fail ${i < dsFail ? 'is-filled' : ''}"></span>`;
     }
     deathPipsEl.innerHTML = pipsHtml;
-    deathPipsEl.title = `Ölüm Zarları — Başarı: ${dsSucc}/3 | Hata: ${dsFail}/3`;
+    deathPipsEl.title = `Death Saves — Success: ${dsSucc}/3 | Failure: ${dsFail}/3`;
   } else if (deathPipsEl) {
     deathPipsEl.remove();
   }
@@ -524,7 +524,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
     } else {
       altBadgeEl.className = 'token-altitude-badge is-ground-elev';
       altBadgeEl.textContent = `⛰️ ${altVal > 0 ? `+${altVal}` : altVal}ft`;
-      altBadgeEl.title = `Platform / Zemin Yükseltisi: ${altVal} ft`;
+      altBadgeEl.title = `Elevation: ${altVal} ft`;
     }
   } else if (altBadgeEl) {
     altBadgeEl.remove();
@@ -548,7 +548,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
       return window.WebDndConditions.formatConditionRichTooltip(eff);
     }
     const ruleDesc = typeof describeStatusRules === 'function' ? describeStatusRules(eff.effects) : '';
-    return `${eff.icon || '✨'} ${eff.name || 'Efekt'} (${durText === '∞' ? 'Süresiz' : durText + ' Tur'})${ruleDesc ? ' — ' + ruleDesc : ''}`;
+    return `${eff.icon || '✨'} ${eff.name || 'Effect'} (${durText === '∞' ? 'Permanent' : durText + ' Rounds'})${ruleDesc ? ' — ' + ruleDesc : ''}`;
   };
 
   const trunc = window.WebDndUiHelpers?.truncateBadgeList
@@ -568,7 +568,7 @@ function updateTokenStatusBadges(tokenEl, playerData) {
     if (eff.linkedConcentrationId) badge.classList.add('is-concentration-linked');
     const durText = (eff.duration != null && eff.duration > 0) ? `${eff.duration}` : '∞';
     const richTip = buildRichTip(eff);
-    badge.title = `${richTip}${role === 'dm' ? ' • Sağ tık: Kaldır' : ''}`;
+    badge.title = `${richTip}${role === 'dm' ? ' • Right-click: Remove' : ''}`;
     badge.innerHTML = `<span class="eff-icon">${eff.icon || '✨'}</span><span class="eff-dur">${durText}</span>`;
 
     if (role === 'dm') {
@@ -876,16 +876,16 @@ function renderMovePreview({
   } else if (isDmFree) {
     badge.classList.add('is-dm-free');
     if (role === 'dm') {
-      badge.textContent = `🕊️ Serbest Taşı • ${rawCost.cells} hücre • ${rawCost.feet} ft (Alt: Bütçe)`;
+      badge.textContent = `🕊️ Free Move • ${rawCost.cells} cells • ${rawCost.feet} ft (Alt: Budget)`;
     } else {
-      badge.textContent = `🕊️ Serbest Mod • ${rawCost.cells} hücre • ${rawCost.feet} ft`;
+      badge.textContent = `🕊️ Free Mode • ${rawCost.cells} cells • ${rawCost.feet} ft`;
     }
   } else if (role === 'dm') {
     if (exceeded) badge.classList.add('is-exceeded');
-    badge.textContent = `👣 ${rawCost.cells} / ${remCells} hücre • ${rawCost.feet} / ${remFeet} ft (Alt: Serbest)`;
+    badge.textContent = `👣 ${rawCost.cells} / ${remCells} cells • ${rawCost.feet} / ${remFeet} ft (Alt: Free)`;
   } else {
     if (exceeded) badge.classList.add('is-exceeded');
-    badge.textContent = `${shownCost.cells} / ${remCells} hücre • ${shownCost.feet} / ${remFeet} ft${exceeded ? ' (Limit!)' : ''}`;
+    badge.textContent = `${shownCost.cells} / ${remCells} cells • ${shownCost.feet} / ${remFeet} ft${exceeded ? ' (Limit!)' : ''}`;
   }
   if (!walkBlocked && !explorationOnly && walkCheck && walkCheck.elevationDeltaFt) {
     const tgtFt = walkCheck.targetElevationFt;
@@ -905,7 +905,7 @@ function renderMovePreview({
   }
   if (!walkBlocked && oaCount > 0) {
     badge.classList.add('is-oa-warning');
-    badge.textContent += ` • ⚠ Fırsat Saldırısı Riski!`;
+    badge.textContent += ` • ⚠ Opportunity Attack Risk!`;
   }
 
   badge.style.left = `${Math.round(ex)}px`;
@@ -920,12 +920,12 @@ function startTokenDragSession(tokenEl, tokenId, clientX, clientY, altKey) {
   if (window.__webdnd_combatActive && role !== 'dm' && strictRules) {
     const activeC = cs?.combatants?.[cs.currentTurnIndex] || null;
     if (!combatant || !activeC || String(activeC.id) !== String(combatant.id)) {
-      showDragWarningToast('⏳ Hareket etmek için kendi sıranı bekle!');
+      showDragWarningToast('⏳ Wait for your turn to move!');
       return false;
     }
     const remFt = Number(combatant.turnResources?.movement?.current) || 0;
     if (remFt <= 0) {
-      showDragWarningToast('🚫 Bu turdaki hareket puanın tükendi!');
+      showDragWarningToast('🚫 Out of Movement for this turn!');
       return false;
     }
   }
@@ -1362,7 +1362,7 @@ function setEditingTokenHighlight(tokenId) {
     if (!badge) {
       badge = document.createElement('div');
       badge.className = 'token-editing-floating-badge';
-      const badgeText = t('token_editing_badge_text', {}, 'DÜZENLENİYOR');
+      const badgeText = t('token_editing_badge_text', {}, 'EDITING');
       badge.innerHTML = `<span>✏️ ${escapeHtml(badgeText)}</span>`;
       tokenEl.appendChild(badge);
     }
@@ -1438,7 +1438,7 @@ function renderMapTokensList() {
       items.push({
         id: p.id,
         type: 'player',
-        name: c.name || 'Oyuncu',
+        name: c.name || 'Player',
         color: p.color || '#3498db',
         imgUrl: c.avatar_url || p.imgUrl || '',
         hp: (c.current_hp ?? c.hp_current) != null ? (c.current_hp ?? c.hp_current) : null,
@@ -1464,8 +1464,8 @@ function renderMapTokensList() {
 
   if (filtered.length === 0) {
     const emptyMsg = items.length === 0
-      ? t('map_tokens_empty', {}, 'Haritada henüz aktif token bulunmuyor.')
-      : `"${escapeHtml(q)}" ile eşleşen token bulunamadı.`;
+      ? t('map_tokens_empty', {}, 'No active tokens on the map.')
+      : `No tokens match "${escapeHtml(q)}".`;
     container.innerHTML = `<div class="map-tokens-empty-state">${escapeHtml(emptyMsg)}</div>`;
     return;
   }
@@ -1474,7 +1474,7 @@ function renderMapTokensList() {
     const row = document.createElement('div');
     row.className = 'map-token-item' + (currentActiveEditingId === it.id ? ' is-editing' : '');
     row.dataset.tokenId = it.id;
-    row.title = t('map_token_click_edit_hint', {}, 'Detayları gör ve düzenle');
+    row.title = t('map_token_click_edit_hint', {}, 'View and edit details');
 
     // Role icon
     let roleIcon = '👾';
@@ -1524,7 +1524,7 @@ function renderMapTokensList() {
       </div>
       <div class="map-token-actions">
         <span class="map-token-edit-hint">✏️</span>
-        <button type="button" class="map-token-quick-delete-btn" title="${escapeHtml(t('map_token_quick_remove_title', {}, 'Haritadan Hızlı Kaldır'))}">✕</button>
+        <button type="button" class="map-token-quick-delete-btn" title="${escapeHtml(t('map_token_quick_remove_title', {}, 'Quick Remove from Map'))}">✕</button>
       </div>
     `;
 
@@ -1588,7 +1588,7 @@ function renderMapTokensList() {
         if (mapContainer) {
           const toast = document.createElement('div');
           toast.className = 'dice-toast';
-          toast.innerHTML = `🗑️ <strong>"${escapeHtml(it.name)}"</strong> haritadan kaldırıldı.`;
+          toast.innerHTML = `🗑️ Removed <strong>"${escapeHtml(it.name)}"</strong> from the map.`;
           mapContainer.appendChild(toast);
           setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2000);
         }
@@ -1676,7 +1676,7 @@ function openMarkerEditor(markerInput) {
   editingMarkerId = markerData.id;
 
   const titleEl = document.getElementById('dm-marker-edit-title');
-  if (titleEl) titleEl.textContent = `"${markerData.name || 'Token'}" Düzenle`;
+  if (titleEl) titleEl.textContent = `Edit "${markerData.name || 'Token'}"`;
 
   const nameEl = document.getElementById('dm-marker-edit-name');
   if (nameEl) nameEl.value = markerData.name || '';
@@ -1872,7 +1872,7 @@ let markerAssignedSearchTerm = '';
 function updateMarkerAssignedCountBadge(count, total) {
   const badge = document.getElementById('dm-marker-assigned-count');
   if (badge) {
-    badge.textContent = `(${count} / ${total} Seçili)`;
+    badge.textContent = `(${count} / ${total} Selected)`;
     badge.classList.toggle('has-selected', count > 0);
   }
 }
@@ -1950,7 +1950,7 @@ function renderMarkerAssignedAttacks(markerData) {
   }
 
   if (allPresets.length === 0) {
-    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">Kayıtlı saldırı preseti bulunamadı.</span>';
+    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">No attack presets found.</span>';
     return;
   }
 
@@ -1964,7 +1964,7 @@ function renderMarkerAssignedAttacks(markerData) {
   });
 
   if (filteredPresets.length === 0) {
-    container.innerHTML = `<span style="font-size:11px; color:#7f8c8d; font-style:italic; grid-column: 1 / -1;">Bu filtre veya aramada eşleşen aksiyon bulunamadı.</span>`;
+    container.innerHTML = `<span style="font-size:11px; color:#7f8c8d; font-style:italic; grid-column: 1 / -1;">No actions match this search or filter.</span>`;
     return;
   }
 
@@ -2048,7 +2048,7 @@ function renderMarkerEditorActiveEffects(markerData) {
   }
 
   if (activeEffects.length === 0) {
-    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">Aktif durum efekti yok.</span>';
+    container.innerHTML = '<span style="font-size:11px; color:#7f8c8d; font-style:italic;">No active conditions.</span>';
     return;
   }
 
@@ -2057,12 +2057,12 @@ function renderMarkerEditorActiveEffects(markerData) {
     chip.className = 'status-target-chip';
     const durText = eff.duration != null ? `${eff.duration}T` : '∞';
     const ruleDesc = typeof describeStatusRules === 'function' ? describeStatusRules(eff.effects) : '';
-    chip.title = `${eff.icon || '✨'} ${eff.name || 'Efekt'} (${durText})${ruleDesc ? ': ' + ruleDesc : ''}`;
+    chip.title = `${eff.icon || '✨'} ${eff.name || 'Effect'} (${durText})${ruleDesc ? ': ' + ruleDesc : ''}`;
     chip.innerHTML = `
       <span>${eff.icon || '✨'}</span>
-      <strong>${escapeHtml(eff.name || 'Efekt')}</strong>
+      <strong>${escapeHtml(eff.name || 'Effect')}</strong>
       <span style="font-size:10px; opacity:0.8;">(${durText})</span>
-      <span class="chip-del-btn" title="Efekti Kaldır">✕</span>
+      <span class="chip-del-btn" title="Remove Condition">✕</span>
     `;
 
     const delBtn = chip.querySelector('.chip-del-btn');

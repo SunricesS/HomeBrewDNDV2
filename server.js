@@ -254,8 +254,8 @@ Promise.all([
 
   server.listen(PORT, () => {
     const modeLabel = MAP_STATE_ID === 1
-      ? 'CANLI OYUN (Canlı Harita Slotu #1)'
-      : `GELİŞTİRME / TEST (Harita Slotu #${MAP_STATE_ID})`;
+      ? 'LIVE GAME (Live Map Slot #1)'
+      : `DEV / TEST (Map Slot #${MAP_STATE_ID})`;
     console.log(`Sunucu ${PORT} portunda aktif! [${modeLabel}]`);
     console.log(`Yerel adres: http://localhost:${PORT}`);
   });

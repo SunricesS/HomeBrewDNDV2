@@ -99,10 +99,10 @@
   }
 
   function getActionCostShortBadge(costNorm) {
-    if (costNorm === 'bonus_action') return { code: 'B', cls: 'cost-bonus', label: 'Bonus Aksiyon', dot: '🟠' };
-    if (costNorm === 'reaction') return { code: 'R', cls: 'cost-reaction', label: 'Tepki', dot: '🟣' };
+    if (costNorm === 'bonus_action') return { code: 'B', cls: 'cost-bonus', label: 'Bonus Action', dot: '🟠' };
+    if (costNorm === 'reaction') return { code: 'R', cls: 'cost-reaction', label: 'Reaction', dot: '🟣' };
     if (costNorm === 'free') return { code: 'F', cls: 'cost-free', label: 'Serbest', dot: '⚪' };
-    return { code: 'A', cls: 'cost-action', label: 'Aksiyon', dot: '🟢' };
+    return { code: 'A', cls: 'cost-action', label: 'Action', dot: '🟢' };
   }
 
   // === I18N HELPER ===
@@ -159,24 +159,24 @@
     }
     const parts = [];
     if (effRules.dotDamage) {
-      parts.push(`Tur sonu ${effRules.dotDamage.min}-${effRules.dotDamage.max} hasar`);
+      parts.push(`End of turn: ${effRules.dotDamage.min}-${effRules.dotDamage.max} dmg`);
     }
     if (effRules.blind) {
-      parts.push('Kendi saldırıları dezavantajlı');
+      parts.push('Disadvantage on attacks');
     }
     if (effRules.paralyzed) {
-      parts.push('Gelen saldırılar kesin vuruş & kritik (2x)');
+      parts.push('Incoming attacks auto-crit (2x)');
     }
     if (effRules.shelter) {
-      parts.push('Hasar almaz (Dokunulmaz)');
+      parts.push('Immune to damage');
     }
     if (effRules.prepared) {
-      parts.push('Gelen saldırılar dezavantajlı');
+      parts.push('Incoming attacks have Disadvantage');
     }
     if (effRules.unstoppable) {
-      parts.push('Felç bağışıklığı');
+      parts.push('Immune to Paralysis');
     }
-    return parts.join(', ') || 'Özel Efekt';
+    return parts.join(', ') || 'Custom Effect';
   }
 
   /**
@@ -342,12 +342,12 @@
 
     pop.innerHTML = `
       <div class="bg3-dm-pop-header">
-        <span class="bg3-dm-pop-title">⚡ ${escapeHtml(c.name || 'Savaşçı')} — DM Kaynakları</span>
+        <span class="bg3-dm-pop-title">⚡ ${escapeHtml(c.name || 'Combatant')} — DM Resources</span>
         <button type="button" class="bg3-dm-pop-close" id="bg3-dm-pop-close-btn">✕</button>
       </div>
       <div class="bg3-dm-pop-rows">
         <div class="bg3-dm-pop-row">
-          <span class="bg3-dm-pop-lbl is-action">🟢 Aksiyon</span>
+          <span class="bg3-dm-pop-lbl is-action">🟢 Action</span>
           <div class="bg3-dm-pop-ctrl">
             <button type="button" class="bg3-dm-step-btn is-minus" data-pop-adj="action:-1">-</button>
             <span class="bg3-dm-pop-val ${actCur > actMax ? 'is-overflow' : ''}">${actCur} / ${actMax}</span>
@@ -363,7 +363,7 @@
           </div>
         </div>
         <div class="bg3-dm-pop-row">
-          <span class="bg3-dm-pop-lbl is-reaction">🟣 Tepki</span>
+          <span class="bg3-dm-pop-lbl is-reaction">🟣 Reaction</span>
           <div class="bg3-dm-pop-ctrl">
             <button type="button" class="bg3-dm-step-btn is-minus" data-pop-adj="reaction:-1">-</button>
             <span class="bg3-dm-pop-val ${reaCur > reaMax ? 'is-overflow' : ''}">${reaCur} / ${reaMax}</span>
@@ -372,7 +372,7 @@
         </div>
         <div class="bg3-dm-pop-row is-col">
           <div class="bg3-dm-pop-move-head">
-            <span class="bg3-dm-pop-lbl is-move">👣 Hareket</span>
+            <span class="bg3-dm-pop-lbl is-move">👣 Movement</span>
             <span class="bg3-dm-pop-val ${movCur > movMax ? 'is-overflow' : ''}">${movCur} / ${movMax} ft</span>
           </div>
           <div class="bg3-dm-pop-move-btns">
@@ -388,17 +388,17 @@
           <span>Cunning Action (Dash/Disengage/Hide = Bonus)</span>
         </label>
         <div class="bg3-dm-pop-cond-box" style="margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.12);">
-          <div style="font-size:10px; font-weight:700; color:#e5c158; margin-bottom:4px;">⚡ Durum Etkisi Ekle / Yönet</div>
+          <div style="font-size:10px; font-weight:700; color:#e5c158; margin-bottom:4px;">⚡ Add / Manage Conditions</div>
           <div style="display:flex; gap:4px; margin-bottom:4px;">
             <select id="bg3-dm-pop-cond-key" class="atk-select" style="flex:2; font-size:10px; padding:2px 4px;">
               ${(window.WebDndConditions?.listCanonicalConditions?.() || []).map(cd => `<option value="${cd.key}">${cd.icon} ${cd.label}</option>`).join('')}
-              <option value="__custom__">✏️ Özel Homebrew Durum</option>
+              <option value="__custom__">✏️ Custom Condition</option>
             </select>
-            <input type="number" id="bg3-dm-pop-cond-dur" value="2" min="1" max="99" style="width:42px; font-size:10px; padding:2px;" title="Tur sayısı">
-            <label style="display:flex; align-items:center; gap:2px; font-size:9px; color:#cbd5e1;" title="Süresiz (∞)"><input type="checkbox" id="bg3-dm-pop-cond-inf">∞</label>
-            <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-cond-add">Ekle</button>
+            <input type="number" id="bg3-dm-pop-cond-dur" value="2" min="1" max="99" style="width:42px; font-size:10px; padding:2px;" title="Rounds">
+            <label style="display:flex; align-items:center; gap:2px; font-size:9px; color:#cbd5e1;" title="Permanent (∞)"><input type="checkbox" id="bg3-dm-pop-cond-inf">∞</label>
+            <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-cond-add">Add</button>
           </div>
-          <input type="text" id="bg3-dm-pop-cond-custom" placeholder="Özel durum adı (örn: Büyülenmiş)" class="input-light hidden" style="width:100%; font-size:10px; padding:3px 6px; margin-bottom:4px;">
+          <input type="text" id="bg3-dm-pop-cond-custom" placeholder="Custom condition name (e.g. Charmed)" class="input-light hidden" style="width:100%; font-size:10px; padding:3px 6px; margin-bottom:4px;">
           <div id="bg3-dm-pop-cond-list" style="display:flex; flex-direction:column; gap:3px; max-height:95px; overflow-y:auto;">
             ${(c.activeEffects || []).map(eff => {
               const durTxt = eff.duration != null ? `${eff.duration}T` : '∞';
@@ -406,19 +406,19 @@
               return `<div style="display:flex; align-items:center; justify-content:space-between; gap:4px; background:rgba(15,23,42,0.7); padding:2px 5px; border-radius:4px; font-size:10px;" title="${escapeHtml(tip)}">
                 <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${eff.icon || '✨'} ${escapeHtml(eff.label || eff.name)} (${durTxt})${eff.locked ? ' 🔒' : ''}</span>
                 <span style="display:flex; gap:2px; flex-shrink:0;">
-                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-adj="${escapeHtml(eff.id)}:-1" title="-1 Tur">-</button>
-                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-adj="${escapeHtml(eff.id)}:1" title="+1 Tur">+</button>
-                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-lock="${escapeHtml(eff.id)}" title="DM Kilidi (Otomatik Kalkmasın)">${eff.locked ? '🔓' : '🔒'}</button>
-                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-del="${escapeHtml(eff.id)}" title="Kaldır">✕</button>
+                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-adj="${escapeHtml(eff.id)}:-1" title="-1 Round">-</button>
+                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-adj="${escapeHtml(eff.id)}:1" title="+1 Round">+</button>
+                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-lock="${escapeHtml(eff.id)}" title="DM Lock (Won't auto-expire)">${eff.locked ? '🔓' : '🔒'}</button>
+                  <button type="button" class="bg3-dm-step-btn" data-pop-cond-del="${escapeHtml(eff.id)}" title="Remove">✕</button>
                 </span>
               </div>`;
-            }).join('') || '<span style="font-size:10px; color:#64748b;">Aktif durum yok</span>'}
+            }).join('') || '<span style="font-size:10px; color:#64748b;">No active conditions</span>'}
           </div>
         </div>
         <div class="bg3-dm-pop-conc-box" style="margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.12);">
           <div style="display:flex; align-items:center; justify-content:space-between; font-size:10px; margin-bottom:4px;">
             <span style="font-weight:700; color:#c084fc;">🔮 Odaklanma: ${c.concentration ? escapeHtml(c.concentration.spellName) : 'Yok'}</span>
-            <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-conc-mode" title="Hasar alındığında CON Save otomatik atılsın mı yoksa DM onayına mı düşsün?">${(combatState.concentrationMode || 'auto') === 'manual' ? '🎲 Mod: Manuel' : '⚡ Mod: Oto Save'}</button>
+            <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-conc-mode" title="Auto-roll CON Save on damage or prompt DM?">${(combatState.concentrationMode || 'auto') === 'manual' ? '🎲 Mode: Manual' : '⚡ Mode: Auto Save'}</button>
           </div>
           ${c.concentration ? `<div style="display:flex; gap:4px;">
             <button type="button" class="bg3-dm-mini-pill" data-pop-conc="roll_save" style="flex:1;">🎲 CON Save At</button>
@@ -430,33 +430,33 @@
           ${(() => {
             const ds = c.deathSaves || c.death_saves || { status: 'alive', successes: 0, failures: 0 };
             const dsSt = ds.status || 'alive';
-            const dsLbl = dsSt === 'dead' ? '💀 Öldü' : (dsSt === 'stabilized' ? '🕊️ Stabil (0 HP)' : (dsSt === 'downed' ? '🩸 Yerde (0 HP)' : '💚 Hayatta'));
+            const dsLbl = dsSt === 'dead' ? '💀 Dead' : (dsSt === 'stabilized' ? '🕊️ Stabilized (0 HP)' : (dsSt === 'downed' ? '🩸 Downed (0 HP)' : '💚 Alive'));
             const usesDs = c.isMarker ? Boolean(c.uses_death_saves ?? c.usesDeathSaves) : true;
             return `<div style="display:flex; align-items:center; justify-content:space-between; font-size:10px; margin-bottom:4px;">
-              <span style="font-weight:700; color:#fca5a5;">💀 Ölüm Zarı: ${dsLbl}</span>
+              <span style="font-weight:700; color:#fca5a5;">💀 Death Save: ${dsLbl}</span>
               ${c.isMarker ? `<label style="display:flex;align-items:center;gap:3px;font-size:9px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="bg3-dm-pop-uses-ds" ${usesDs ? 'checked' : ''}>Boss/NPC DS</label>` : ''}
             </div>
             <div style="display:flex; align-items:center; justify-content:space-between; font-size:10px; margin-bottom:4px; color:#cbd5e1;">
               <span>✓ <button type="button" class="bg3-dm-step-btn" data-pop-death-adj="succ:-1">-</button> <b>${ds.successes || 0}/3</b> <button type="button" class="bg3-dm-step-btn" data-pop-death-adj="succ:1">+</button></span>
               <span>✕ <button type="button" class="bg3-dm-step-btn" data-pop-death-adj="fail:-1">-</button> <b>${ds.failures || 0}/3</b> <button type="button" class="bg3-dm-step-btn" data-pop-death-adj="fail:1">+</button></span>
-              <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-death-save-roll" title="Şimdi Ölüm Kurtarma Zarı At">🎲 At</button>
+              <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-death-save-roll" title="Roll Death Saving Throw Now">🎲 Roll</button>
             </div>
             <div style="display:flex; gap:3px; margin-bottom:5px;">
               <button type="button" class="bg3-dm-mini-pill" data-pop-death-act="stabilize" style="flex:1;">🕊️ Stabil</button>
               <button type="button" class="bg3-dm-mini-pill" data-pop-death-act="revive_1hp" style="flex:1;">+1 HP</button>
               <button type="button" class="bg3-dm-mini-pill" data-pop-death-act="revive_full" style="flex:1;">✨ Dirilt</button>
-              <button type="button" class="bg3-dm-mini-pill" data-pop-death-act="kill" style="flex:1; border-color:#ef4444; color:#fca5a5;">💀 Öldür</button>
+              <button type="button" class="bg3-dm-mini-pill" data-pop-death-act="kill" style="flex:1; border-color:#ef4444; color:#fca5a5;">💀 Kill</button>
             </div>
             <div style="display:flex; gap:4px; font-size:9px; color:#94a3b8; align-items:center; justify-content:space-between;">
-              <label style="display:flex;align-items:center;gap:3px;cursor:pointer;" title="Taşan tek hasar >= Max HP ise anında ölür"><input type="checkbox" id="bg3-dm-pop-instant-death" ${combatState.instantDeathRule !== false ? 'checked' : ''}>Anında Ölüm</label>
-              <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-help-mode" title="Help Aksiyonu Kaldırma Kuralı">🤝 Help: ${(combatState.helpDownedMode || 'bg3') === '5e_stabilize' ? '5e Stabil' : 'BG3 1HP'}</button>
+              <label style="display:flex;align-items:center;gap:3px;cursor:pointer;" title="Instant death if overflow damage >= Max HP"><input type="checkbox" id="bg3-dm-pop-instant-death" ${combatState.instantDeathRule !== false ? 'checked' : ''}>Instant Death</label>
+              <button type="button" class="bg3-dm-mini-pill" id="bg3-dm-pop-help-mode" title="Help Action rule on Downed ally">🤝 Help: ${(combatState.helpDownedMode || 'bg3') === '5e_stabilize' ? '5e Stabil' : 'BG3 1HP'}</button>
             </div>`;
           })()}
         </div>
       </div>
       <div class="bg3-dm-pop-footer" style="display:flex; gap:4px; flex-wrap:wrap;">
         <button type="button" class="bg3-dm-toggle-pill" id="bg3-pop-reset-turn-btn" style="flex:1;">🔄 Turu Yenile</button>
-        <button type="button" class="bg3-dm-toggle-pill" id="bg3-pop-recharge-items-btn" style="flex:1; border-color:rgba(168,85,247,0.55); color:#e9d5ff;">✨ Eşya Şarjlarını Yenile</button>
+        <button type="button" class="bg3-dm-toggle-pill" id="bg3-pop-recharge-items-btn" style="flex:1; border-color:rgba(168,85,247,0.55); color:#e9d5ff;">✨ Recharge Item Abilities</button>
       </div>
     `;
 
@@ -689,8 +689,8 @@
       topBtn.classList.toggle('is-strict', strict);
       topBtn.classList.toggle('is-free', !strict);
       topBtn.title = strict
-        ? 'Kurallar Modu: Sert Kurallar (Tıkla -> Serbest Mod)'
-        : 'Kurallar Modu: Serbest Mod (Kısıtlar Kapalı — Tıkla -> Sert Kurallar)';
+        ? 'Rules Mode: Strict BG3 (Click -> Free Mode)'
+        : 'Rules Mode: Free Mode (No limits — Click -> Strict BG3)';
     }
     if (stripBtn) {
       stripBtn.textContent = strict ? '🔒 Sert Mod' : '🕊️ Serbest';
@@ -755,13 +755,13 @@
       modeBtn.classList.toggle('is-off', mode === 'off');
       if (mode === 'auto_only') {
         modeBtn.textContent = '🤖';
-        modeBtn.title = 'Tepki Modu: Sadece Otomatik (Açılır pencere yok — Tıkla -> Kapalı)';
+        modeBtn.title = 'Reaction Mode: Auto-Only (No prompt — Click -> Off)';
       } else if (mode === 'off') {
         modeBtn.textContent = '🚫';
-        modeBtn.title = 'Tepki Modu: Kapalı (Tüm Tepkiler Devre Dışı — Tıkla -> Etkileşimli)';
+        modeBtn.title = 'Reaction Mode: Off (Disabled — Click -> Interactive)';
       } else {
         modeBtn.textContent = '⚡';
-        modeBtn.title = 'Tepki Modu: Etkileşimli (Tıkla -> Sadece Otomatik / Kapalı)';
+        modeBtn.title = 'Reaction Mode: Interactive (Click -> Auto-Only / Off)';
       }
     }
 
@@ -772,7 +772,7 @@
       if (combatState.active && pr && getReactionKeyFromObj(pr)) {
         pill.classList.remove('hidden');
         const remSec = pr.expiresAt ? Math.max(0, Math.ceil((pr.expiresAt - Date.now()) / 1000)) : Math.ceil((pr.timeoutMs || 10000) / 1000);
-        pillText.textContent = `⏳ ${pr.reactorName || 'Hedef'} (${pr.label || pr.reactionKey || 'Tepki'}) • ${remSec}s`;
+        pillText.textContent = `⏳ ${pr.reactorName || 'Target'} (${pr.label || pr.reactionKey || 'Reaction'}) • ${remSec}s`;
       } else {
         pill.classList.add('hidden');
       }
@@ -826,10 +826,10 @@
     };
     const rxIcon = pr.icon || iconMap[pr.reactionKey] || '⚡';
     if (titleEl) {
-      titleEl.textContent = `${rxIcon} ${pr.label || 'Tepki Fırsatı'} — ${pr.reactorName || ''}`;
+      titleEl.textContent = `${rxIcon} ${pr.label || 'Reaction Trigger'} — ${pr.reactorName || ''}`;
     }
     if (summaryEl) {
-      summaryEl.textContent = pr.summary || pr.summaryText || 'Tepki tetikleyicisi oluştu. Kullanmak istiyor musun?';
+      summaryEl.textContent = pr.summary || pr.summaryText || 'A reaction trigger occurred. Use your Reaction?';
     }
 
     const slots = Array.isArray(pr.availableSlotLevels) ? pr.availableSlotLevels.map(Number).filter(n => n > 0) : [];
@@ -856,7 +856,7 @@
     }
 
     if (btnUse) {
-      btnUse.textContent = `${rxIcon} Tepki Ver`;
+      btnUse.textContent = `${rxIcon} React`;
     }
 
     const totalMs = Math.max(1000, Number(pr.timeoutMs) || 10000);
@@ -902,20 +902,20 @@
       : { opportunity_attack: isNpc ? 'auto' : 'ask', shield: isNpc ? 'auto' : 'ask', counterspell: isNpc ? 'auto' : 'ask', hellish_rebuke: isNpc ? 'auto' : 'ask', ...(rawPrefs || {}) };
 
     const rows = [
-      { key: 'opportunity_attack', label: '⚔️ Fırsat Saldırısı' },
-      { key: 'shield', label: '🛡️ Kalkan (Shield)' },
-      { key: 'counterspell', label: '✨ Karşı Büyü' },
-      { key: 'hellish_rebuke', label: '🔥 Cehennem Azabı' }
+      { key: 'opportunity_attack', label: '⚔️ Opportunity Attack' },
+      { key: 'shield', label: '🛡️ Shield (+5 AC)' },
+      { key: 'counterspell', label: '✨ Counterspell' },
+      { key: 'hellish_rebuke', label: '🔥 Hellish Rebuke' }
     ];
     const modeBtns = [
       { val: 'auto', txt: 'Oto' },
       { val: 'ask', txt: 'Sor' },
-      { val: 'off', txt: 'Kapalı' }
+      { val: 'off', txt: 'Off' }
     ];
 
     pop.innerHTML = `
       <div class="bg3-rx-pref-header">
-        <span>⚡ Tepki Tercihleri (${escapeHtml(c.name || 'Karakter')})</span>
+        <span>⚡ Reaction Preferences (${escapeHtml(c.name || 'Character')})</span>
         <button type="button" class="bg3-dm-pop-close" id="bg3-rx-pref-close">✕</button>
       </div>
       <div class="bg3-rx-pref-list">
@@ -1232,7 +1232,7 @@
           pHtml += '<span class="token-death-sep"></span>';
           for (let i = 0; i < 3; i++) pHtml += `<span class="token-death-dot is-fail ${i < fCnt ? 'is-filled' : ''}"></span>`;
           dsPips.innerHTML = pHtml;
-          dsPips.title = `Ölüm Zarları — Başarı: ${sCnt}/3 | Hata: ${fCnt}/3`;
+          dsPips.title = `Death Saves — Success: ${sCnt}/3 | Failure: ${fCnt}/3`;
         }
         portraitWrap.appendChild(dsPips);
       }
@@ -1245,9 +1245,9 @@
       const modSign = initMod >= 0 ? `+${initMod}` : `${initMod}`;
       if (hasDexInit) {
         const dScore = c.dexStat ?? c.stats?.dex ?? 10;
-        initBadge.title = `İnisiyatif: 1d20(${c.roll || 0}) + İnisiyatif Mod(${modSign}) = ${c.total || 0}\nDEX: ${dScore} (Ek Bonus: ${c.chrBonus || 0})`;
+        initBadge.title = `Initiative: 1d20(${c.roll || 0}) + Mod(${modSign}) = ${c.total || 0}\nDEX: ${dScore} (Bonus: ${c.chrBonus || 0})`;
       } else {
-        initBadge.title = `İnisiyatif: 1d20(${c.roll || 0}) + Mod(${modSign}) = ${c.total || 0}\nStat: ${c.chrStat || 10} (+${c.chrBonus || 0})`;
+        initBadge.title = `Initiative: 1d20(${c.roll || 0}) + Mod(${modSign}) = ${c.total || 0}\nStat: ${c.chrStat || 10} (+${c.chrBonus || 0})`;
       }
       initBadge.innerHTML = `<span class="bg3-badge-val">${c.total || 0}</span>`;
       portraitWrap.appendChild(initBadge);
@@ -1274,7 +1274,7 @@
         const concDot = document.createElement('span');
         concDot.className = 'bg3-card-conc-badge';
         concDot.textContent = 'C';
-        concDot.title = `🔮 Odaklanma: ${c.concentration.spellName || 'Büyü'}${getIsDm() ? ' (Sağ tık: Boz)' : ''}`;
+        concDot.title = `🔮 Concentration: ${c.concentration.spellName || 'Spell'}${getIsDm() ? ' (Right-click: Break)' : ''}`;
         if (getIsDm()) {
           concDot.addEventListener('contextmenu', (ev) => {
             ev.preventDefault();
@@ -1311,7 +1311,7 @@
           chip.className = 'bg3-status-chip';
           const durText = (eff.duration != null && eff.duration > 0) ? `${eff.duration}` : '∞';
           const richDesc = formatChipTip(eff);
-          chip.title = `${richDesc}${getIsDm() ? '\n(DM: Sağ tık ile kaldır)' : ''}`;
+          chip.title = `${richDesc}${getIsDm() ? '\n(DM: Right-click to remove)' : ''}`;
           chip.innerHTML = `
             <span class="status-chip-icon">${eff.icon || '✨'}</span>
             <span class="status-chip-dur">${durText}</span>
@@ -1385,7 +1385,7 @@
         const moveCur = Math.max(0, Number(cRes.movement?.current) || 0);
         const moveMax = Math.max(0, Number(cRes.movement?.max) || 30);
         pipRow.innerHTML = `${mkPips(cRes.action, 'action')}${mkPips(cRes.bonusAction, 'bonus')}${mkPips(cRes.reaction, 'reaction')}`;
-        pipRow.title = `Aksiyon: ${cRes.action?.current ?? 0}/${cRes.action?.max ?? 1} • Bonus: ${cRes.bonusAction?.current ?? 0}/${cRes.bonusAction?.max ?? 1} • Tepki: ${cRes.reaction?.current ?? 0}/${cRes.reaction?.max ?? 1} • Hareket: ${moveCur}/${moveMax} ft`;
+        pipRow.title = `Action: ${cRes.action?.current ?? 0}/${cRes.action?.max ?? 1} • Bonus: ${cRes.bonusAction?.current ?? 0}/${cRes.bonusAction?.max ?? 1} • Reaction: ${cRes.reaction?.current ?? 0}/${cRes.reaction?.max ?? 1} • Movement: ${moveCur}/${moveMax} ft`;
         card.appendChild(pipRow);
       }
 
@@ -1394,7 +1394,7 @@
         dmResBtn.type = 'button';
         dmResBtn.className = 'bg3-card-dm-res-btn';
         dmResBtn.textContent = '⚡';
-        dmResBtn.title = 'Tur Kaynaklarını Düzenle / DM Override';
+        dmResBtn.title = 'Edit Turn Resources / DM Override';
         dmResBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           if (openDmPopoverCombatantId === String(c.id)) {
@@ -1641,12 +1641,12 @@
       economyNoteHtml = `<div class="bg3-tt-economy is-blocked">🚫 ${escapeHtml(access.reason)}</div>`;
     } else if (access.requiresOverride) {
       const ovMsg = access.reasonCode === 'condition_locked'
-        ? (access.reason || 'Durum Kilidi — DM Override')
-        : 'Kaynak tükendi — DM olarak zorla kullan';
+        ? (access.reason || 'Condition Locked — DM Override')
+        : 'Resource depleted — force as DM Override';
       economyNoteHtml = `<div class="bg3-tt-economy is-override">⚠️ ${escapeHtml(ovMsg)}</div>`;
     } else if (access.usedExtraAttack) {
       const rem = Number(activeCombatant?.turnResources?.extraAttacks?.remaining) || 1;
-      economyNoteHtml = `<div class="bg3-tt-economy is-extra">⚔️ Ekstra Saldırı hakkı harcar (${rem} hak kalan)</div>`;
+      economyNoteHtml = `<div class="bg3-tt-economy is-extra">⚔️ Uses Extra Attack (${rem} left)</div>`;
     }
 
     let html = '';
@@ -1660,10 +1660,10 @@
           </div>
           <span class="bg3-tt-slot-pill">${escapeHtml(meta.slotLabel)} • ${escapeHtml(access.costLabel)}</span>
         </div>
-        <div class="bg3-tt-row"><span class="bg3-tt-label">Saldırı Statı:</span><span class="bg3-tt-val">${escapeHtml(meta.statLabel)}</span></div>
-        <div class="bg3-tt-row"><span class="bg3-tt-label">İsabet Zarı:</span><span class="bg3-tt-val" style="color:#6ee7b7;">${escapeHtml(meta.attackBonusText)}</span></div>
-        <div class="bg3-tt-row"><span class="bg3-tt-label">Menzil:</span><span class="bg3-tt-val">${escapeHtml(meta.rangeText)}</span></div>
-        <div class="bg3-tt-dmg">💥 Hasar: ${escapeHtml(meta.damageFormulaText)}</div>
+        <div class="bg3-tt-row"><span class="bg3-tt-label">Attack Stat:</span><span class="bg3-tt-val">${escapeHtml(meta.statLabel)}</span></div>
+        <div class="bg3-tt-row"><span class="bg3-tt-label">To Hit:</span><span class="bg3-tt-val" style="color:#6ee7b7;">${escapeHtml(meta.attackBonusText)}</span></div>
+        <div class="bg3-tt-row"><span class="bg3-tt-label">Range:</span><span class="bg3-tt-val">${escapeHtml(meta.rangeText)}</span></div>
+        <div class="bg3-tt-dmg">💥 Damage: ${escapeHtml(meta.damageFormulaText)}</div>
         ${meta.saveDcText ? `<div class="bg3-tt-save">🎲 ${escapeHtml(meta.saveDcText)}</div>` : ''}
         ${propChips ? `<div class="bg3-tt-props">${propChips}</div>` : ''}
         ${meta.cooldownText ? `<div class="bg3-tt-cooldown" style="color:${actionObj.isOnCooldown ? '#f87171' : '#fcd34d'};">${escapeHtml(meta.cooldownText)}</div>` : ''}
@@ -1671,21 +1671,21 @@
       `;
     } else {
       const diceStr = formatPresetShortDice(actionObj);
-      const restLblMap = { per_turn: 'Her Tur', short_rest: 'Kısa Dinlenme', long_rest: 'Uzun Dinlenme' };
+      const restLblMap = { per_turn: 'Per Turn', short_rest: 'Short Rest', long_rest: 'Long Rest' };
       const kindLabel = actionObj.isItemAbility
-        ? `✨ ${actionObj.sourceItemName || 'Eşya Yeteneği'}`
+        ? `✨ ${actionObj.sourceItemName || 'Item Ability'}`
         : (actionObj.consumesSpellSlot
-            ? `Seviye ${actionObj.baseSpellLevel || 1} Büyü`
-            : (actionObj.attackType === 'spell' ? 'Cantrip' : 'Özel Yetenek'));
+            ? `Level ${actionObj.baseSpellLevel || 1} Spell`
+            : (actionObj.attackType === 'spell' ? 'Cantrip' : 'Special Ability'));
       const tgtText = targetingObj.targetType === 'aoe'
-        ? `Alan (${targetingObj.aoeRadius} Kare)`
-        : (targetingObj.targetType === 'multi' ? `Çoklu (${targetingObj.maxTargets} Hedef)` : 'Tek Hedef');
+        ? `AoE (${targetingObj.aoeRadius} Cells)`
+        : (targetingObj.targetType === 'multi' ? `Multi (${targetingObj.maxTargets} Targets)` : 'Single Target');
       let remainHtml = '';
       if (actionObj.isItemAbility) {
-        const restLbl = restLblMap[actionObj.restType] || 'Kısa Dinlenme';
+        const restLbl = restLblMap[actionObj.restType] || 'Short Rest';
         const cap = Math.max(1, Number(actionObj.maxCharges ?? 1));
         const rem = Number(actionObj.remainingCharges ?? cap);
-        remainHtml = `<div class="bg3-tt-row"><span class="bg3-tt-label">Eşya Şarjı:</span><span class="bg3-tt-val" style="color:${rem > 0 ? '#e9d5ff' : '#f87171'};">${rem} / ${cap} (${escapeHtml(restLbl)} • Slot Harcamaz)</span></div>`;
+        remainHtml = `<div class="bg3-tt-row"><span class="bg3-tt-label">Item Charges:</span><span class="bg3-tt-val" style="color:${rem > 0 ? '#e9d5ff' : '#f87171'};">${rem} / ${cap} (${escapeHtml(restLbl)} • No Spell Slot)</span></div>`;
       } else if (actionObj.consumesSpellSlot && activeCombatant) {
         const bLvl = Math.max(1, parseInt(actionObj.baseSpellLevel || 1, 10) || 1);
         const slots = activeCombatant.spell_slots || {};
@@ -1852,7 +1852,7 @@
       } else if (activeC && isMyActiveTurn(activeC)) {
         socket.emit('endMyTurn');
       } else {
-        showCombatWarningToast('⏳ Sadece kendi sıran geldiğinde turu bitirebilirsin!', true);
+        showCombatWarningToast('⏳ You can only end your turn when it is your turn!', true);
       }
     });
 
@@ -1939,22 +1939,22 @@
     if (!pop) return;
     const ctx = getActiveActorConsumablesContext();
     if (!ctx || ctx.items.length === 0) {
-      pop.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:4px;">Çantada sarf eşyası yok.</div>';
+      pop.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:4px;">No consumables in inventory.</div>';
       return;
     }
     const CMod = window.WebDndConsumables;
     pop.innerHTML = `
-      <div class="bg3-cons-pop-title">🎒 Çantadaki Sarf Eşyaları (${escapeHtml(ctx.liveEnt?.name || ctx.actorC?.name || '')})</div>
+      <div class="bg3-cons-pop-title">🎒 Consumables (${escapeHtml(ctx.liveEnt?.name || ctx.actorC?.name || '')})</div>
       ${ctx.items.map(({ entry, item }) => {
         const cd = CMod?.normalizeConsumableData ? CMod.normalizeConsumableData(item.consumable_data ?? item.consumableData) : {};
         const sub = cd.consumableType || 'potion';
-        const costLbl = cd.actionCost === 'bonus_action' ? 'Bonus' : (cd.actionCost === 'free' ? 'Serbest' : 'Aksiyon');
+        const costLbl = cd.actionCost === 'bonus_action' ? 'Bonus' : (cd.actionCost === 'free' ? 'Free' : 'Action');
         const specTxt = CMod?.formatConsumableShortSpec ? CMod.formatConsumableShortSpec(item) : costLbl;
         let btns = '';
         if (sub === 'potion') {
-          btns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-pop-cons="${escapeHtml(item.id)}" data-force-self="1">🧪 İç</button>`;
+          btns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-pop-cons="${escapeHtml(item.id)}" data-force-self="1">🧪 Drink</button>`;
           if (cd.targetType === 'single') {
-            btns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-pop-cons="${escapeHtml(item.id)}" title="Yakındaki müttefike uygula">🤝</button>`;
+            btns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-pop-cons="${escapeHtml(item.id)}" title="Use on nearby ally">🤝</button>`;
           }
         } else if (sub === 'scroll') {
           btns += `<button type="button" class="atk-mini-btn bg3-bag-btn is-use-consumable" data-pop-cons="${escapeHtml(item.id)}">📜 Oku</button>`;
@@ -2029,7 +2029,7 @@
       extraPill.classList.toggle('hidden', extraRem <= 0);
       if (extraRem > 0) {
         extraPill.textContent = `⚔️ ×${extraRem}`;
-        extraPill.title = `Kalan Ekstra Saldırı Hakkı: ${extraRem}`;
+        extraPill.title = `Extra Attacks Remaining: ${extraRem}`;
       }
     }
 
@@ -2050,14 +2050,14 @@
       textEl.classList.toggle('is-overflow', moveCur > moveMax);
     }
     if (moveGroup) {
-      moveGroup.title = `Tur Hareket Mesafesi: ${moveCur} / ${moveMax} ft (${moveCells} hücre)`;
+      moveGroup.title = `Movement Remaining: ${moveCur} / ${moveMax} ft (${moveCells} cells)`;
     }
 
     const dragBtn = document.getElementById('bg3-btn-dm-drag-mode');
     if (dragBtn) {
       const deduct = Boolean(window.__webdnd_dmDeductMovement);
-      dragBtn.textContent = deduct ? '👣 Bütçe' : '🕊️ Serbest';
-      dragBtn.title = deduct ? 'DM taşırken hareket bütçesinden düşülür' : 'DM serbest taşır (bütçe düşmez)';
+      dragBtn.textContent = deduct ? '👣 Budget' : '🕊️ Free';
+      dragBtn.title = deduct ? 'Deducts Movement when DM drags' : 'Free DM drag (ignores budget)';
       dragBtn.classList.toggle('is-deduct-drag', deduct);
       dragBtn.classList.toggle('is-free-drag', !deduct);
     }
@@ -2125,8 +2125,8 @@
         standUpBtn.disabled = !standInfo.canStandUp;
         standUpBtn.textContent = `🤸 Kalk (-${standInfo.cost}ft)`;
         standUpBtn.title = standInfo.canStandUp
-          ? `Yere Düşmüş (Prone) durumundan kalkmak için ${standInfo.cost} ft hareket harca`
-          : `Kalkmak için ${standInfo.cost} ft hareket gerekiyor (Mevcut: ${moveCur} ft)`;
+          ? `Spend ${standInfo.cost} ft Movement to stand up from Prone`
+          : `Need ${standInfo.cost} ft Movement to stand up (Current: ${moveCur} ft)`;
       }
     }
 
@@ -2138,7 +2138,7 @@
       concPill.classList.toggle('hidden', !activeConc);
       if (activeConc) {
         if (concSpellEl) concSpellEl.textContent = activeConc.spellName || 'Odaklanma';
-        concPill.title = `🔮 Odaklanma Aktif: ${activeConc.spellName || 'Büyü'} (Her hasarda DC = max(10, floor(Hasar/2)) CON Save)`;
+        concPill.title = `🔮 Concentrating on: ${activeConc.spellName || 'Spell'} (CON Save DC = max(10, floor(Dmg/2)) on damage)`;
         if (concDropBtn) {
           const canDrop = getIsDm() || isMyCombatant(activeCombatant);
           concDropBtn.classList.toggle('hidden', !canDrop);
@@ -2152,7 +2152,7 @@
         const durTxt = (eff.duration != null && eff.duration > 0) ? `${eff.duration}` : '∞';
         return window.WebDndConditions?.formatConditionRichTooltip
           ? window.WebDndConditions.formatConditionRichTooltip(eff)
-          : `${eff.label || eff.name || 'Durum'} (${durTxt})`;
+          : `${eff.label || eff.name || 'Condition'} (${durTxt})`;
       };
       const trunc = window.WebDndUiHelpers?.truncateBadgeList
         ? window.WebDndUiHelpers.truncateBadgeList(activeEffectsList, 3, fmtCondTip)
@@ -2188,7 +2188,7 @@
         const failEl = document.getElementById('bg3-ds-failure-pips');
         const rollBtn = document.getElementById('bg3-btn-roll-death-save');
         if (lblEl) {
-          lblEl.textContent = dsStatus === 'dead' ? '💀 Öldü' : (dsStatus === 'stabilized' ? '🕊️ Stabil (0 HP)' : '🩸 Yerde (0 HP)');
+          lblEl.textContent = dsStatus === 'dead' ? '💀 Dead' : (dsStatus === 'stabilized' ? '🕊️ Stabilized (0 HP)' : '🩸 Downed (0 HP)');
         }
         if (succEl) {
           succEl.innerHTML = [0, 1, 2].map(i => `<span class="token-death-dot is-succ ${i < succ ? 'is-filled' : ''}"></span>`).join('');
@@ -2201,8 +2201,8 @@
           rollBtn.classList.toggle('hidden', dsStatus !== 'downed');
           rollBtn.disabled = !canRoll;
           rollBtn.title = canRoll
-            ? 'Ölüm Kurtarma Zarı At (1d20 + Bless/Bane + Ekipman Save Bonus)'
-            : 'Yalnızca sırası gelen yere düşmüş karakter/DM zar atabilir';
+            ? 'Roll Death Saving Throw (1d20 + Bless/Bane + Save Bonus)'
+            : 'Only the active Downed combatant or DM can roll';
         }
       }
     }
@@ -2212,7 +2212,7 @@
       const canEnd = getIsDm() || isMyActiveTurn(activeCombatant);
       endBtn.disabled = !canEnd;
       endBtn.classList.toggle('is-disabled', !canEnd);
-      endBtn.title = canEnd ? 'Turu Bitir' : 'Sadece kendi sıran geldiğinde turu bitirebilirsin';
+      endBtn.title = canEnd ? 'End Turn' : 'You can only end your own turn';
     }
   }
 
@@ -2259,7 +2259,7 @@
       let tt = `${ca.name} (${access.costLabel})\n${ca.description}`;
       if (!access.canPlayerTurn) tt += `\n⏳ ${access.reason}`;
       else if (!access.allowed) tt += `\n🚫 ${access.reason}`;
-      else if (access.requiresOverride) tt += `\n⚠️ Kaynak tükendi — DM olarak zorla kullan`;
+      else if (access.requiresOverride) tt += `\n⚠️ Resource depleted — force as DM Override`;
       btn.title = tt;
 
       btn.addEventListener('click', (e) => {
@@ -2267,11 +2267,11 @@
         if (!combatState.active || !activeCombatant) return;
 
         if (!access.canPlayerTurn) {
-          showCombatWarningToast(`⏳ ${access.reason || 'Sıra sende değil!'}`, true);
+          showCombatWarningToast(`⏳ ${access.reason || 'It is not your turn!'}`, true);
           return;
         }
         if (!access.allowed) {
-          showCombatWarningToast(`🚫 ${access.reason || 'Kaynak tükendi!'}`, true);
+          showCombatWarningToast(`🚫 ${access.reason || 'Resource depleted!'}`, true);
           return;
         }
 
@@ -2293,7 +2293,7 @@
         };
 
         if (!window.__webdnd_targeting?.startTargeting) {
-          showCombatWarningToast('⚠️ Hedefleme modülü yüklenemedi.', true);
+          showCombatWarningToast('⚠️ Targeting module failed to load.', true);
           return;
         }
 
@@ -2347,7 +2347,7 @@
             combatActive: Boolean(combatState.active),
             isDmOverride: false
           })
-        : evaluateSlotResourceAccess({ id: 'common_jump', name: 'Zıpla (Jump)', actionCost: 'bonus_action' }, activeCombatant);
+        : evaluateSlotResourceAccess({ id: 'common_jump', name: 'Jump', actionCost: 'bonus_action' }, activeCombatant);
 
       const canMyTurn = isDm || isMyActiveTurn(activeCombatant);
       const jumpAllowed = Boolean(canMyTurn && (jumpEval.allowed || isDm));
@@ -2362,11 +2362,11 @@
 
       jBtn.innerHTML = `
         <span class="bg3-ca-icon">🦘</span>
-        <span class="bg3-ca-name">Zıpla</span>
+        <span class="bg3-ca-name">Jump</span>
         <span class="bg3-ca-cost-pip is-bonus">B+10ft</span>
       `;
-      let jTip = `Zıpla (Jump): ${jumpDist.maxFeet} ft / ${jumpDist.maxCells} kare${jumpDist.hasEnhancedLeap ? ' (3x Güçlü Sıçrayış)' : ''} • 1 Bonus + 10 ft Hareket`;
-      if (!canMyTurn) jTip += '\n⏳ Sıra sende değil!';
+      let jTip = `Jump: ${jumpDist.maxFeet} ft / ${jumpDist.maxCells} cells${jumpDist.hasEnhancedLeap ? ' (3x Enhanced Leap)' : ''} • 1 Bonus + 10 ft Movement`;
+      if (!canMyTurn) jTip += '\n⏳ It is not your turn!';
       else if (!jumpEval.allowed) jTip += `\n${isDm ? '⚠️ ' + jumpEval.reason + ' (DM Override ile kullanabilirsin)' : '🚫 ' + jumpEval.reason}`;
       jBtn.title = jTip;
 
@@ -2374,15 +2374,15 @@
         e.stopPropagation();
         if (!combatState.active || !activeCombatant) return;
         if (!canMyTurn) {
-          showCombatWarningToast('⏳ Şu anda senin turun değil!', true);
+          showCombatWarningToast('⏳ It is not your turn!', true);
           return;
         }
         if (!jumpAllowed) {
-          showCombatWarningToast(`🦘 ${jumpEval.reason || 'Zıplama şu an kullanılamaz!'}`, true);
+          showCombatWarningToast(`🦘 ${jumpEval.reason || 'Cannot Jump right now!'}`, true);
           return;
         }
         if (!window.__webdnd_targeting?.startJumpTargeting) {
-          showCombatWarningToast('⚠️ Zıplama hedefleme modülü yüklenemedi.', true);
+          showCombatWarningToast('⚠️ Jump targeting module failed to load.', true);
           return;
         }
         const atkObj = {
@@ -2656,23 +2656,23 @@
       const blockedByPlayerRule = !showDmPanelBtns && (combatState.active || shortRestRem <= 0);
       shortRestBtnEl.disabled = blockedByPlayerRule;
       shortRestBtnEl.title = !showDmPanelBtns && combatState.active
-        ? 'Savaş sırasında kısa dinlenme yapılamaz (DM yapabilir)'
+        ? 'Cannot take a Short Rest during Combat (DM override available)'
         : (!showDmPanelBtns && shortRestRem <= 0
-          ? 'Kısa dinlenme hakkı tükendi (0/' + maxShortRest + ') — Uzun Dinlenme gerekli'
-          : `Kısa Dinlenme (${shortRestRem}/${maxShortRest}): Yarı HP + Silah Yetenekleri + Warlock Slotları`);
+          ? 'No Short Rests remaining (0/' + maxShortRest + ') — Long Rest required'
+          : `Short Rest (${shortRestRem}/${maxShortRest}): Half HP + Weapon Actions + Pact Slots`);
     }
     if (shortRestPipsEl) {
       shortRestPipsEl.style.display = (canRest && !currentHotbarCombatant?.isMarker) ? 'inline-flex' : 'none';
       shortRestPipsEl.innerHTML = Array.from({ length: maxShortRest }, (_, idx) => `<span class="bg3-rest-pip ${idx < shortRestRem ? 'is-available' : ''}"></span>`).join('');
-      shortRestPipsEl.title = `Kalan Kısa Dinlenme Hakları: ${shortRestRem}/${maxShortRest}`;
+      shortRestPipsEl.title = `Short Rests Remaining: ${shortRestRem}/${maxShortRest}`;
     }
     if (longRestBtnEl) {
       longRestBtnEl.style.display = canRest ? '' : 'none';
       const blockedLong = !showDmPanelBtns && combatState.active;
       longRestBtnEl.disabled = blockedLong;
       longRestBtnEl.title = blockedLong
-        ? 'Savaş sırasında uzun dinlenme yapılamaz (DM yapabilir)'
-        : 'Uzun Dinlenme (Tam HP, Tüm Büyü Slotları, Tüm Kısa Dinlenme Hakları)';
+        ? 'Cannot take a Long Rest during Combat (DM override available)'
+        : 'Long Rest (Full HP, All Spell Slots, All Short Rests)';
     }
 
     // 2. Kuşanılan Silahlardan Otomatik Aksiyonlar & Silah Yetenekleri + Atanmış Büyü/Özel Presetler
@@ -2709,13 +2709,13 @@
         groups.push({ key: 'weapons', title: '⚔️ Silahlar & Yetenekleri', titleCls: '', items: weaponActions });
       }
       if ((activeHotbarCategory === 'all' || activeHotbarCategory === 'spells') && spellPresets.length > 0) {
-        groups.push({ key: 'spells', title: '✨ Büyüler', titleCls: 'is-spells', items: spellPresets });
+        groups.push({ key: 'spells', title: '✨ Spells', titleCls: 'is-spells', items: spellPresets });
       }
       if ((activeHotbarCategory === 'all' || activeHotbarCategory === 'items') && itemAbilities.length > 0) {
-        groups.push({ key: 'items', title: '✨ Eşya Yetenekleri', titleCls: 'is-items', items: itemAbilities });
+        groups.push({ key: 'items', title: '✨ Item Abilities', titleCls: 'is-items', items: itemAbilities });
       }
       if ((activeHotbarCategory === 'all' || activeHotbarCategory === 'custom') && customPresets.length > 0) {
-        groups.push({ key: 'custom', title: '⚡ Özel Presetler', titleCls: 'is-custom', items: customPresets });
+        groups.push({ key: 'custom', title: '⚡ Custom Presets', titleCls: 'is-custom', items: customPresets });
       }
 
       const allCombined = [...weaponActions, ...spellPresets, ...itemAbilities, ...customPresets];
@@ -2728,7 +2728,7 @@
           hotbarSlotsTrack.innerHTML = '';
           const notice = document.createElement('span');
           notice.className = 'bg3-hotbar-empty-notice';
-          notice.textContent = t('no_attacks_assigned_notice', {}, '⚠️ Bu sekmede gösterilecek aksiyon/büyü yok.');
+          notice.textContent = t('no_attacks_assigned_notice', {}, '⚠️ No actions or spells in this tab.');
           hotbarSlotsTrack.appendChild(notice);
         }
         updateHotbarDetailBanner(null, currentHotbarCombatant);
@@ -2841,15 +2841,15 @@
           if (preset.isItemAbility) {
             const maxC = Math.max(1, Number(preset.maxCharges ?? 1));
             const remC = Number(preset.remainingCharges ?? maxC);
-            cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge item-charge" title="Eşya Yeteneği Şarjı: ${remC}/${maxC}">${remC}/${maxC}</span>`;
+            cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge item-charge" title="Item Ability Charges: ${remC}/${maxC}">${remC}/${maxC}</span>`;
           } else if (preset.isWeaponAbility) {
             cornerBadgeHtml = access.cost === 'bonus_action'
-              ? `<span class="bg3-hotbar-corner-badge bonus" title="Bonus Aksiyon + Kısa Dinlenme">B</span>`
-              : `<span class="bg3-hotbar-corner-badge wa" title="Silah Yeteneği (Kısa Dinlenme)">⚡</span>`;
+              ? `<span class="bg3-hotbar-corner-badge bonus" title="Bonus Action + Short Rest">B</span>`
+              : `<span class="bg3-hotbar-corner-badge wa" title="Weapon Action (Short Rest)">⚡</span>`;
           } else if (access.cost === 'bonus_action' || preset.isOffHandAttack) {
-            cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge bonus" title="Bonus Aksiyon">B</span>`;
+            cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge bonus" title="Bonus Action">B</span>`;
           } else if (access.cost === 'reaction') {
-            cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge reaction" title="Tepki">R</span>`;
+            cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge reaction" title="Reaction">R</span>`;
           } else if (preset.consumesSpellSlot) {
             cornerBadgeHtml = `<span class="bg3-hotbar-corner-badge lvl">${preset.baseSpellLevel || 1}</span>`;
           } else if (preset.attackType === 'spell') {
@@ -2860,9 +2860,9 @@
 
           const costCornerDot = `<span class="bg3-hotbar-cost-dot ${costBadge.cls}" title="${escapeHtml(access.costLabel)}">${costBadge.code}</span>`;
           const extraCornerBadge = access.usedExtraAttack
-            ? `<span class="bg3-hotbar-extra-atk-dot" title="Ekstra Saldırı Hakkı Hazır">2×</span>`
+            ? `<span class="bg3-hotbar-extra-atk-dot" title="Extra Attack Ready">2×</span>`
             : '';
-          const cooldownTitle = preset.isItemAbility ? 'Şarj Tükendi (Dinlenme / DM Yenileme Gerekli)' : 'Kısa Dinlenme Gerekli';
+          const cooldownTitle = preset.isItemAbility ? 'No Charges (Rest / DM Recharge Required)' : 'Short Rest Required';
           const cooldownOverlay = preset.isOnCooldown ? `<span class="bg3-hotbar-cooldown-lock" title="${cooldownTitle}">🔒</span>` : '';
 
           slot.innerHTML = `
@@ -2892,8 +2892,8 @@
             if (p.isOnCooldown && !getIsDm()) {
               showCombatWarningToast(
                 p.isItemAbility
-                  ? `⏳ "${p.name}" şarjı tükendi. Dinlenin veya DM şarj yenilemesi isteyin.`
-                  : `⏳ "${p.name}" kullanıldı. Yenilemek için "⛺ Kısa Dinlenme" butonuna tıklayın.`,
+                  ? `⏳ "${p.name}" has no charges left. Rest or ask DM to recharge.`
+                  : `⏳ "${p.name}" is on cooldown. Take a Short Rest to refresh.`,
                 true
               );
               return;
@@ -2904,7 +2904,7 @@
               return;
             }
             if (!acc.allowed) {
-              showCombatWarningToast(`🚫 ${acc.reason || 'Kaynak tükendi!'}`, true);
+              showCombatWarningToast(`🚫 ${acc.reason || 'Resource depleted!'}`, true);
               return;
             }
 
@@ -2976,18 +2976,18 @@
         : { targetType: preset.targetType || (preset.isAoe ? 'aoe' : 'single'), maxTargets: preset.maxTargets || 1, aoeShape: preset.aoeShape || 'circle', aoeRadius: preset.aoeRadius || 2, allowDuplicateTargets: preset.allowDuplicateTargets !== false };
       targetingBadge.style.display = 'inline-flex';
       if (tCfg.targetType === 'aoe') {
-        const shapes = { circle: 'Daire', cone: 'Koni', line: 'Hat', square: 'Kare' };
-        targetingBadge.textContent = `💥 Alan: ${shapes[tCfg.aoeShape] || 'Daire'} (${tCfg.aoeRadius} Kare)`;
+        const shapes = { circle: 'Circle', cone: 'Cone', line: 'Line', square: 'Square' };
+        targetingBadge.textContent = `💥 AoE: ${shapes[tCfg.aoeShape] || 'Circle'} (${tCfg.aoeRadius} Cells)`;
         targetingBadge.style.background = 'rgba(239, 68, 68, 0.22)';
         targetingBadge.style.borderColor = '#ef4444';
         targetingBadge.style.color = '#fca5a5';
       } else if (tCfg.targetType === 'multi') {
-        targetingBadge.textContent = `🎯 Çoklu: Maks ${tCfg.maxTargets}${tCfg.allowDuplicateTargets ? ' (xN)' : ''}`;
+        targetingBadge.textContent = `🎯 Multi: Max ${tCfg.maxTargets}${tCfg.allowDuplicateTargets ? ' (xN)' : ''}`;
         targetingBadge.style.background = 'rgba(16, 185, 129, 0.22)';
         targetingBadge.style.borderColor = '#10b981';
         targetingBadge.style.color = '#6ee7b7';
       } else {
-        targetingBadge.textContent = '🎯 Tek Hedef';
+        targetingBadge.textContent = '🎯 Single Target';
         targetingBadge.style.background = 'rgba(148, 163, 184, 0.18)';
         targetingBadge.style.borderColor = 'rgba(148, 163, 184, 0.45)';
         targetingBadge.style.color = '#e2e8f0';
@@ -3003,30 +3003,30 @@
     }
 
     if (nameEl) {
-      nameEl.textContent = preset.name || 'Saldırı';
+      nameEl.textContent = preset.name || 'Attack';
     }
 
     if (typeBadge) {
       const meta = preset.bg3TooltipMeta;
       if (meta) {
         if (preset.isWeaponAbility) {
-          typeBadge.textContent = preset.isOnCooldown ? '🔒 Silah Yeteneği (Beklemede)' : '⚡ Silah Yeteneği';
+          typeBadge.textContent = preset.isOnCooldown ? '🔒 Weapon Action (Cooldown)' : '⚡ Weapon Action';
           typeBadge.style.background = preset.isOnCooldown ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.22)';
           typeBadge.style.borderColor = preset.isOnCooldown ? '#ef4444' : '#f59e0b';
           typeBadge.style.color = preset.isOnCooldown ? '#fca5a5' : '#fde68a';
         } else if ((getAE()?.normalizeActionCost?.(preset.actionCost) === 'bonus_action') || preset.actionCost === 'bonus' || preset.isOffHandAttack) {
-          typeBadge.textContent = '🔸 Bonus Aksiyon';
+          typeBadge.textContent = '🔸 Bonus Action';
           typeBadge.style.background = 'rgba(249, 115, 22, 0.22)';
           typeBadge.style.borderColor = '#f97316';
           typeBadge.style.color = '#fdba74';
         } else {
-          typeBadge.textContent = `⚔️ ${meta.weaponName || 'Silah Saldırısı'}`;
+          typeBadge.textContent = `⚔️ ${meta.weaponName || 'Weapon Attack'}`;
           typeBadge.style.background = 'rgba(234, 179, 8, 0.2)';
           typeBadge.style.borderColor = '#eab308';
           typeBadge.style.color = '#fde047';
         }
       } else if (preset.consumesSpellSlot) {
-        typeBadge.textContent = `✨ Seviye ${preset.baseSpellLevel || 1} Büyü`;
+        typeBadge.textContent = `✨ Level ${preset.baseSpellLevel || 1} Spell`;
         typeBadge.style.background = 'rgba(56, 189, 248, 0.2)';
         typeBadge.style.borderColor = '#38bdf8';
         typeBadge.style.color = '#7dd3fc';
@@ -3047,7 +3047,7 @@
     if (npcBadge) {
       if (isNpc) {
         npcBadge.style.display = 'inline-flex';
-        npcBadge.textContent = '✨ NPC: Sınırsız Büyü';
+        npcBadge.textContent = '✨ NPC: Unlimited Slots';
       } else {
         npcBadge.style.display = 'none';
       }
@@ -3059,7 +3059,7 @@
         diceEl.textContent = `🎲 ${meta.damageFormulaText}${meta.attackBonusText ? ` (${meta.attackBonusText})` : ''}`;
       } else {
         const dice = formatPresetShortDice(preset);
-        diceEl.textContent = dice ? `🎲 ${dice}` : '🎲 Doğrudan Etki';
+        diceEl.textContent = dice ? `🎲 ${dice}` : '🎲 Direct Effect';
       }
     }
 
@@ -3070,16 +3070,16 @@
         if (meta.rangeText) parts.push(`🎯 ${meta.rangeText}`);
         if (meta.statLabel) parts.push(`📊 ${meta.statLabel}`);
         if (meta.saveDcText) parts.push(`🎲 ${meta.saveDcText}`);
-        if (preset.halfDamageOnMiss) parts.push('½ Hasar');
+        if (preset.halfDamageOnMiss) parts.push('½ Damage');
       } else {
-        if (preset.deliveryType === 'melee') parts.push('⚔️ Yakın');
+        if (preset.deliveryType === 'melee') parts.push('⚔️ Melee');
         else if (preset.range) parts.push(`🎯 ${preset.range}m`);
         if (preset.isAoe) parts.push(`💥 Alan: ${preset.aoeRadius || 1}m`);
         if (preset.saveStat) parts.push(`🎲 DC ${preset.saveStat}`);
-        if (preset.autoHit) parts.push('🎯 Kesin İsabet');
+        if (preset.autoHit) parts.push('🎯 Auto-Hit');
         if (preset.halfDamageOnMiss) parts.push('½ Iska');
       }
-      rangeEl.textContent = parts.join(' | ') || '🎯 Doğrudan Hedef';
+      rangeEl.textContent = parts.join(' | ') || '🎯 Direct Target';
     }
 
     if (effectsEl) {
@@ -3093,18 +3093,18 @@
       }
       if (preset.statusEffectsToApply && preset.statusEffectsToApply.length > 0) {
         const statuses = preset.statusEffectsToApply.map(s => s.name || s.id).join(', ');
-        effParts.push(`⚡ Durum: ${statuses}`);
+        effParts.push(`⚡ Condition: ${statuses}`);
       }
       if (preset.spawnTerrainConfig) {
-        effParts.push('🌊 Alan/Zemin Yaratır');
+        effParts.push('🌊 Creates Surface');
       }
       if (preset.spawnTokenConfig) {
-        effParts.push('🐉 Yaratık Çağırır');
+        effParts.push('🐉 Summons Creature');
       }
       if (preset.description) {
         effParts.push(preset.description.slice(0, 95));
       }
-      effectsEl.textContent = effParts.join(' — ') || 'Seçildiğinde kuşanılır.';
+      effectsEl.textContent = effParts.join(' — ') || 'Click to select.';
     }
   }
 
@@ -3315,7 +3315,7 @@
         const preset = payload.preset;
         const access = evaluateSlotResourceAccess(preset, activeC);
         if (!access.allowed) {
-          showCombatWarningToast(`🚫 ${access.reason || 'Kaynak tükendi!'}`, true);
+          showCombatWarningToast(`🚫 ${access.reason || 'Resource depleted!'}`, true);
           return;
         }
 
@@ -3329,7 +3329,7 @@
           const entry = slots[String(chosenLvl)];
           const curSlot = entry && typeof entry === 'object' ? (parseInt(entry.current, 10) || 0) : (parseInt(slots[`lvl${chosenLvl}`], 10) || 0);
           if (strictRules && curSlot <= 0) {
-            showCombatWarningToast(`🚫 Seviye ${chosenLvl} büyü slotu kalmadı!`, true);
+            showCombatWarningToast(`🚫 No Lv.${chosenLvl} spell slots remaining!`, true);
             return;
           }
         }
@@ -3404,9 +3404,9 @@
             const atkRes = await res.json();
             if (!res.ok) {
               if (atkRes?.reasonCode === 'insufficient_hp_cost' || atkRes?.reasonCode === 'requires_target_condition') {
-                showCombatWarningToast(atkRes.error || 'Hedef/koşul şartı sağlanamadı!', true);
+                showCombatWarningToast(atkRes.error || 'Target requirement not met!', true);
               }
-              throw new Error(atkRes.error || 'Saldırı hatası');
+              throw new Error(atkRes.error || 'Attack error');
             }
             return { tgt, hitCount, atkBody, atkRes };
           } catch (err) {
@@ -3420,12 +3420,12 @@
           if (!entry) continue;
           const { tgt, hitCount, atkBody, atkRes } = entry;
           if (atkRes.countered) {
-            showCombatWarningToast(`✨ Karşı Büyü! ${atkRes.counteredBy || 'Rakip'} büyünü iptal etti!`, true);
+            showCombatWarningToast(`✨ Counterspell! ${atkRes.counteredBy || 'Enemy'} countered your spell!`, true);
             broadcastTargets.push({ type: tgt.type, id: tgt.id, name: tgt.name, count: 0, totalDamage: 0, totalHeal: 0, countered: true });
             continue;
           }
           if (atkRes.shieldTriggered) {
-            showCombatWarningToast(`🛡️ ${tgt.name || 'Hedef'} Kalkan (+5 AC) tepkisiyle karşıladı!`, false);
+            showCombatWarningToast(`🛡️ ${tgt.name || 'Target'} cast Shield (+5 AC)!`, false);
           }
 
           const isCrit = Array.isArray(atkRes.attacks) && atkRes.attacks.some(a => a.isCritical);
@@ -3476,9 +3476,9 @@
               castBatchId,
               attackOutcomes: outcomes,
               distanceCells: atkRes.distanceCells ?? null,
-              actionName: preset.turkishName || preset.englishName || preset.name || 'Saldırı',
-              attackerName: entity?.name || 'Saldıran',
-              targetName: tgt.name || tgt.data?.name || 'Hedef',
+              actionName: preset.englishName || preset.name || 'Attack',
+              attackerName: entity?.name || 'Attacker',
+              targetName: tgt.name || tgt.data?.name || 'Target',
               logDetails: atkRes.structuredLogDetails || atkRes.attacks?.[0]?.logDetails || null
             });
           }
@@ -3543,7 +3543,7 @@
           socket.emit('consumeCombatResource', {
             combatantId: activeC.id,
             actionCost: access.cost,
-            actionName: preset.name || 'Saldırı',
+            actionName: preset.name || 'Attack',
             isWeaponAutoAction: Boolean(preset.isWeaponAutoAction),
             isWeaponAbility: Boolean(preset.isWeaponAbility),
             isOffHandAttack: Boolean(preset.isOffHandAttack),
@@ -3574,8 +3574,8 @@
       if (currentHotbarSelectedPreset.isOnCooldown && !getIsDm()) {
         showCombatWarningToast(
           currentHotbarSelectedPreset.isItemAbility
-            ? `⏳ "${currentHotbarSelectedPreset.name}" şarjı tükendi. Dinlenin veya DM şarj yenilemesi isteyin.`
-            : `⏳ "${currentHotbarSelectedPreset.name}" kullanıldı. Yenilemek için "⛺ Kısa Dinlenme" butonuna tıklayın.`,
+            ? `⏳ "${currentHotbarSelectedPreset.name}" has no charges left. Rest or ask DM to recharge.`
+            : `⏳ "${currentHotbarSelectedPreset.name}" is on cooldown. Take a Short Rest to refresh.`,
           true
         );
         return;
@@ -3587,7 +3587,7 @@
         return;
       }
       if (!access.allowed) {
-        showCombatWarningToast(`🚫 ${access.reason || 'Kaynak tükendi!'}`, true);
+        showCombatWarningToast(`🚫 ${access.reason || 'Resource depleted!'}`, true);
         return;
       }
       if (getIsDm() && typeof window.__webdnd_equipAttackPreset === 'function') {
@@ -3986,19 +3986,19 @@
     const maxSr = Math.max(1, Number(refEntity?.max_short_rests ?? 2));
     if (gPips) {
       gPips.innerHTML = Array.from({ length: maxSr }, (_, i) => `<span class="bg3-rest-pip ${i < rem ? 'is-available' : ''}"></span>`).join('');
-      gPips.title = `Kalan Kısa Dinlenme Hakları: ${rem}/${maxSr}`;
+      gPips.title = `Short Rests Remaining: ${rem}/${maxSr}`;
     }
     if (gShortBtn) {
       const disShort = !isDmUser && (Boolean(combatState.active) || rem <= 0);
       gShortBtn.disabled = disShort;
       gShortBtn.title = !isDmUser && combatState.active
-        ? 'Savaş sırasında dinlenme yapılamaz'
-        : (!isDmUser && rem <= 0 ? 'Kısa dinlenme hakkı tükendi' : `Kısa Dinlenme (${rem}/${maxSr})`);
+        ? 'Cannot rest during Combat'
+        : (!isDmUser && rem <= 0 ? 'No Short Rests remaining' : `Short Rest (${rem}/${maxSr})`);
     }
     if (gLongBtn) {
       const disLong = !isDmUser && Boolean(combatState.active);
       gLongBtn.disabled = disLong;
-      gLongBtn.title = disLong ? 'Savaş sırasında uzun dinlenme yapılamaz' : 'Uzun Dinlenme';
+      gLongBtn.title = disLong ? 'Cannot take a Long Rest during Combat' : 'Long Rest';
     }
   }
 

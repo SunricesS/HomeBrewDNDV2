@@ -629,7 +629,7 @@ test('4. 3D Aura Engine: LoE wall blocking, passiveModifiers in preview, 2x diff
   // Anti-spoiler: boss marker sanitized for player hides secret item aura name/ID, keeps color & radius & modifiers
   const sanitizedBoss = sanitizeMarkerForRole(h.state.markers.m_boss, false);
   assert.ok(Array.isArray(sanitizedBoss.activeAuras) && sanitizedBoss.activeAuras.length === 1);
-  assert.equal(sanitizedBoss.activeAuras[0].name, 'Çevre Aurası');
+  assert.equal(sanitizedBoss.activeAuras[0].name, 'Aura');
   assert.notEqual(sanitizedBoss.activeAuras[0].id, 'secret_boss_aura');
   assert.equal(sanitizedBoss.activeAuras[0].isHiddenSource, true);
 

@@ -104,7 +104,7 @@ test('Phase 3: computeActionPreview prioritizes Immunity (🛡️ Bağışık) o
   };
   const firePreview = combatPreview.computeActionPreview({ attacker: caster, target: fireElemental, action: fireball });
   assert.equal(firePreview.status, 'immune');
-  assert.equal(firePreview.badgeText, '🛡️ Bağışık');
+  assert.equal(firePreview.badgeText, '🛡️ Immune');
   assert.equal(firePreview.tone, 'immune');
 
   // 2. Durum Bağışıklığı (hasarsız Büyülenme/Charm büyüsü vs Charmed bağışıklığı)
@@ -125,7 +125,7 @@ test('Phase 3: computeActionPreview prioritizes Immunity (🛡️ Bağışık) o
   };
   const charmPreview = combatPreview.computeActionPreview({ attacker: caster, target: elfTarget, action: charmSpell });
   assert.equal(charmPreview.status, 'immune');
-  assert.equal(charmPreview.badgeText, '🛡️ Bağışık');
+  assert.equal(charmPreview.badgeText, '🛡️ Immune');
 
   // 3. Karma Hasar (Slashing + Fire) vs Fire Immune → İmmün değil, normal yüzde + "Ateş: Bağışık" alt etiketi
   const flamingSword = {
@@ -144,7 +144,7 @@ test('Phase 3: computeActionPreview prioritizes Immunity (🛡️ Bağışık) o
   });
   assert.equal(mixedPreview.status, 'ok');
   assert.ok(typeof mixedPreview.chancePct === 'number' && mixedPreview.chancePct > 0);
-  assert.ok(mixedPreview.subTags.some(t => t.includes('Ateş: Bağışık')));
+  assert.ok(mixedPreview.subTags.some(t => t.includes('Fire: Immune')));
 
   // 4. Magic Missile vs Shielded (+5 AC & Büyülü Ok bağışıklığı)
   const shieldedTarget = {
@@ -162,18 +162,18 @@ test('Phase 3: computeActionPreview prioritizes Immunity (🛡️ Bağışık) o
   };
   const mmPreview = combatPreview.computeActionPreview({ attacker: caster, target: shieldedTarget, action: magicMissile });
   assert.equal(mmPreview.status, 'immune');
-  assert.equal(mmPreview.badgeText, '🛡️ Bağışık');
+  assert.equal(mmPreview.badgeText, '🛡️ Immune');
 
   // 5. Direnç / Zayıflık alt etiketi
   const frostTarget = { id: 'm4', dex: 12, vulnerabilities: ['fire'], activeEffects: [] };
   const vulnPreview = combatPreview.computeActionPreview({ attacker: caster, target: frostTarget, action: fireball });
   assert.equal(vulnPreview.status, 'ok');
-  assert.ok(vulnPreview.subTags.includes('2x Zayıf'));
+  assert.ok(vulnPreview.subTags.includes('Vulnerable (2x)'));
 
   // 6. Engeller: Ölü / Görüş Engelli / Menzil Dışı
-  assert.equal(combatPreview.computeActionPreview({ attacker: caster, target: { ...fireElemental, isDead: true }, action: fireball }).badgeText, '💀 Ölü');
-  assert.equal(combatPreview.computeActionPreview({ attacker: caster, target: fireElemental, action: fireball, hasLineOfSight: false }).badgeText, '🧱 Görüş Engelli');
-  assert.equal(combatPreview.computeActionPreview({ attacker: caster, target: fireElemental, action: fireball, inRange: false }).badgeText, '📏 Menzil Dışı');
+  assert.equal(combatPreview.computeActionPreview({ attacker: caster, target: { ...fireElemental, isDead: true }, action: fireball }).badgeText, '💀 Dead');
+  assert.equal(combatPreview.computeActionPreview({ attacker: caster, target: fireElemental, action: fireball, hasLineOfSight: false }).badgeText, '🧱 Line of Sight Blocked');
+  assert.equal(combatPreview.computeActionPreview({ attacker: caster, target: fireElemental, action: fireball, inRange: false }).badgeText, '📏 Out of Range');
 });
 
 test('Phase 3: computeActionPreview applies Paralyzed auto-crit/auto-fail, Prone distance rules, and Adv+Disadv cancellation', () => {
@@ -205,7 +205,7 @@ test('Phase 3: computeActionPreview applies Paralyzed auto-crit/auto-fail, Prone
   const paraMelee = combatPreview.computeActionPreview({ attacker: warrior, target: paralyzed, action: meleeStrike, distanceCells: 1 });
   assert.equal(paraMelee.autoCrit, true);
   assert.equal(paraMelee.advantageState, 'advantage');
-  assert.ok(paraMelee.subTags.includes('💥 Oto-Kritik'));
+  assert.ok(paraMelee.subTags.includes('💥 Auto-Crit'));
 
   const dexSaveSpell = {
     id: 'sacred_flame',
@@ -245,7 +245,7 @@ test('Phase 3: rollChannelDamage returns rawDamage, multiplier, modifierTag and 
   assert.equal(res.rawDamage, 12); // 4 + 5 + 3
   assert.equal(res.multiplier, 0.5);
   assert.equal(res.damage, 6);
-  assert.equal(res.modifierTag, 'Direnç ½');
+  assert.equal(res.modifierTag, 'Resistant (½)');
   assert.match(res.formula, /2d6 \[4 \+ 5\] \+3/);
 });
 
