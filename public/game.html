@@ -333,6 +333,9 @@
                 </div>
             </div>
 
+            <!-- Shared 3D Polyhedral Dice Stage Overlay -->
+            <div id="bg3-dice-stage-overlay" class="bg3-dice-stage-overlay hidden" aria-live="polite"></div>
+
             <!-- Bottom Left Trigger Button -->
             <button id="combat-mode-toggle-btn" class="combat-mode-floating-btn"
                 title="Toggle Combat Mode (Shortcut: Shift+C)" data-i18n-title="combat_mode_btn_title">
@@ -734,210 +737,294 @@
             <button id="btn-dm-toggle-combat" class="hidden" style="display:none !important;" aria-hidden="true"></button>
             <button id="btn-update-dm-pen" class="hidden" style="display:none !important;" aria-hidden="true"></button>
 
-            <!-- DM Tools Wrapper (Maintains compatibility with client.js role check) -->
-            <div id="dm-tools" class="hidden dm-tools-section" style="padding:0; margin:0; border:none; background:transparent;">
+            <!-- ==================== TAB 1: 🎲 ZAR & LOG (Shared for Players & DM) ==================== -->
+            <div class="panel-tab-content" data-tab-content="dice-log">
+                <p style="margin: 4px 0 10px 0; font-size: 12px; color: var(--text-muted);"><span data-i18n="status_label">Status:</span> <span id="status" data-i18n="connecting">Connecting...</span></p>
 
-                <!-- ==================== TAB 1: 🎲 ZAR & LOG ==================== -->
-                <div class="panel-tab-content" data-tab-content="dice-log">
-                    <p style="margin: 4px 0 10px 0; font-size: 12px; color: var(--text-muted);"><span data-i18n="status_label">Status:</span> <span id="status" data-i18n="connecting">Connecting...</span></p>
-                    
-                    <!-- Module: quick-dice -->
-                    <div class="panel-module" id="module-quick-dice" data-module-id="quick-dice">
-                        <div class="panel-module-header">
-                            <div class="panel-module-title-group">
-                                <span class="panel-module-drag-handle" title="Reorder (Drag)">⋮⋮</span>
-                                <span class="panel-module-icon">🎲</span>
-                                <span class="panel-module-title" data-i18n="module_quick_dice">Quick Dice Pool</span>
-                                
-                            </div>
-                            <div class="panel-module-actions">
-                                <button type="button" class="module-action-btn module-reorder-up" title="Move Up">▲</button>
-                                <button type="button" class="module-action-btn module-reorder-down" title="Move Down">▼</button>
-                                <button type="button" class="module-action-btn module-popout-btn" title="Pop Out Window">↗</button>
-                                <button type="button" class="module-action-btn module-collapse-btn" title="Expand / Collapse">▾</button>
-                            </div>
+                <!-- Module: quick-dice -->
+                <div class="panel-module" id="module-quick-dice" data-module-id="quick-dice">
+                    <div class="panel-module-header">
+                        <div class="panel-module-title-group">
+                            <span class="panel-module-drag-handle" title="Reorder (Drag)">⋮⋮</span>
+                            <span class="panel-module-icon">🎲</span>
+                            <span class="panel-module-title" data-i18n="module_quick_dice">Quick Dice Pool</span>
                         </div>
-                        <div class="panel-module-body">
-                            
-  <div id="dice-panel" class="dice-panel" style="padding:0; margin:0; justify-content:center;">
-    <button class="dice-btn" data-dice="4">d4</button>
-    <button class="dice-btn" data-dice="6">d6</button>
-    <button class="dice-btn" data-dice="8">d8</button>
-    <button class="dice-btn" data-dice="10">d10</button>
-    <button class="dice-btn" data-dice="12">d12</button>
-    <button class="dice-btn" data-dice="20">d20</button>
-  </div>
-
-                        </div>
-                        <div class="panel-module-docked-notice hidden">
-                            <span>📍 This module is open as a floating window.</span>
-                            <button type="button" class="btn-dock-back-inline">Panele Geri Al</button>
+                        <div class="panel-module-actions">
+                            <button type="button" class="module-action-btn module-reorder-up" title="Move Up">▲</button>
+                            <button type="button" class="module-action-btn module-reorder-down" title="Move Down">▼</button>
+                            <button type="button" class="module-action-btn module-popout-btn" title="Pop Out Window">↗</button>
+                            <button type="button" class="module-action-btn module-collapse-btn" title="Expand / Collapse">▾</button>
                         </div>
                     </div>
-                    
-                    <!-- Module: game-logs -->
-                    <div class="panel-module" id="module-game-logs" data-module-id="game-logs">
-                        <div class="panel-module-header">
-                            <div class="panel-module-title-group">
-                                <span class="panel-module-drag-handle" title="Reorder (Drag)">⋮⋮</span>
-                                <span class="panel-module-icon">📜</span>
-                                <span class="panel-module-title" data-i18n="module_game_logs">Game Logs</span>
-                                
-                            </div>
-                            <div class="panel-module-actions">
-                                <button type="button" class="module-action-btn module-reorder-up" title="Move Up">▲</button>
-                                <button type="button" class="module-action-btn module-reorder-down" title="Move Down">▼</button>
-                                <button type="button" class="module-action-btn module-popout-btn" title="Pop Out Window">↗</button>
-                                <button type="button" class="module-action-btn module-collapse-btn" title="Expand / Collapse">▾</button>
-                            </div>
+                    <div class="panel-module-body">
+                        <div id="dice-panel" class="dice-panel dice-pool-grid" style="padding:0; margin:0;">
+                            <button type="button" class="dice-btn dice-poly-btn" data-dice="4" title="Left-click: Add d4 • Right-click: Instant Roll d4">
+                                <span class="dice-btn-count hidden"></span>
+                                <svg class="dice-poly-svg" viewBox="0 0 36 36" aria-hidden="true">
+                                    <polygon points="18,4 32,29 4,29" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                                    <line x1="18" y1="4" x2="18" y2="29" stroke="currentColor" stroke-width="1" stroke-opacity="0.35"/>
+                                </svg>
+                                <span class="dice-poly-label">D4</span>
+                            </button>
+                            <button type="button" class="dice-btn dice-poly-btn" data-dice="6" title="Left-click: Add d6 • Right-click: Instant Roll d6">
+                                <span class="dice-btn-count hidden"></span>
+                                <svg class="dice-poly-svg" viewBox="0 0 36 36" aria-hidden="true">
+                                    <rect x="6" y="6" width="24" height="24" rx="4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
+                                    <line x1="6" y1="14" x2="30" y2="14" stroke="currentColor" stroke-width="1" stroke-opacity="0.28"/>
+                                </svg>
+                                <span class="dice-poly-label">D6</span>
+                            </button>
+                            <button type="button" class="dice-btn dice-poly-btn" data-dice="8" title="Left-click: Add d8 • Right-click: Instant Roll d8">
+                                <span class="dice-btn-count hidden"></span>
+                                <svg class="dice-poly-svg" viewBox="0 0 36 36" aria-hidden="true">
+                                    <polygon points="18,3 32,18 18,33 4,18" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                                    <line x1="4" y1="18" x2="32" y2="18" stroke="currentColor" stroke-width="1" stroke-opacity="0.35"/>
+                                </svg>
+                                <span class="dice-poly-label">D8</span>
+                            </button>
+                            <button type="button" class="dice-btn dice-poly-btn" data-dice="10" title="Left-click: Add d10 • Right-click: Instant Roll d10">
+                                <span class="dice-btn-count hidden"></span>
+                                <svg class="dice-poly-svg" viewBox="0 0 36 36" aria-hidden="true">
+                                    <polygon points="18,3 31,14 26,30 18,33 10,30 5,14" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                                    <polyline points="5,14 18,22 31,14" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.38"/>
+                                </svg>
+                                <span class="dice-poly-label">D10</span>
+                            </button>
+                            <button type="button" class="dice-btn dice-poly-btn" data-dice="12" title="Left-click: Add d12 • Right-click: Instant Roll d12">
+                                <span class="dice-btn-count hidden"></span>
+                                <svg class="dice-poly-svg" viewBox="0 0 36 36" aria-hidden="true">
+                                    <polygon points="18,3 30,9 33,22 25,32 11,32 3,22 6,9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                                    <polygon points="18,10 26,15 23,24 13,24 10,15" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.38"/>
+                                </svg>
+                                <span class="dice-poly-label">D12</span>
+                            </button>
+                            <button type="button" class="dice-btn dice-poly-btn" data-dice="20" title="Left-click: Add d20 • Right-click: Instant Roll d20">
+                                <span class="dice-btn-count hidden"></span>
+                                <svg class="dice-poly-svg" viewBox="0 0 36 36" aria-hidden="true">
+                                    <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                                    <polygon points="18,8 27,23 9,23" fill="none" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.48"/>
+                                </svg>
+                                <span class="dice-poly-label">D20</span>
+                            </button>
                         </div>
-                        <div class="panel-module-body">
-                            <div id="combat-log-filters" class="clog-filters-bar">
-                                <button type="button" class="clog-filter-btn active" data-filter="all">All</button>
-                                <button type="button" class="clog-filter-btn" data-filter="attack" title="Attacks &amp; Spells">⚔️ Attacks</button>
-                                <button type="button" class="clog-filter-btn" data-filter="damage_heal" title="Damage &amp; Healing">💥 Dmg/Heal</button>
-                                <button type="button" class="clog-filter-btn" data-filter="status_conc" title="Conditions, Concentration &amp; Rest">✨ Status/Conc</button>
-                                <button type="button" class="clog-filter-btn" data-filter="reaction_death" title="Reactions &amp; Death Saves">⚡ React/Death</button>
-                                <button type="button" id="btn-clear-combat-logs" class="clog-clear-btn" title="Clear Log">🧹</button>
-                            </div>
-  <ul id="logs" style="margin:0; padding:8px 10px; min-height:180px; max-height:420px; overflow-y:auto;">
-    <li data-i18n="logs_waiting">Waiting for room...</li>
-  </ul>
 
+                        <div id="dice-pool-preview-bar" class="dice-pool-preview-bar">
+                            <span id="dice-pool-formula" class="dice-pool-formula">Select dice to build a pool</span>
+                            <span class="dice-pool-hint">L-Click: +1 &bull; R-Click: Instant</span>
                         </div>
-                        <div class="panel-module-docked-notice hidden">
-                            <span>📍 This module is open as a floating window.</span>
-                            <button type="button" class="btn-dock-back-inline">Panele Geri Al</button>
+
+                        <div class="dice-controls-row">
+                            <div class="dice-mod-control" title="Roll Modifier (-20 to +20)">
+                                <span class="dice-ctrl-label">Mod</span>
+                                <button type="button" id="dice-mod-minus" class="dice-mod-step-btn" aria-label="Decrease Modifier">-</button>
+                                <input type="number" id="dice-mod-input" class="dice-mod-input" min="-20" max="20" value="0" aria-label="Roll Modifier">
+                                <button type="button" id="dice-mod-plus" class="dice-mod-step-btn" aria-label="Increase Modifier">+</button>
+                            </div>
+                            <div id="dice-mode-group" class="dice-mode-group" role="group" aria-label="d20 Roll Mode">
+                                <button type="button" class="dice-mode-btn active" data-dice-mode="normal" title="Normal Roll">Normal</button>
+                                <button type="button" class="dice-mode-btn" data-dice-mode="adv" title="Advantage (d20 rolls 2, keeps highest)">Adv</button>
+                                <button type="button" class="dice-mode-btn" data-dice-mode="dis" title="Disadvantage (d20 rolls 2, keeps lowest)">Dis</button>
+                            </div>
+                        </div>
+
+                        <div class="dice-options-row">
+                            <button type="button" id="dice-secret-toggle-btn" class="dice-opt-btn dm-only" title="Secret DM Roll (visible only to DM)" aria-pressed="false">🔒 Secret</button>
+                            <div class="dice-theme-wrap" id="dice-theme-wrap">
+                                <button type="button" id="dice-theme-btn" class="dice-opt-btn" aria-expanded="false" title="Customize 3D Dice Theme &amp; Animations">🎨 Theme</button>
+                                <div id="bg3-dice-theme-popover" class="bg3-dice-theme-popover hidden" role="dialog" aria-label="3D Dice Theme Settings">
+                                    <div class="dice-theme-pop-header">
+                                        <span class="dice-theme-pop-title">🎲 3D Dice Theme</span>
+                                        <label class="dice-anim-toggle" title="Enable or disable 3D tumble animations">
+                                            <input type="checkbox" id="dice-anim-toggle-cb" checked>
+                                            <span>3D Animations</span>
+                                        </label>
+                                    </div>
+                                    <div id="dice-theme-swatches" class="dice-theme-swatches"></div>
+                                    <div id="dice-custom-colors-row" class="dice-custom-colors-row hidden">
+                                        <label class="dice-color-field">
+                                            <span>Face Color</span>
+                                            <input type="color" id="dice-custom-face-color" value="#2A3548">
+                                        </label>
+                                        <label class="dice-color-field">
+                                            <span>Number Color</span>
+                                            <input type="color" id="dice-custom-number-color" value="#E6C278">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dice-pool-actions">
+                                <button type="button" id="btn-dice-pool-clear" class="dice-action-btn is-clear" title="Clear Dice Pool">Clear</button>
+                                <button type="button" id="btn-dice-pool-roll" class="dice-action-btn is-roll" title="Roll Selected Dice Pool">🎲 Roll</button>
+                            </div>
                         </div>
                     </div>
-
-                    <!-- Module: shortcuts-guide -->
-                    <div class="panel-module" id="module-shortcuts-guide" data-module-id="shortcuts-guide">
-                        <div class="panel-module-header">
-                            <div class="panel-module-title-group">
-                                <span class="panel-module-drag-handle" title="Reorder (Drag)">⋮⋮</span>
-                                <span class="panel-module-icon">⌨️</span>
-                                <span class="panel-module-title" data-i18n="module_shortcuts_guide">Shortcuts &amp; Guide</span>
-                            </div>
-                            <div class="panel-module-actions">
-                                <button type="button" class="module-action-btn module-reorder-up" title="Move Up">▲</button>
-                                <button type="button" class="module-action-btn module-reorder-down" title="Move Down">▼</button>
-                                <button type="button" class="module-action-btn module-popout-btn" title="Pop Out Window">↗</button>
-                                <button type="button" class="module-action-btn module-collapse-btn" title="Expand / Collapse">▾</button>
-                            </div>
-                        </div>
-                        <div class="panel-module-body">
-                            <div class="shortcuts-search-wrap">
-                                <input type="text" id="shortcuts-search-input" class="shortcuts-search-input" placeholder="Search shortcuts..." data-i18n-placeholder="shortcuts_search_placeholder">
-                            </div>
-                            <div class="shortcuts-list-container" id="shortcuts-list-container">
-                                <!-- Grup 1: Hızlı Aksiyonlar & Palet -->
-                                <div class="shortcuts-group">
-                                    <div class="shortcuts-group-title" data-i18n="shortcuts_group_general">⚡ Quick Actions &amp; Palette</div>
-                                    
-                                    <div class="shortcut-item" data-keywords="ctrl k command palette komut paleti canavar summon monster">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">Ctrl</kbd> + <kbd class="kbd-badge">K</kbd></div>
-                                        <div class="shortcut-desc">Quick Command Palette &amp; Summon</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="ctrl click sol tik hedef secim multi target">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">Ctrl</kbd> + <kbd class="kbd-badge">Left Click</kbd></div>
-                                        <div class="shortcut-desc">Multi-Select / Deselect Attack Target</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="sag tik right click menu context token kaldir">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">Right Click</kbd></div>
-                                        <div class="shortcut-desc">Token Context Menu (Conditions, Size, Remove)</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="f6 layout düzen konum taşı yerleştir sürükle drag position">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">F6</kbd></div>
-                                        <div class="shortcut-desc" data-i18n="shortcut_layout_editor">Layout Editor — drag to reposition &amp; scale HUD widgets</div>
-                                    </div>
-                                </div>
-
-                                <!-- Grup 2: Savaş & Tur Yönetimi -->
-                                <div class="shortcuts-group">
-                                    <div class="shortcuts-group-title" data-i18n="shortcuts_group_combat">⚔️ Combat &amp; Turn Management</div>
-                                    
-                                    <div class="shortcut-item" data-keywords="shift c combat savas modu baslat">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">Shift</kbd> + <kbd class="kbd-badge">C</kbd></div>
-                                        <div class="shortcut-desc">Start / End Combat Mode (DM)</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="n next turn siradaki tur">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">N</kbd></div>
-                                        <div class="shortcut-desc">Advance to Next Turn (DM)</div>
-                                    </div>
-                                </div>
-
-                                <!-- Grup 3: Kamera & Gezinme -->
-                                <div class="shortcuts-group">
-                                    <div class="shortcuts-group-title" data-i18n="shortcuts_group_camera">🗺️ Kamera & Gezinme</div>
-                                    
-                                    <div class="shortcut-item" data-keywords="space pan kaydirma harita">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">Space</kbd> <span class="shortcut-subtext">(Hold)</span></div>
-                                        <div class="shortcut-desc">Temporary Map Pan</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="+ = yakinlastir zoom in">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">+</kbd> / <kbd class="kbd-badge">=</kbd></div>
-                                        <div class="shortcut-desc">Zoom In</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="- uzaklastir zoom out">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">-</kbd></div>
-                                        <div class="shortcut-desc">Zoom Out</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="0 reset zoom sifirla 100">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">0</kbd></div>
-                                        <div class="shortcut-desc">Reset Zoom (100%)</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="f fit sigdir ekran harita">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">F</kbd></div>
-                                        <div class="shortcut-desc">Fit Map to View</div>
-                                    </div>
-                                </div>
-
-                                <!-- Grup 4: Çizim Araçları -->
-                                <div class="shortcuts-group">
-                                    <div class="shortcuts-group-title" data-i18n="shortcuts_group_draw">🎨 Drawing Tools</div>
-                                    
-                                    <div class="shortcut-item" data-keywords="ctrl z undo geri al cizim">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">Ctrl</kbd> + <kbd class="kbd-badge">Z</kbd></div>
-                                        <div class="shortcut-desc">Undo Last Drawing</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="h pan el araci gezin">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">H</kbd></div>
-                                        <div class="shortcut-desc">Hand / Pan Tool</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="p pen kalem serbest cizim">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">P</kbd></div>
-                                        <div class="shortcut-desc">Serbest Kalem (Freehand Pen)</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="l line duz cizgi">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">L</kbd></div>
-                                        <div class="shortcut-desc">Straight Line</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="a arrow ok yon cizim">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">A</kbd></div>
-                                        <div class="shortcut-desc">Direction Arrow</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="r rect dikdortgen kutu">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">R</kbd></div>
-                                        <div class="shortcut-desc">Rectangle (Box/Rect)</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="c circle daire cember">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">C</kbd></div>
-                                        <div class="shortcut-desc">Circle / Circular Area</div>
-                                    </div>
-                                    <div class="shortcut-item" data-keywords="e eraser silgi sil">
-                                        <div class="shortcut-keys"><kbd class="kbd-badge">E</kbd></div>
-                                        <div class="shortcut-desc">Silgi (Eraser)</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="panel-module-docked-notice hidden">
-                            <span>📍 This module is open as a floating window.</span>
-                            <button type="button" class="btn-dock-back-inline">Panele Geri Al</button>
-                        </div>
+                    <div class="panel-module-docked-notice hidden">
+                        <span>📍 This module is open as a floating window.</span>
+                        <button type="button" class="btn-dock-back-inline">Panele Geri Al</button>
                     </div>
                 </div>
+
+                <!-- Module: game-logs -->
+                <div class="panel-module" id="module-game-logs" data-module-id="game-logs">
+                    <div class="panel-module-header">
+                        <div class="panel-module-title-group">
+                            <span class="panel-module-drag-handle" title="Reorder (Drag)">⋮⋮</span>
+                            <span class="panel-module-icon">📜</span>
+                            <span class="panel-module-title" data-i18n="module_game_logs">Game Logs</span>
+                        </div>
+                        <div class="panel-module-actions">
+                            <button type="button" class="module-action-btn module-reorder-up" title="Move Up">▲</button>
+                            <button type="button" class="module-action-btn module-reorder-down" title="Move Down">▼</button>
+                            <button type="button" class="module-action-btn module-popout-btn" title="Pop Out Window">↗</button>
+                            <button type="button" class="module-action-btn module-collapse-btn" title="Expand / Collapse">▾</button>
+                        </div>
+                    </div>
+                    <div class="panel-module-body">
+                        <div id="combat-log-filters" class="clog-filters-bar">
+                            <button type="button" class="clog-filter-btn active" data-filter="all">All</button>
+                            <button type="button" class="clog-filter-btn" data-filter="dice" title="Dice Rolls">🎲 Dice</button>
+                            <button type="button" class="clog-filter-btn" data-filter="attack" title="Attacks &amp; Spells">⚔️ Attacks</button>
+                            <button type="button" class="clog-filter-btn" data-filter="damage_heal" title="Damage &amp; Healing">💥 Dmg/Heal</button>
+                            <button type="button" class="clog-filter-btn" data-filter="status_conc" title="Conditions, Concentration &amp; Rest">✨ Status/Conc</button>
+                            <button type="button" class="clog-filter-btn" data-filter="reaction_death" title="Reactions &amp; Death Saves">⚡ React/Death</button>
+                            <button type="button" id="btn-clear-combat-logs" class="clog-clear-btn" title="Clear Log">🧹</button>
+                        </div>
+                        <ul id="logs" style="margin:0; padding:8px 10px; min-height:180px; max-height:420px; overflow-y:auto;">
+                            <li data-i18n="logs_waiting">Waiting for room...</li>
+                        </ul>
+                    </div>
+                    <div class="panel-module-docked-notice hidden">
+                        <span>📍 This module is open as a floating window.</span>
+                        <button type="button" class="btn-dock-back-inline">Panele Geri Al</button>
+                    </div>
+                </div>
+
+                <!-- Module: shortcuts-guide -->
+                <div class="panel-module" id="module-shortcuts-guide" data-module-id="shortcuts-guide">
+                    <div class="panel-module-header">
+                        <div class="panel-module-title-group">
+                            <span class="panel-module-drag-handle" title="Reorder (Drag)">⋮⋮</span>
+                            <span class="panel-module-icon">⌨️</span>
+                            <span class="panel-module-title" data-i18n="module_shortcuts_guide">Shortcuts &amp; Guide</span>
+                        </div>
+                        <div class="panel-module-actions">
+                            <button type="button" class="module-action-btn module-reorder-up" title="Move Up">▲</button>
+                            <button type="button" class="module-action-btn module-reorder-down" title="Move Down">▼</button>
+                            <button type="button" class="module-action-btn module-popout-btn" title="Pop Out Window">↗</button>
+                            <button type="button" class="module-action-btn module-collapse-btn" title="Expand / Collapse">▾</button>
+                        </div>
+                    </div>
+                    <div class="panel-module-body">
+                        <div class="shortcuts-search-wrap">
+                            <input type="text" id="shortcuts-search-input" class="shortcuts-search-input" placeholder="Search shortcuts..." data-i18n-placeholder="shortcuts_search_placeholder">
+                        </div>
+                        <div class="shortcuts-list-container" id="shortcuts-list-container">
+                            <!-- Grup 1: Hızlı Aksiyonlar & Palet -->
+                            <div class="shortcuts-group">
+                                <div class="shortcuts-group-title" data-i18n="shortcuts_group_general">⚡ Quick Actions &amp; Palette</div>
+                                <div class="shortcut-item" data-keywords="ctrl k command palette komut paleti canavar summon monster">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">Ctrl</kbd> + <kbd class="kbd-badge">K</kbd></div>
+                                    <div class="shortcut-desc">Quick Command Palette &amp; Summon</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="ctrl click sol tik hedef secim multi target">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">Ctrl</kbd> + <kbd class="kbd-badge">Left Click</kbd></div>
+                                    <div class="shortcut-desc">Multi-Select / Deselect Attack Target</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="sag tik right click menu context token kaldir">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">Right Click</kbd></div>
+                                    <div class="shortcut-desc">Token Context Menu (Conditions, Size, Remove)</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="f6 layout düzen konum taşı yerleştir sürükle drag position">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">F6</kbd></div>
+                                    <div class="shortcut-desc" data-i18n="shortcut_layout_editor">Layout Editor — drag to reposition &amp; scale HUD widgets</div>
+                                </div>
+                            </div>
+
+                            <!-- Grup 2: Savaş & Tur Yönetimi -->
+                            <div class="shortcuts-group">
+                                <div class="shortcuts-group-title" data-i18n="shortcuts_group_combat">⚔️ Combat &amp; Turn Management</div>
+                                <div class="shortcut-item" data-keywords="shift c combat savas modu baslat">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">Shift</kbd> + <kbd class="kbd-badge">C</kbd></div>
+                                    <div class="shortcut-desc">Start / End Combat Mode (DM)</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="n next turn siradaki tur">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">N</kbd></div>
+                                    <div class="shortcut-desc">Advance to Next Turn (DM)</div>
+                                </div>
+                            </div>
+
+                            <!-- Grup 3: Kamera & Gezinme -->
+                            <div class="shortcuts-group">
+                                <div class="shortcuts-group-title" data-i18n="shortcuts_group_camera">🗺️ Kamera &amp; Gezinme</div>
+                                <div class="shortcut-item" data-keywords="space pan kaydirma harita">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">Space</kbd> <span class="shortcut-subtext">(Hold)</span></div>
+                                    <div class="shortcut-desc">Temporary Map Pan</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="+ = yakinlastir zoom in">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">+</kbd> / <kbd class="kbd-badge">=</kbd></div>
+                                    <div class="shortcut-desc">Zoom In</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="- uzaklastir zoom out">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">-</kbd></div>
+                                    <div class="shortcut-desc">Zoom Out</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="0 reset zoom sifirla 100">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">0</kbd></div>
+                                    <div class="shortcut-desc">Reset Zoom (100%)</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="f fit sigdir ekran harita">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">F</kbd></div>
+                                    <div class="shortcut-desc">Fit Map to View</div>
+                                </div>
+                            </div>
+
+                            <!-- Grup 4: Çizim Araçları -->
+                            <div class="shortcuts-group">
+                                <div class="shortcuts-group-title" data-i18n="shortcuts_group_draw">🎨 Drawing Tools</div>
+                                <div class="shortcut-item" data-keywords="ctrl z undo geri al cizim">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">Ctrl</kbd> + <kbd class="kbd-badge">Z</kbd></div>
+                                    <div class="shortcut-desc">Undo Last Drawing</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="h pan el araci gezin">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">H</kbd></div>
+                                    <div class="shortcut-desc">Hand / Pan Tool</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="p pen kalem serbest cizim">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">P</kbd></div>
+                                    <div class="shortcut-desc">Serbest Kalem (Freehand Pen)</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="l line duz cizgi">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">L</kbd></div>
+                                    <div class="shortcut-desc">Straight Line</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="a arrow ok yon cizim">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">A</kbd></div>
+                                    <div class="shortcut-desc">Direction Arrow</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="r rect dikdortgen kutu">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">R</kbd></div>
+                                    <div class="shortcut-desc">Rectangle (Box/Rect)</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="c circle daire cember">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">C</kbd></div>
+                                    <div class="shortcut-desc">Circle / Circular Area</div>
+                                </div>
+                                <div class="shortcut-item" data-keywords="e eraser silgi sil">
+                                    <div class="shortcut-keys"><kbd class="kbd-badge">E</kbd></div>
+                                    <div class="shortcut-desc">Silgi (Eraser)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-module-docked-notice hidden">
+                        <span>📍 This module is open as a floating window.</span>
+                        <button type="button" class="btn-dock-back-inline">Panele Geri Al</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DM Tools Wrapper (Maintains compatibility with client.js role check) -->
+            <div id="dm-tools" class="hidden dm-tools-section" style="padding:0; margin:0; border:none; background:transparent;">
 
                 <!-- ==================== TAB 2: ⚔️ SAVAŞ & SALDIRI ==================== -->
                 <div class="panel-tab-content active" data-tab-content="combat">
@@ -4376,13 +4463,14 @@
     <script src="js/consumables.js?v=1"></script>
     <script src="js/ui-helpers.js?v=1"></script>
     <script src="js/sfx-engine.js?v=1"></script>
-    <script src="js/client/core-state.js?v=4"></script>
+    <script src="js/dice-3d-engine.js?v=1"></script>
+    <script src="js/client/core-state.js?v=5"></script>
     <script src="js/client/tokens-dnd.js?v=5"></script>
     <script src="js/client/objects-modals.js?v=3"></script>
     <script src="js/client/context-batch-ui.js?v=3"></script>
     <script src="js/client/status-toolbox.js?v=1"></script>
     <script src="js/client/drawing-camera.js?v=1"></script>
-    <script src="js/client/socket-bootstrap.js?v=5"></script>
+    <script src="js/client/socket-bootstrap.js?v=6"></script>
     <script src="js/combat-effects.js?v=2"></script>
     <script src="js/attack-panel.js?v=10"></script>
     <script src="js/attack-presets-modal.js?v=2"></script>

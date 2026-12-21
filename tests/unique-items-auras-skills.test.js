@@ -9,7 +9,8 @@ const {
   computeTurnActionModifiers,
   computeConditionACModifier,
   evaluateAttackConditions,
-  evaluateSavingThrow
+  evaluateSavingThrow,
+  rollDiceExpression
 } = require('../lib/conditions');
 
 const {
@@ -24,7 +25,8 @@ const {
   evaluateTriggeredItemEffects,
   rechargeItemTriggerUsesByRest,
   collectEntityActiveAuras,
-  sanitizeAurasForPlayerView
+  sanitizeAurasForPlayerView,
+  rollSimpleDiceExpr
 } = require('../lib/item-effects');
 
 const {
@@ -901,4 +903,320 @@ test('6. AI Importer schema, prompt, preset dice_pools._meta.skillEffects round-
   const allCode = fs.readFileSync(path.join(__dirname, '..', 'server', 'combat-engine.js'), 'utf8') +
     fs.readFileSync(path.join(__dirname, '..', 'server', 'presets.js'), 'utf8');
   assert.ok(!/from\(['"]characters['"]\)|from\(['"]token_presets['"]\)/.test(allCode), 'No Supabase queries to legacy tables');
+});
+
+test('7. Helm of Steady Mending (1d1), dice parsers, maxPerTurn>1 server counter, healing guards & turn-start priority', async () => {
+  // A. Exact dice parser regression checks
+  for (let i = 0; i < 100; i++) {
+    assert.equal(rollSimpleDiceExpr('1d1').total, 1, '1d1 must ALWAYS roll 1 (never 2)');
+    assert.equal(rollDiceExpression('1d1'), 1, 'conditions.rollDiceExpression("1d1") must ALWAYS roll 1');
+  }
+  const fixedMax = (min, max) => max;
+  assert.equal(rollSimpleDiceExpr('d6', fixedMax).total, 6);
+  assert.equal(rollSimpleDiceExpr('0d6', fixedMax).total, 0);
+  assert.equal(rollSimpleDiceExpr('1d4+1d6+2', fixedMax).total, 12);
+  assert.equal(rollSimpleDiceExpr('2d1-1', fixedMax).total, 1);
+  assert.equal(rollSimpleDiceExpr('1d1-5', fixedMax).total, 0);
+  assert.equal(rollDiceExpression('d6', fixedMax), 6);
+  assert.equal(rollDiceExpression('0d6', fixedMax), 0);
+  assert.equal(rollDiceExpression('2d1-1', fixedMax), 1);
+
+  // B. Exact user JSON item: Helm of Steady Mending heals exactly +1 HP per turn (never +2)
+  const h = createHarness();
+  const helm = normalizeBg3ItemRecord({
+    id: 'item_helm_steady_mending',
+    name: 'Helm of Steady Mending',
+    item_type: 'accessory',
+    slot_hint: 'cloak',
+    rarity: 'uncommon',
+    is_player_visible: false,
+    weight: 3,
+    value_gp: 350,
+    description: 'A burnished steel helm etched with restorative runes. At the start of each of your turns, you regain 1 hit point.',
+    item_effects: {
+      triggeredEffects: [
+        {
+          trigger: 'turn_start',
+          label: 'Steady Mending',
+          maxPerTurn: 1,
+          effects: {
+            healSelfDice: '1d1'
+          }
+        }
+      ]
+    }
+  });
+  const onHealCharm = normalizeBg3ItemRecord({
+    id: 'item_on_heal_charm',
+    name: 'Charm of Vitality',
+    item_type: 'accessory',
+    item_effects: {
+      triggeredEffects: [
+        { trigger: 'on_heal', label: 'Vital Pulse', effects: { tempHpSelfFlat: 2 } }
+      ]
+    }
+  });
+  const doubleTapGloves = normalizeBg3ItemRecord({
+    id: 'item_double_tap',
+    name: 'Double Tap Gloves',
+    item_type: 'accessory',
+    item_effects: {
+      triggeredEffects: [
+        { trigger: 'on_hit', label: 'Double Pulse', maxPerTurn: 2, effects: { bonusDamageFlat: 1, damageType: 'force' } }
+      ]
+    }
+  });
+  h.state.bg3Items.push(helm, onHealCharm, doubleTapGloves);
+
+  h.state.markers.m_helm_npc = {
+    id: 'm_helm_npc',
+    name: 'Mending Guard',
+    objectType: 'creature',
+    x: 500,
+    y: 500,
+    size: 50,
+    hp: 10,
+    maxHp: 13,
+    tempHp: 0,
+    ac: 14,
+    stats: { str: 12, dex: 10, con: 14, int: 10, wis: 10, cha: 10 },
+    savingThrowProficiencies: ['CON'],
+    inventory: [
+      { invId: 'inv_helm', itemId: 'item_helm_steady_mending', quantity: 1, equippedSlot: 'cloak' },
+      { invId: 'inv_charm', itemId: 'item_on_heal_charm', quantity: 1, equippedSlot: 'amulet' },
+      { invId: 'inv_dtap', itemId: 'item_double_tap', quantity: 1, equippedSlot: 'ring1' }
+    ],
+    equipment: { ...createEmptyBg3Equipment(), cloak: 'inv_helm', amulet: 'inv_charm', ring1: 'inv_dtap' },
+    activeEffects: [],
+    grantedAuras: []
+  };
+
+  const comb = {
+    id: 'm_helm_npc',
+    name: 'Mending Guard',
+    isMarker: true,
+    hpCurrent: 10,
+    hpMax: 13,
+    tempHp: 0,
+    speed: 30,
+    max_actions: 1,
+    max_bonus_actions: 1,
+    max_reactions: 1,
+    activeEffects: [],
+    turnResources: null
+  };
+  h.state.combatState = { active: true, round: 1, currentTurnIndex: 0, combatants: [comb] };
+
+  // Turn 1..3: 10 -> 11 -> 12 -> 13 (strictly +1 each turn)
+  for (let turn = 1; turn <= 3; turn++) {
+    h.globalEmits.length = 0;
+    await h.combatEngine.processCombatantTurnStart(comb);
+    assert.equal(h.state.markers.m_helm_npc.hp, 10 + turn, `Turn ${turn} must heal exactly +1 HP`);
+    const healEmits = h.globalEmits.filter(e => e.ev === 'combatHealImpact' && e.payload.targetId === 'm_helm_npc');
+    assert.equal(healEmits.length, 1);
+    assert.equal(healEmits[0].payload.heal, 1);
+  }
+
+  // Turn 4 at FULL HP (13/13): must NOT emit combatHealImpact or trigger on_heal temp HP
+  h.state.markers.m_helm_npc.tempHp = 0;
+  h.globalEmits.length = 0;
+  await h.combatEngine.processCombatantTurnStart(comb);
+  assert.equal(h.state.markers.m_helm_npc.hp, 13);
+  assert.equal(h.globalEmits.filter(e => e.ev === 'combatHealImpact' && e.payload.targetId === 'm_helm_npc').length, 0);
+  assert.equal(h.state.markers.m_helm_npc.tempHp, 0, 'Full HP must not trigger false on_heal');
+
+  // C. DM reset_turn refreshes resources without re-triggering Helm of Steady Mending
+  h.state.markers.m_helm_npc.hp = 10;
+  comb.hpCurrent = 10;
+  h.dmSock.handlers['dmAdjustTurnResources']({ combatantId: 'm_helm_npc', mode: 'reset_turn' });
+  assert.equal(h.state.markers.m_helm_npc.hp, 10, 'DM reset_turn must NOT fire turn_start heal');
+  assert.equal(comb.turnResources.action.current, 1);
+
+  // D. Server-side maxPerTurn: 2 fires exactly twice and blocks the 3rd attempt
+  const r1 = await h.combatEngine.executeTriggeredItemActions({ actorType: 'marker', actorId: 'm_helm_npc', trigger: 'on_hit', context: { deferDamageToCaller: true } });
+  const r2 = await h.combatEngine.executeTriggeredItemActions({ actorType: 'marker', actorId: 'm_helm_npc', trigger: 'on_hit', context: { deferDamageToCaller: true } });
+  const r3 = await h.combatEngine.executeTriggeredItemActions({ actorType: 'marker', actorId: 'm_helm_npc', trigger: 'on_hit', context: { deferDamageToCaller: true } });
+  assert.equal(r1.triggered.length, 1);
+  assert.equal(r2.triggered.length, 1);
+  assert.equal(r3.triggered.length, 0, '3rd trigger in same turn must be blocked by maxPerTurn: 2');
+
+  // E. preventHealing blocks atomic heal; DEAD entity cannot be auto-resurrected
+  h.state.markers.m_helm_npc.hp = 8;
+  h.state.markers.m_helm_npc.activeEffects = [{ id: 'eff_no_heal', key: 'bone_chilled', name: 'Bone Chilled', effects: { preventHealing: true } }];
+  await h.combatEngine.processCombatantTurnStart(comb);
+  assert.equal(h.state.markers.m_helm_npc.hp, 8, 'preventHealing must block turn_start heal');
+
+  h.state.markers.m_helm_npc.activeEffects = [];
+  h.state.markers.m_helm_npc.hp = 0;
+  h.state.markers.m_helm_npc.death_saves = { status: 'dead', successes: 0, failures: 3 };
+  h.state.markers.m_helm_npc.deathSaves = { status: 'dead', successes: 0, failures: 3 };
+  h.state.markers.m_helm_npc.isDead = true;
+  comb.hpCurrent = 0;
+  comb.isDead = true;
+  await h.combatEngine.executeAtomicEffectsBundle({
+    actorType: 'marker',
+    actorId: 'm_helm_npc',
+    effects: { heal: { flat: 5 } },
+    sourceLabel: 'Test Heal'
+  });
+  assert.equal(h.state.markers.m_helm_npc.hp, 0, 'Dead entity must NOT be auto-resurrected by atomic heal');
+
+  // F. Turn-start priority: lethal DoT kills NPC BEFORE Helm of Steady Mending; stunned constrains turnResources
+  h.state.markers.m_helm_npc.hp = 1;
+  h.state.markers.m_helm_npc.death_saves = { status: 'alive', successes: 0, failures: 0 };
+  h.state.markers.m_helm_npc.deathSaves = { status: 'alive', successes: 0, failures: 0 };
+  h.state.markers.m_helm_npc.isDead = false;
+  comb.hpCurrent = 1;
+  comb.isDead = false;
+  h.state.markers.m_helm_npc.activeEffects = [
+    { id: 'eff_lethal_dot', key: 'burning', name: 'Inferno', tickTiming: 'turn_start', effects: { dotDamage: { min: 10, max: 10, type: 'fire' } } }
+  ];
+  await h.combatEngine.processCombatantTurnStart(comb);
+  assert.equal(h.state.markers.m_helm_npc.hp, 0, 'Lethal turn_start DoT must prevent subsequent turn_start heal');
+  assert.equal(comb.isDead, true);
+
+  // Stunned turn-start condition constrains turnResources.action to 0
+  h.state.markers.m_helm_npc.hp = 10;
+  h.state.markers.m_helm_npc.death_saves = { status: 'alive', successes: 0, failures: 0 };
+  h.state.markers.m_helm_npc.deathSaves = { status: 'alive', successes: 0, failures: 0 };
+  h.state.markers.m_helm_npc.isDead = false;
+  comb.hpCurrent = 10;
+  comb.isDead = false;
+  h.state.markers.m_helm_npc.activeEffects = [
+    { id: 'eff_stun', key: 'stunned', name: 'Stunned', effects: { noActions: true, speedZero: true } }
+  ];
+  await h.combatEngine.processCombatantTurnStart(comb);
+  assert.equal(comb.turnResources.action.current, 0, 'Stunned condition must keep action at 0 after turn start');
+  assert.equal(comb.turnResources.movement.current, 0, 'Stunned condition must keep movement at 0 after turn start');
+
+  // G. processTurnStartAurasForEntity logs aura expiration ONCE (not 3-4 times)
+  h.state.markers.m_helm_npc.activeEffects = [];
+  const expAura = { id: 'tmp_aura', name: 'Fleeting Ward', radiusCells: 2, targetFilter: 'allies', durationRounds: 1, remainingRounds: 1 };
+  h.state.markers.m_helm_npc.grantedAuras = [{ ...expAura }];
+  comb.grantedAuras = [{ ...expAura }];
+  h.globalEmits.length = 0;
+  await h.combatEngine.processTurnStartAurasForEntity(comb);
+  const auraEndLogs = h.globalEmits.filter(e => e.ev === 'logMessage' && /Fleeting Ward.*ended/.test(e.payload?.message || ''));
+  assert.equal(auraEndLogs.length, 1, 'Aura expiration log must emit exactly once');
+
+  // H. Silenced caster must NOT trigger on_spell_cast
+  const spellTrigItem = normalizeBg3ItemRecord({
+    id: 'item_spell_trig',
+    name: 'Sigil of Echoes',
+    item_type: 'accessory',
+    item_effects: {
+      triggeredEffects: [
+        { trigger: 'on_spell_cast', label: 'Echo Ward', effects: { tempHpSelfFlat: 4 } }
+      ]
+    }
+  });
+  h.state.bg3Items.push(spellTrigItem);
+  h.charDbRows.char_hero.inventory.push({ invId: 'inv_st', itemId: 'item_spell_trig', quantity: 1, equippedSlot: 'amulet' });
+  h.charDbRows.char_hero.equipment.amulet = 'inv_st';
+  h.charDbRows.char_hero.temp_hp = 0;
+  h.state.players.sock_hero.activeEffects = [{ id: 'eff_sil', key: 'silenced', name: 'Silenced', effects: { silenced: true } }];
+  await h.invokeApi('POST', '/api/combat/attack', {
+    attacker: { type: 'character', id: 'char_hero' },
+    attackerStats: { stat: 14, bonus: 2 },
+    target: { type: 'marker', id: 'm_helm_npc' },
+    targetAC: 10,
+    attackType: 'spell',
+    spell: { dice: { d4: 1 }, bonus: 0, damageType: 'force' }
+  });
+  assert.equal(h.charDbRows.char_hero.temp_hp, 0, 'Silenced caster blocked from casting must NOT fire on_spell_cast');
+
+  // I. Explicit saveFailed: false skips onFailSaveEffects
+  h.state.players.sock_hero.activeEffects = [];
+  h.state.markers.m_helm_npc.activeEffects = [];
+  h.state.attackPresets = [{
+    id: 'atk_save_test',
+    name: 'Save Check Blast',
+    attackType: 'spell',
+    saveStat: 'DEX',
+    saveDc: 15,
+    skillEffects: {
+      onFailSaveEffects: {
+        applyCondition: { key: 'prone', duration: 2 }
+      }
+    }
+  }];
+  await h.invokeApi('POST', '/api/combat/apply-damage', {
+    presetId: 'atk_save_test',
+    attackerType: 'character',
+    attackerId: 'char_hero',
+    targetType: 'marker',
+    targetId: 'm_helm_npc',
+    damage: 3,
+    saveStat: 'DEX',
+    saveFailed: false,
+    halfDamageMiss: false,
+    skipReactions: true
+  });
+  assert.equal(h.state.markers.m_helm_npc.activeEffects.some(e => e.key === 'prone'), false, 'Explicit saveFailed: false must skip onFailSaveEffects');
+
+  // J. Aura saving throw includes effectiveSavingThrows + activeAuraModifiers.saveBonus
+  h.state.markers.m_save_owner = {
+    id: 'm_save_owner',
+    name: 'Aura Caster',
+    objectType: 'creature',
+    x: 500,
+    y: 500,
+    size: 50,
+    hp: 20,
+    maxHp: 20,
+    faction: 'enemy',
+    stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    inventory: [],
+    equipment: createEmptyBg3Equipment(),
+    activeEffects: [],
+    grantedAuras: [{
+      id: 'dc_save_aura',
+      name: 'DC Test Aura',
+      radiusCells: 4,
+      targetFilter: 'enemies',
+      triggerOn: ['turn_start'],
+      onTrigger: {
+        saveStat: 'STR',
+        saveDc: 35,
+        applyCondition: { key: 'prone', duration: 1 }
+      }
+    }]
+  };
+  h.state.markers.m_ally_ward = {
+    id: 'm_ally_ward',
+    name: 'Paladin Ward',
+    objectType: 'creature',
+    x: 550,
+    y: 500,
+    size: 50,
+    hp: 30,
+    maxHp: 30,
+    faction: 'player',
+    stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    inventory: [],
+    equipment: createEmptyBg3Equipment(),
+    activeEffects: [],
+    grantedAuras: [{
+      id: 'ally_save_aura',
+      name: 'Aura of Protection',
+      radiusCells: 4,
+      targetFilter: 'allies',
+      passiveModifiers: { saveBonus: 15 }
+    }]
+  };
+  h.charDbRows.char_hero.activeEffects = [];
+  h.state.players.sock_hero.activeEffects = [];
+  h.state.players.sock_hero.x = 550;
+  h.state.players.sock_hero.y = 500;
+  h.charDbRows.char_hero.effectiveStats = { effectiveSavingThrows: { STR: 20 } };
+  h.state.markers.m_helm_npc.grantedAuras = [];
+  await h.combatEngine.processTurnStartAurasForEntity({
+    id: 'char_hero',
+    characterId: 'char_hero',
+    name: 'Kaelen',
+    isMarker: false,
+    isDead: false
+  });
+  // Total STR save is d20 + 20 (effectiveSavingThrows) + 15 (activeAuraModifiers from ally aura) >= 36 > DC 35 -> ALWAYS passes
+  assert.equal(h.state.players.sock_hero.activeEffects.some(e => e.key === 'prone'), false, 'Aura save must include effectiveSavingThrows + activeAuraModifiers.saveBonus');
 });

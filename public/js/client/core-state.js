@@ -83,6 +83,7 @@ let activeCombatLogFilter = 'all';
 function matchesCombatLogFilter(entry, filter) {
   if (!entry || !filter || filter === 'all') return true;
   const cat = String(entry.category || 'plain').toLowerCase();
+  if (filter === 'dice') return cat === 'dice';
   if (filter === 'attack') return cat === 'attack' || cat === 'spell';
   if (filter === 'damage_heal') return cat === 'damage' || cat === 'heal';
   if (filter === 'status_conc') return cat === 'status' || cat === 'condition' || cat === 'concentration' || cat === 'rest';
@@ -93,6 +94,9 @@ function matchesCombatLogFilter(entry, filter) {
 function getCombatLogBadgeClass(badge, badgeCode) {
   const code = String(badgeCode || '').toLowerCase();
   if (code === 'crit' || code === 'death') return 'is-crit';
+  if (code === 'crit_fail') return 'is-crit-fail';
+  if (code === 'secret') return 'is-secret';
+  if (code === 'dice') return 'is-dice';
   if (code === 'miss') return 'is-miss';
   if (code === 'immune') return 'is-immune';
   if (code === 'concentration') return 'is-conc';
@@ -101,7 +105,9 @@ function getCombatLogBadgeClass(badge, badgeCode) {
   if (code === 'rest') return 'is-rest';
 
   const b = String(badge || '').toUpperCase();
-  if (b === 'CRIT' || b === 'DEATH' || b === 'KRİTİK' || b === 'KRITIK' || b === 'ÖLÜM' || b === 'OLUM') return 'is-crit';
+  if (b === 'NAT 1') return 'is-crit-fail';
+  if (b === 'SECRET') return 'is-secret';
+  if (b === 'NAT 20' || b === 'CRIT' || b === 'DEATH' || b === 'KRİTİK' || b === 'KRITIK' || b === 'ÖLÜM' || b === 'OLUM') return 'is-crit';
   if (b === 'MISS' || b === 'ISKA') return 'is-miss';
   if (b === 'IMMUNE' || b === 'BLOCKED' || b === 'BAĞIŞIK' || b === 'BAGISIK') return 'is-immune';
   if (b === 'CONC' || b === 'ODAK') return 'is-conc';
@@ -285,17 +291,47 @@ function pushCombatLogEntry(entry) {
     category: entry.category || 'plain',
     summary: String(entry.summary || ''),
     badge: entry.badge || null,
+    badgeCode: entry.badgeCode || null,
     color: entry.color || null,
     plainHtml: entry.plainHtml || null,
     details: entry.details && typeof entry.details === 'object' ? entry.details : null
   };
   if (combatLogEntries.some(e => e.id === normalized.id)) return normalized;
   combatLogEntries.push(normalized);
+
+  const evictedIds = [];
   while (combatLogEntries.length > MAX_CLIENT_LOGS) {
     const removed = combatLogEntries.shift();
-    if (removed) combatLogExpandedIds.delete(removed.id);
+    if (removed) {
+      combatLogExpandedIds.delete(removed.id);
+      evictedIds.push(String(removed.id));
+    }
   }
-  renderCombatLogs();
+
+  // True incremental DOM append (avoids rebuilding the entire #logs list)
+  const logs = document.getElementById('logs');
+  if (!logs) return normalized;
+
+  if (evictedIds.length > 0) {
+    for (const evId of evictedIds) {
+      const stale = logs.querySelector(`[data-log-id="${evId.replace(/"/g, '\\"')}"]`);
+      if (stale) stale.remove();
+    }
+  }
+
+  if (matchesCombatLogFilter(normalized, activeCombatLogFilter)) {
+    const nearBottom = (logs.scrollHeight - logs.scrollTop - logs.clientHeight) < 42;
+    const emptyPlaceholder = logs.querySelector('.clog-empty');
+    if (emptyPlaceholder) emptyPlaceholder.remove();
+    // Also drop initial static "Waiting for room..." placeholder if present
+    if (logs.children.length === 1 && !logs.firstElementChild.dataset?.logId) {
+      logs.firstElementChild.remove();
+    }
+    logs.appendChild(createCombatLogElement(normalized));
+    if (nearBottom || logs.children.length <= 8) {
+      logs.scrollTop = logs.scrollHeight;
+    }
+  }
   return normalized;
 }
 
@@ -314,7 +350,9 @@ window.__webdnd_combatLog = {
         category: item.category || 'plain',
         summary: String(item.summary || ''),
         badge: item.badge || null,
+        badgeCode: item.badgeCode || null,
         color: item.color || null,
+        plainHtml: item.plainHtml || null,
         details: item.details && typeof item.details === 'object' ? item.details : null
       });
     }

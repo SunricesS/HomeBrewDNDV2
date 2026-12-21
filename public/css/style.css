@@ -14884,3 +14884,722 @@ body.desktop-panel-collapsed .bg3-hotbar-container:not(.layout-custom-positioned
     color: var(--text-primary) !important;
     box-shadow: 0 12px 30px rgba(13, 16, 23, 0.85) !important;
 }
+
+/* ============================================================
+   12. 3D POLYHEDRAL QUICK DICE POOL, THEME POPOVER, STAGE & LOGS
+   (60-30-10 tokens, no backdrop-filter, tabular-nums)
+   ============================================================ */
+
+#dice-panel.dice-pool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.dice-btn.dice-poly-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 7px 4px 6px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.05);
+    text-shadow: none;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease, color 0.14s ease;
+}
+
+.dice-btn.dice-poly-btn:hover {
+    background: var(--bg-surface-3);
+    border-color: var(--border-accent);
+    color: var(--accent-gold-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(13, 16, 23, 0.55);
+}
+
+.dice-btn.dice-poly-btn:active {
+    transform: translateY(1px);
+}
+
+.dice-btn.dice-poly-btn.has-queued {
+    background: var(--accent-gold-soft);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover);
+}
+
+.dice-poly-svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+.dice-poly-label {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dice-btn-count {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    min-width: 18px;
+    padding: 1px 4px;
+    border-radius: 999px;
+    background: var(--accent-gold);
+    color: var(--bg-canvas);
+    font-family: var(--font-sans);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.dice-pool-preview-bar {
+    margin-top: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.dice-pool-formula {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-gold-hover);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dice-pool-formula.is-empty {
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.dice-pool-hint {
+    font-size: 9px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.dice-controls-row {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.dice-mod-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: var(--bg-surface-1);
+    border: 1px solid var(--border-default);
+    border-radius: 7px;
+    padding: 2px 4px;
+}
+
+.dice-ctrl-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 0 3px;
+}
+
+.dice-mod-step-btn {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.dice-mod-step-btn:hover {
+    border-color: var(--border-accent);
+    color: var(--accent-gold-hover);
+}
+
+.dice-mod-input {
+    width: 38px !important;
+    height: 20px;
+    padding: 0 2px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--text-primary) !important;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+}
+
+.dice-mod-input::-webkit-outer-spin-button,
+.dice-mod-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.dice-mode-group {
+    display: inline-flex;
+    border: 1px solid var(--border-default);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--bg-surface-1);
+}
+
+.dice-mode-btn {
+    padding: 4px 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+
+.dice-mode-btn + .dice-mode-btn {
+    border-left: 1px solid var(--border-subtle);
+}
+
+.dice-mode-btn:hover {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+}
+
+.dice-mode-btn.active {
+    background: var(--accent-gold-soft);
+    color: var(--accent-gold-hover);
+}
+
+.dice-mode-btn[data-dice-mode="adv"].active {
+    background: rgba(52, 199, 134, 0.2);
+    color: #8FE6BE;
+}
+
+.dice-mode-btn[data-dice-mode="dis"].active {
+    background: rgba(224, 90, 102, 0.2);
+    color: #F6A4AC;
+}
+
+.dice-options-row {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.dice-opt-btn {
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.dice-opt-btn:hover {
+    background: var(--bg-surface-3);
+    border-color: var(--border-accent);
+    color: var(--text-primary);
+}
+
+.dice-opt-btn.active {
+    background: rgba(157, 123, 255, 0.22);
+    border-color: var(--color-reaction);
+    color: #E2D6FF;
+}
+
+.dice-theme-wrap {
+    position: relative;
+}
+
+.bg3-dice-theme-popover {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    width: 246px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-accent);
+    box-shadow: 0 14px 36px rgba(13, 16, 23, 0.88);
+    z-index: var(--z-popovers);
+}
+
+.dice-theme-pop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 7px;
+    margin-bottom: 7px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.dice-theme-pop-title {
+    font-family: var(--font-title);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-gold-hover);
+}
+
+.dice-anim-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.dice-theme-swatches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.dice-theme-swatch-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-1);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+}
+
+.dice-theme-swatch-btn:hover {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+}
+
+.dice-theme-swatch-btn.active {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-soft);
+    color: var(--text-primary);
+}
+
+.dice-theme-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(226, 232, 240, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.dice-theme-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dice-custom-colors-row {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dice-color-field {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.dice-color-field input[type="color"] {
+    width: 28px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.dice-pool-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.dice-action-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--border-default);
+    transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.dice-action-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.dice-action-btn.is-clear {
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+}
+
+.dice-action-btn.is-clear:hover:not(:disabled) {
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+}
+
+.dice-action-btn.is-roll {
+    background: var(--accent-gold);
+    border-color: var(--accent-gold-hover);
+    color: var(--bg-canvas);
+}
+
+.dice-action-btn.is-roll:hover:not(:disabled) {
+    background: var(--accent-gold-hover);
+}
+
+/* Shared 3D Dice Stage Overlay (non-blocking backdrop, clickable card) */
+.bg3-dice-stage-overlay {
+    position: fixed;
+    left: calc((100vw - 326px) / 2);
+    bottom: 120px;
+    transform: translateX(-50%) translateY(0);
+    z-index: var(--z-popovers);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+body.desktop-panel-collapsed .bg3-dice-stage-overlay {
+    left: 50%;
+}
+
+.bg3-dice-stage-overlay.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.bg3-dice-stage-overlay.is-fading-out {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+}
+
+.bg3-dice-stage-card {
+    pointer-events: auto;
+    cursor: pointer;
+    min-width: 240px;
+    max-width: min(580px, calc(100vw - 360px));
+    padding: 10px 14px 9px;
+    border-radius: 12px;
+    background: rgba(19, 24, 34, 0.96);
+    border: 1px solid var(--border-accent);
+    box-shadow: 0 20px 46px rgba(13, 16, 23, 0.88), inset 0 1px 0 rgba(226, 232, 240, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+body.desktop-panel-collapsed .bg3-dice-stage-card {
+    max-width: min(580px, calc(100vw - 48px));
+}
+
+.bg3-dice-stage-card.is-nat20 {
+    border-color: var(--accent-gold-hover);
+    box-shadow: 0 20px 50px rgba(13, 16, 23, 0.9), 0 0 24px rgba(212, 168, 83, 0.4);
+}
+
+.bg3-dice-stage-card.is-nat1 {
+    border-color: var(--color-danger);
+    box-shadow: 0 20px 50px rgba(13, 16, 23, 0.9), 0 0 24px rgba(224, 90, 102, 0.4);
+}
+
+.bg3-dice-stage-card.is-secret {
+    border-color: var(--color-reaction);
+}
+
+.bg3-dice-stage-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.bg3-dice-stage-roller {
+    font-family: var(--font-title);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.bg3-dice-stage-formula {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.bg3-dice-stage-pills {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.bg3-dice-stage-pills.is-revealed {
+    opacity: 1;
+}
+
+.bg3-stage-pill {
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+}
+
+.bg3-stage-pill.is-nat20 {
+    background: var(--accent-gold-soft);
+    border: 1px solid var(--accent-gold);
+    color: #FBE6A6;
+}
+
+.bg3-stage-pill.is-nat1 {
+    background: rgba(224, 90, 102, 0.22);
+    border: 1px solid var(--color-danger);
+    color: #F6A4AC;
+}
+
+.bg3-stage-pill.is-secret {
+    background: rgba(157, 123, 255, 0.22);
+    border: 1px solid var(--color-reaction);
+    color: #E2D6FF;
+}
+
+.bg3-dice-stage-canvas-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.bg3-dice-stage-canvas {
+    display: block;
+}
+
+.bg3-dice-stage-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.bg3-dice-stage-mod {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.bg3-dice-stage-total-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.bg3-dice-stage-total-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+.bg3-dice-stage-total {
+    font-family: var(--font-title);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent-gold-hover);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+/* Incremental Game Logs Dice Entries */
+.clog-entry.cat-dice {
+    border-left: 2px solid var(--accent-gold);
+}
+
+.dice-log-line {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 0;
+}
+
+.dice-log-line.is-secret {
+    background: rgba(157, 123, 255, 0.08);
+    border-radius: 5px;
+    padding: 3px 5px;
+}
+
+.dice-log-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 11px;
+}
+
+.dice-log-sender {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.dice-log-sender.is-dm {
+    color: var(--accent-gold-hover);
+}
+
+.dice-log-action {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.dice-log-action strong {
+    color: var(--text-primary);
+}
+
+.dice-log-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.dice-log-time {
+    margin-left: auto;
+    font-size: 9px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dice-log-breakdown {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    padding-left: 2px;
+}
+
+.dice-log-arrow,
+.dice-log-eq {
+    color: var(--text-muted);
+}
+
+.dice-log-dropped {
+    color: var(--text-muted);
+    opacity: 0.58;
+    text-decoration: line-through;
+}
+
+.dice-log-nat20 {
+    color: #FBE6A6;
+}
+
+.dice-log-nat1 {
+    color: #F6A4AC;
+}
+
+.dice-log-total {
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.dice-log-total.is-nat20 {
+    color: #FBE6A6;
+}
+
+.dice-log-total.is-nat1 {
+    color: #F6A4AC;
+}
+
+.clog-badge.dice-badge-nat20 {
+    background: var(--accent-gold-soft);
+    border: 1px solid var(--accent-gold);
+    color: #FBE6A6;
+}
+
+.clog-badge.is-crit-fail {
+    background: rgba(224, 90, 102, 0.22);
+    border: 1px solid rgba(224, 90, 102, 0.45);
+    color: #F6A4AC;
+}
+
+.clog-badge.is-secret {
+    background: rgba(157, 123, 255, 0.22);
+    border: 1px solid rgba(157, 123, 255, 0.45);
+    color: #E2D6FF;
+}
+
+.clog-badge.is-dice {
+    background: var(--accent-gold-soft);
+    color: var(--accent-gold-hover);
+}
+
+@media (max-width: 768px) {
+    .bg3-dice-stage-overlay {
+        left: 50%;
+        bottom: 72px;
+    }
+    .bg3-dice-stage-card {
+        max-width: calc(100vw - 24px);
+    }
+}

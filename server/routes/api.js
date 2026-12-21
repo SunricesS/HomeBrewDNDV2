@@ -1097,7 +1097,7 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
         sideEffects: []
       };
 
-      if ((attackType === 'spell' || effectiveSpellLevel >= 1) && attacker?.id) {
+      if ((attackType === 'spell' || effectiveSpellLevel >= 1) && attacker?.id && !(attackType === 'spell' && hasAttackerSilenced)) {
         await executeTriggeredItemActions({
           actorType: attacker.type,
           actorId: attacker.id,
@@ -3200,7 +3200,9 @@ function registerApiRoutes({ app, express, axios, io, supabase, state, combatEng
           }
         }
 
-        const effectiveSaveFailed = Boolean(saveFailed) || Boolean(saveAbility && !body.halfDamageMiss && damageApplied > 0);
+        const effectiveSaveFailed = (saveFailed !== undefined && saveFailed !== null)
+          ? Boolean(saveFailed)
+          : Boolean(saveAbility && !body.halfDamageMiss && damageApplied > 0);
         if (skillEff.onFailSaveEffects && effectiveSaveFailed && attackerType && attackerId) {
           await executeAtomicEffectsBundle({
             actorType: attackerType,

@@ -630,6 +630,10 @@ video {
   visibility: hidden;
 }
 
+.static{
+  position: static;
+}
+
 .fixed{
   position: fixed;
 }
@@ -2087,6 +2091,10 @@ video {
 .text-\[\#F0D594\]{
   --tw-text-opacity: 1;
   color: rgb(240 213 148 / var(--tw-text-opacity, 1));
+}
+
+.underline{
+  text-decoration-line: underline;
 }
 
 .antialiased{

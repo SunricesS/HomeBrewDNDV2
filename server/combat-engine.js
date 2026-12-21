@@ -82,6 +82,7 @@ const {
 const {
   checkItemConditionImmunity,
   computeSyncedPassiveConditions,
+  evaluateConditionalItemModifiers,
   evaluateTriggeredItemEffects,
   collectEntityActiveAuras,
   sanitizeAurasForPlayerView,
@@ -2275,6 +2276,28 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     };
   }
 
+  function getEntitySavingThrowBonus(desc, abLow) {
+    if (!desc) return 0;
+    const cleanAb = String(abLow || 'con').trim().toLowerCase();
+    const abUp = cleanAb.toUpperCase();
+    const ent = desc.character || desc.marker || desc.entity || desc.combatant || {};
+    let baseMod = 0;
+    if (ent.effectiveStats?.effectiveSavingThrows && ent.effectiveStats.effectiveSavingThrows[abUp] !== undefined) {
+      baseMod = Number(ent.effectiveStats.effectiveSavingThrows[abUp]) || 0;
+    } else {
+      const statVal = Number(ent.stats?.[cleanAb] ?? ent[cleanAb] ?? 10);
+      const profs = ent.saving_throw_proficiencies || ent.savingThrowProficiencies || [];
+      const hasProf = Array.isArray(profs) ? profs.some(p => String(p).toUpperCase() === abUp) : Boolean(profs?.[cleanAb]);
+      baseMod = getAbilityModifier(statVal) + (hasProf ? getProficiencyBonus(ent.level || desc.combatant?.level || 1) : 0);
+    }
+    const auraMod = desc.marker?.activeAuraModifiers || desc.character?.activeAuraModifiers || desc.player?.activeAuraModifiers || desc.combatant?.activeAuraModifiers || null;
+    const auraSaveBonus = Number(auraMod?.saveBonus) || 0;
+    const condItemSaveBonus = typeof evaluateConditionalItemModifiers === 'function'
+      ? (Number(evaluateConditionalItemModifiers(ent, { isStaticEval: false }, state.bg3Items || [])?.saveBonus) || 0)
+      : 0;
+    return baseMod + auraSaveBonus + condItemSaveBonus;
+  }
+
   async function triggerAuraOnTarget(ownerDesc, aura, tgtDesc, { reason = 'enter', triggerDepth = 0 } = {}) {
     if (!ownerDesc || !tgtDesc || !aura || !aura.onTrigger) return false;
     const isSame = ownerDesc.targetType === tgtDesc.targetType && String(ownerDesc.targetId) === String(tgtDesc.targetId);
@@ -2288,11 +2311,8 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       const tgtEffects = getTokenActiveEffects(tgtDesc.targetType, tgtDesc.targetId);
       const saveEval = evaluateSavingThrow({ targetEffects: tgtEffects, ability: abLow });
       if (!saveEval.autoFail) {
-        const ent = tgtDesc.character || tgtDesc.marker || tgtDesc.entity || tgtDesc.combatant || {};
         const abUp = abLow.toUpperCase();
-        const baseMod = ent.effectiveStats?.effectiveSavingThrows?.[abUp] !== undefined
-          ? Number(ent.effectiveStats.effectiveSavingThrows[abUp]) || 0
-          : getAbilityModifier(Number(ent.stats?.[abLow] ?? ent[abLow] ?? 10));
+        const baseMod = getEntitySavingThrowBonus(tgtDesc, abLow);
         let d20 = rollDie(1, 20);
         if (saveEval.netAdvantage) d20 = rollAdvantage(1, 20);
         else if (saveEval.netDisadvantage) d20 = rollDisadvantage(1, 20);
@@ -2403,25 +2423,28 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     const tgtDesc = resolveTargetDescriptor(targetType, targetId);
     if (!tgtDesc) return;
 
-    // Sahip olduğu süreli yetenek auralarının süresini 1 tur azalt
-    const tickHolder = (holder) => {
-      if (!holder || !Array.isArray(holder.grantedAuras) || holder.grantedAuras.length === 0) return;
-      const next = [];
-      holder.grantedAuras.forEach(a => {
+    // Sahip olduğu süreli yetenek auralarının süresini 1 tur azalt (yalnızca birincil kayıttan tick et)
+    const primaryHolder = tgtDesc.marker || tgtDesc.character || tgtDesc.player || tgtDesc.combatant || null;
+    if (primaryHolder && Array.isArray(primaryHolder.grantedAuras) && primaryHolder.grantedAuras.length > 0) {
+      const nextAuras = [];
+      primaryHolder.grantedAuras.forEach(a => {
         if (!a) return;
         const rem = (a.remainingRounds != null ? Number(a.remainingRounds) : Number(a.durationRounds || 10)) - 1;
-        if (rem > 0) next.push({ ...a, remainingRounds: rem });
+        if (rem > 0) nextAuras.push({ ...a, remainingRounds: rem });
         else io.emit('logMessage', { message: `🌀 [${tgtDesc.name}] aura "${a.name}" ended.`, color: '#94a3b8' });
       });
-      holder.grantedAuras = next;
-    };
-    tickHolder(tgtDesc.marker);
-    tickHolder(tgtDesc.player);
-    tickHolder(tgtDesc.character);
-    tickHolder(tgtDesc.combatant);
+      const assignClone = (holder) => {
+        if (holder) holder.grantedAuras = nextAuras.map(a => ({ ...a }));
+      };
+      assignClone(tgtDesc.marker);
+      assignClone(tgtDesc.player);
+      assignClone(tgtDesc.character);
+      assignClone(tgtDesc.combatant);
+    }
     syncAllActiveAuraSummaries();
 
-    if (combatant.isDead) return;
+    const liveDs = getEntityDeathSaves(targetType, targetId);
+    if (combatant.isDead || liveDs.status === DEATH_STATUSES.DEAD) return;
     const gs = Math.max(10, Number(state.mapGridSettings?.size) || 50);
     const mapW = Math.max(200, Number(state.mapGridSettings?.width) || 2000);
     const mapH = Math.max(200, Number(state.mapGridSettings?.height) || 1500);
@@ -2525,43 +2548,53 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     }
     if (totalHealDesired > 0) {
       const healTarget = (effects.heal?.target === 'target' && tgtDesc) ? tgtDesc : actorDesc;
-      const delta = applyDirectHpAndTempDeltaToDesc(healTarget, { healAmount: totalHealDesired });
-      if (delta?.charId) await safeUpdateBg3CharDb(delta.charId, { current_hp: delta.newHp });
-      if (delta) {
-        await handleEntityHpTransition(healTarget.targetType, healTarget.targetId, {
-          oldHp: delta.oldHp, newHp: delta.newHp, maxHp: delta.maxHp, isHeal: true, cause: 'atomic_heal'
-        });
-      }
-      const actualHealed = delta ? Math.max(0, delta.newHp - delta.oldHp) : totalHealDesired;
-      if (healTarget.combatant) combatNeedsEmit = true;
-      io.emit('combatHealImpact', {
-        targetType: healTarget.targetType,
-        targetId: healTarget.targetId,
-        heal: totalHealDesired,
-        sourceLabel
-      });
-      const logMsg = `💚 [${healTarget.name}] ${sourceLabel}: +${actualHealed} HP (${healPartsDesc.join(' + ')})`;
-      logs.push(logMsg);
-      io.emit('logMessage', { message: logMsg, color: '#10b981', fromStructured: true });
-      emitCombatLog({
-        category: 'heal',
-        summary: `💚 ${healTarget.name}: +${actualHealed} HP (${sourceLabel})`,
-        details: {
-          actionName: sourceLabel,
-          rollType: 'auto',
-          healingDone: actualHealed,
-          hpChange: `${delta?.oldHp ?? '?'} → ${delta?.newHp ?? '?'} / ${delta?.maxHp ?? '?'}`
+      const healTargetDs = getEntityDeathSaves(healTarget.targetType, healTarget.targetId);
+      const healTargetEffs = getTokenActiveEffects(healTarget.targetType, healTarget.targetId);
+      if (healTargetDs.status === DEATH_STATUSES.DEAD || healTarget.combatant?.isDead) {
+        // Dead entities cannot be auto-resurrected by passive/atomic heals
+      } else if (healTargetEffs.some(e => e?.effects?.preventHealing)) {
+        const blkMsg = `🦴 [${healTarget.name}] ${sourceLabel}: Healing blocked.`;
+        logs.push(blkMsg);
+        io.emit('logMessage', { message: blkMsg, color: '#94a3b8' });
+      } else {
+        const delta = applyDirectHpAndTempDeltaToDesc(healTarget, { healAmount: totalHealDesired });
+        const actualHealed = delta ? Math.max(0, delta.newHp - delta.oldHp) : 0;
+        if (actualHealed > 0) {
+          if (delta?.charId) await safeUpdateBg3CharDb(delta.charId, { current_hp: delta.newHp });
+          await handleEntityHpTransition(healTarget.targetType, healTarget.targetId, {
+            oldHp: delta.oldHp, newHp: delta.newHp, maxHp: delta.maxHp, isHeal: true, cause: 'atomic_heal'
+          });
+          if (healTarget.combatant) combatNeedsEmit = true;
+          io.emit('combatHealImpact', {
+            targetType: healTarget.targetType,
+            targetId: healTarget.targetId,
+            heal: actualHealed,
+            sourceLabel
+          });
+          const logMsg = `💚 [${healTarget.name}] ${sourceLabel}: +${actualHealed} HP (${healPartsDesc.join(' + ')})`;
+          logs.push(logMsg);
+          io.emit('logMessage', { message: logMsg, color: '#10b981', fromStructured: true });
+          emitCombatLog({
+            category: 'heal',
+            summary: `💚 ${healTarget.name}: +${actualHealed} HP (${sourceLabel})`,
+            details: {
+              actionName: sourceLabel,
+              rollType: 'auto',
+              healingDone: actualHealed,
+              hpChange: `${delta?.oldHp ?? '?'} → ${delta?.newHp ?? '?'} / ${delta?.maxHp ?? '?'}`
+            }
+          });
+          if (triggerDepth === 0) {
+            await executeTriggeredItemActions({
+              actorType: healTarget.targetType,
+              actorId: healTarget.targetId,
+              trigger: 'on_heal',
+              context: { isTriggeredEffect: true, triggerDepth: triggerDepth + 1, healAmount: actualHealed, sourceLabel }
+            });
+          }
+          appliedAny = true;
         }
-      });
-      if (triggerDepth === 0) {
-        await executeTriggeredItemActions({
-          actorType: healTarget.targetType,
-          actorId: healTarget.targetId,
-          trigger: 'on_heal',
-          context: { isTriggeredEffect: true, triggerDepth: triggerDepth + 1, healAmount: actualHealed, sourceLabel }
-        });
       }
-      appliedAny = true;
     }
 
     // 3. Geçici HP
@@ -2594,10 +2627,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
         const recvEffects = getTokenActiveEffects(recvDesc.targetType, recvDesc.targetId);
         const saveEval = evaluateSavingThrow({ targetEffects: recvEffects, ability: abLow });
         if (!saveEval.autoFail) {
-          const recvEnt = recvDesc.character || recvDesc.marker || recvDesc.entity || recvDesc.combatant || {};
-          const baseMod = recvEnt.effectiveStats?.effectiveSavingThrows?.[abUp] !== undefined
-            ? Number(recvEnt.effectiveStats.effectiveSavingThrows[abUp]) || 0
-            : getAbilityModifier(Number(recvEnt.stats?.[abLow] ?? recvEnt[abLow] ?? 10));
+          const baseMod = getEntitySavingThrowBonus(recvDesc, abLow);
           let d20 = rollFn(1, 20);
           if (saveEval.netAdvantage) d20 = rollAdvantage(1, 20);
           else if (saveEval.netDisadvantage) d20 = rollDisadvantage(1, 20);
@@ -2693,8 +2723,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
             if (sp.saveAbility && Number(sp.saveDc) > 0) {
               const abLow = String(sp.saveAbility).trim().toLowerCase();
               const saveEval = evaluateSavingThrow({ targetEffects: getTokenActiveEffects(cand.targetType, cand.targetId), ability: abLow });
-              const ent = candDesc.character || candDesc.marker || {};
-              const baseMod = getAbilityModifier(Number(ent.stats?.[abLow] ?? ent[abLow] ?? 10));
+              const baseMod = getEntitySavingThrowBonus(candDesc, abLow);
               const d20 = saveEval.netAdvantage ? rollAdvantage(1, 20) : (saveEval.netDisadvantage ? rollDisadvantage(1, 20) : rollFn(1, 20));
               if (!saveEval.autoFail && (d20 + baseMod + saveEval.bonusTotal) >= Number(sp.saveDc)) {
                 dmgAmt = sp.halfOnSave ? Math.floor(dmgAmt / 2) : 0;
@@ -2824,11 +2853,25 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
     };
 
     const combatantTracker = actorDesc.combatant;
-    let effectiveOnceSet = oncePerTurnUsed instanceof Set ? oncePerTurnUsed : null;
-    if (!effectiveOnceSet && combatantTracker) {
-      if (!Array.isArray(combatantTracker._itemOncePerTurnUsed)) combatantTracker._itemOncePerTurnUsed = [];
-      effectiveOnceSet = new Set(combatantTracker._itemOncePerTurnUsed);
+    let normalizedTrackerObj = null;
+    if (combatantTracker) {
+      const rawT = combatantTracker._itemOncePerTurnUsed;
+      if (rawT && typeof rawT === 'object' && !Array.isArray(rawT) && !(rawT instanceof Set) && !(rawT instanceof Map)) {
+        normalizedTrackerObj = rawT;
+      } else {
+        normalizedTrackerObj = {};
+        if (rawT instanceof Map) {
+          rawT.forEach((v, k) => { normalizedTrackerObj[String(k)] = Number(v) || 0; });
+        } else if (rawT instanceof Set || Array.isArray(rawT)) {
+          rawT.forEach(k => {
+            const ks = String(k);
+            normalizedTrackerObj[ks] = (Number(normalizedTrackerObj[ks]) || 0) + 1;
+          });
+        }
+        combatantTracker._itemOncePerTurnUsed = normalizedTrackerObj;
+      }
     }
+    const passedTracker = oncePerTurnUsed || normalizedTrackerObj;
 
     const liveUses = normalizeItemAbilityUses(actorEnt.item_ability_uses ?? actorEnt.itemAbilityUses ?? combatantTracker?.item_ability_uses);
     const evalRes = evaluateTriggeredItemEffects({
@@ -2836,14 +2879,13 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       trigger,
       context,
       itemsCatalog: state.bg3Items || [],
-      oncePerTurnUsed: effectiveOnceSet || oncePerTurnUsed,
+      oncePerTurnUsed: passedTracker,
       restUsesMap: liveUses
     });
 
-    if (combatantTracker && Array.isArray(evalRes.consumedOnceKeys) && evalRes.consumedOnceKeys.length > 0) {
-      if (!Array.isArray(combatantTracker._itemOncePerTurnUsed)) combatantTracker._itemOncePerTurnUsed = [];
+    if (combatantTracker && normalizedTrackerObj && passedTracker !== normalizedTrackerObj && Array.isArray(evalRes.consumedOnceKeys) && evalRes.consumedOnceKeys.length > 0) {
       evalRes.consumedOnceKeys.forEach(k => {
-        if (!combatantTracker._itemOncePerTurnUsed.includes(k)) combatantTracker._itemOncePerTurnUsed.push(k);
+        normalizedTrackerObj[k] = (Number(normalizedTrackerObj[k]) || 0) + 1;
       });
     }
     if (Array.isArray(evalRes.consumedRestKeys) && evalRes.consumedRestKeys.length > 0) {
@@ -4014,6 +4056,9 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
    */
   async function applyConditionDotEffect(combatant, eff, timingLabel = 'tur') {
     if (!combatant || !eff || (!eff.effects?.dotDamage && !eff.effects?.dotDice)) return 0;
+    const preTargetType = combatant.isMarker ? 'marker' : 'character';
+    const preTargetId = combatant.isMarker ? combatant.id : (combatant.characterId || combatant.id);
+    if (combatant.isDead || getEntityDeathSaves(preTargetType, preTargetId).status === DEATH_STATUSES.DEAD) return 0;
     let rawDotDmg = 0;
     if (eff.effects?.dotDamage) {
       const minDmg = clampNumber(parseInt(eff.effects.dotDamage.min, 10) || 1, 0, 9999);
@@ -4214,19 +4259,37 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
 
       // 1.5. HoT (Healing over Time / Rejenerasyon / Can Yenileme) Kontrolü
       if (eff.effects?.hotHealing) {
+        const curHotDs = getEntityDeathSaves(targetType, targetId);
+        const curHotEffs = getTokenActiveEffects(targetType, targetId);
+        if (combatant.isDead || curHotDs.status === DEATH_STATUSES.DEAD) {
+          continue;
+        }
+        if (curHotEffs.some(e => e?.effects?.preventHealing)) {
+          io.emit('logMessage', {
+            message: `🦴 [${combatant.name}] ${eff.label || eff.name}: Healing blocked.`,
+            color: '#94a3b8'
+          });
+          continue;
+        }
         const minHeal = clampNumber(parseInt(eff.effects.hotHealing.min, 10) || 1, 0, 9999);
         const maxHeal = clampNumber(parseInt(eff.effects.hotHealing.max, 10) || minHeal, minHeal, 9999);
         const hotHeal = rollDie(minHeal, maxHeal);
+        let actualHotHealed = 0;
 
         if (hotHeal > 0) {
           if (combatant.isMarker && state.markers[combatant.id] && state.markers[combatant.id].hp != null) {
+            const oldMarkerHp = Number(state.markers[combatant.id].hp) || 0;
             const maxHp = state.markers[combatant.id].maxHp != null ? state.markers[combatant.id].maxHp : 99999;
-            state.markers[combatant.id].hp = Math.min(maxHp, state.markers[combatant.id].hp + hotHeal);
-            combatant.hpCurrent = state.markers[combatant.id].hp;
-            ensureAliveStateWhenPositiveHp('marker', combatant.id, combatant.hpCurrent, { emitUpdates: false, persistDb: false });
-            emitMarkerEventScoped(io, state, 'updateMarkerData', state.markers[combatant.id]);
-            syncCombatantHp(combatant.id, combatant.hpCurrent, combatant.hpMax);
-            io.emit('combatHealImpact', { targetType: 'marker', targetId: combatant.id, heal: hotHeal });
+            const nextMarkerHp = Math.min(maxHp, oldMarkerHp + hotHeal);
+            actualHotHealed = Math.max(0, nextMarkerHp - oldMarkerHp);
+            if (actualHotHealed > 0) {
+              state.markers[combatant.id].hp = nextMarkerHp;
+              combatant.hpCurrent = nextMarkerHp;
+              ensureAliveStateWhenPositiveHp('marker', combatant.id, combatant.hpCurrent, { emitUpdates: false, persistDb: false });
+              emitMarkerEventScoped(io, state, 'updateMarkerData', state.markers[combatant.id]);
+              syncCombatantHp(combatant.id, combatant.hpCurrent, combatant.hpMax);
+              io.emit('combatHealImpact', { targetType: 'marker', targetId: combatant.id, heal: actualHotHealed });
+            }
           } else if (!combatant.isMarker && combatant.characterId) {
             try {
               const playerEntry = Object.entries(state.players).find(
@@ -4246,41 +4309,46 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
                 }
               }
               const newHp = Math.min(maxHpVal || 99999, (curHp || 0) + hotHeal);
-              const aliveDs = createDefaultDeathSaves(DEATH_STATUSES.ALIVE);
-              combatant.hpCurrent = newHp;
-              safeUpdateBg3CharDb(combatant.characterId, { current_hp: newHp, death_saves: aliveDs });
-              if (playerEntry) {
-                const [socketId, p] = playerEntry;
-                p.character.current_hp = newHp;
-                p.character.hp_current = newHp;
-                ensureAliveStateWhenPositiveHp('character', combatant.characterId, newHp, { emitUpdates: false, persistDb: false });
-                io.emit('characterUpdated', {
-                  id: socketId,
-                  characterId: combatant.characterId,
-                  updates: {
-                    current_hp: newHp,
-                    hp_current: newHp,
-                    max_hp: maxHpVal,
-                    hp_max: maxHpVal,
-                    death_saves: aliveDs,
-                    deathSaves: aliveDs,
-                    isDead: false
-                  }
-                });
-              } else {
-                ensureAliveStateWhenPositiveHp('character', combatant.characterId, newHp, { emitUpdates: false, persistDb: false });
+              actualHotHealed = Math.max(0, newHp - (curHp || 0));
+              if (actualHotHealed > 0) {
+                const aliveDs = createDefaultDeathSaves(DEATH_STATUSES.ALIVE);
+                combatant.hpCurrent = newHp;
+                safeUpdateBg3CharDb(combatant.characterId, { current_hp: newHp, death_saves: aliveDs });
+                if (playerEntry) {
+                  const [socketId, p] = playerEntry;
+                  p.character.current_hp = newHp;
+                  p.character.hp_current = newHp;
+                  ensureAliveStateWhenPositiveHp('character', combatant.characterId, newHp, { emitUpdates: false, persistDb: false });
+                  io.emit('characterUpdated', {
+                    id: socketId,
+                    characterId: combatant.characterId,
+                    updates: {
+                      current_hp: newHp,
+                      hp_current: newHp,
+                      max_hp: maxHpVal,
+                      hp_max: maxHpVal,
+                      death_saves: aliveDs,
+                      deathSaves: aliveDs,
+                      isDead: false
+                    }
+                  });
+                } else {
+                  ensureAliveStateWhenPositiveHp('character', combatant.characterId, newHp, { emitUpdates: false, persistDb: false });
+                }
+                syncCombatantHp(combatant.id, newHp, maxHpVal);
+                io.emit('combatHealImpact', { targetType: 'character', targetId: combatant.characterId, heal: actualHotHealed });
               }
-              syncCombatantHp(combatant.id, newHp, maxHpVal);
-              io.emit('combatHealImpact', { targetType: 'character', targetId: combatant.characterId, heal: hotHeal });
             } catch (err) {
               console.error('HoT character iyileşme hatası:', err);
             }
           }
 
-          io.emit('logMessage', {
-            message: `${eff.icon || '💚'} [${eff.label || eff.name}]: ${combatant.name} +${hotHeal} can yeniledi! (Mevcut HP: ${combatant.hpCurrent || 0})`,
-            color: '#10b981'
-          });
+          if (actualHotHealed > 0) {
+            io.emit('logMessage', {
+              message: `${eff.icon || '💚'} [${eff.label || eff.name}]: ${combatant.name} +${actualHotHealed} can yeniledi! (Mevcut HP: ${combatant.hpCurrent || 0})`,
+              color: '#10b981'
+            });
+          }
         }
       }
     }
@@ -4298,15 +4366,8 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
           ability: abLow
         });
 
-        let baseSaveMod = 0;
-        if (liveEntity.effectiveStats?.effectiveSavingThrows && liveEntity.effectiveStats.effectiveSavingThrows[abUp] !== undefined) {
-          baseSaveMod = Number(liveEntity.effectiveStats.effectiveSavingThrows[abUp]) || 0;
-        } else {
-          const statVal = Number(liveEntity.stats?.[abLow] ?? liveEntity[abLow] ?? 10);
-          const profs = liveEntity.saving_throw_proficiencies || liveEntity.savingThrowProficiencies || [];
-          const hasProf = Array.isArray(profs) ? profs.some(p => String(p).toUpperCase() === abUp) : Boolean(profs?.[abLow]);
-          baseSaveMod = getAbilityModifier(statVal) + (hasProf ? getProficiencyBonus(liveEntity.level || combatant.level || 1) : 0);
-        }
+        const targetDescForSave = resolveTargetDescriptor(targetType, targetId);
+        const baseSaveMod = getEntitySavingThrowBonus(targetDescForSave || { entity: liveEntity, combatant }, abLow);
 
         if (saveEval.autoFail) {
           io.emit('logMessage', {
@@ -4427,11 +4488,45 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
    * `turn_start` DoT hasarlarını (Bleeding, Burning) + Concentration kontrolünü işletir
    * ve tüm BG3 tur kaynaklarını (Condition kilitleri + hareket cezaları dahil) yeniler.
    */
-  async function processCombatantTurnStart(combatant) {
+  async function processCombatantTurnStart(combatant, { resourcesOnly = false } = {}) {
     if (!combatant) return null;
     const targetType = combatant.isMarker ? 'marker' : 'character';
     const targetId = combatant.isMarker ? combatant.id : (combatant.characterId || combatant.id);
-    combatant._itemOncePerTurnUsed = [];
+    combatant._itemOncePerTurnUsed = {};
+
+    const syncCombatantLiveSnapshot = () => {
+      const liveEntity = resolveLiveEntityForCombatant(combatant);
+      if (liveEntity) {
+        combatant.speed = liveEntity.speed ?? combatant.speed ?? 30;
+        combatant.effectiveSpeed = liveEntity.effectiveStats?.effectiveSpeed ?? liveEntity.effectiveSpeed ?? combatant.speed ?? 30;
+        combatant.max_actions = liveEntity.max_actions ?? combatant.max_actions ?? 1;
+        combatant.max_bonus_actions = liveEntity.max_bonus_actions ?? combatant.max_bonus_actions ?? 1;
+        combatant.max_reactions = liveEntity.max_reactions ?? combatant.max_reactions ?? 1;
+        combatant.extra_attacks = liveEntity.extra_attacks ?? combatant.extra_attacks ?? 1;
+        combatant.common_action_overrides = normalizeCommonActionOverrides(
+          liveEntity.common_action_overrides ?? liveEntity.commonActionOverrides ?? combatant.common_action_overrides
+        );
+        combatant.activeEffects = liveEntity.activeEffects || getTokenActiveEffects(targetType, targetId);
+        combatant.concentration = liveEntity.concentration || getCombatantConcentration(targetType, targetId) || null;
+        combatant.uses_death_saves = shouldUseDeathSaves(liveEntity, Boolean(combatant.isMarker));
+        combatant.deathSaves = getEntityDeathSaves(targetType, targetId);
+        combatant.death_saves = combatant.deathSaves;
+        combatant.isDead = combatant.deathSaves.status === DEATH_STATUSES.DEAD;
+        combatant.short_rests_remaining = liveEntity.short_rests_remaining ?? combatant.short_rests_remaining ?? 2;
+        combatant.max_short_rests = liveEntity.max_short_rests ?? combatant.max_short_rests ?? 2;
+      } else {
+        combatant.activeEffects = getTokenActiveEffects(targetType, targetId);
+        combatant.deathSaves = getEntityDeathSaves(targetType, targetId);
+        combatant.death_saves = combatant.deathSaves;
+        combatant.isDead = combatant.deathSaves.status === DEATH_STATUSES.DEAD;
+      }
+      return liveEntity;
+    };
+
+    if (resourcesOnly) {
+      const liveSnap = syncCombatantLiveSnapshot();
+      return resetTurnResources(combatant, liveSnap || combatant);
+    }
 
     // Eşya pasif condition senkronu + her tur (per_turn) eşya şarj yenilemesi
     syncEntityItemPassiveConditions(targetType, targetId);
@@ -4475,55 +4570,46 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
       }
     });
 
-    const refreshedEffects = [...getTokenActiveEffects(targetType, targetId)];
-    for (const eff of refreshedEffects) {
-      if (eff && (eff.effects?.dotDamage || eff.effects?.dotDice) && eff.tickTiming === 'turn_start') {
-        await applyConditionDotEffect(combatant, eff, 'turn start');
+    const isDeadAtStart = () => Boolean(combatant.isDead || getEntityDeathSaves(targetType, targetId).status === DEATH_STATUSES.DEAD);
+
+    if (!isDeadAtStart()) {
+      const refreshedEffects = [...getTokenActiveEffects(targetType, targetId)];
+      for (const eff of refreshedEffects) {
+        if (eff && (eff.effects?.dotDamage || eff.effects?.dotDice) && eff.tickTiming === 'turn_start') {
+          await applyConditionDotEffect(combatant, eff, 'turn start');
+        }
       }
     }
 
-    const liveEntity = resolveLiveEntityForCombatant(combatant);
-    if (liveEntity) {
-      combatant.speed = liveEntity.speed ?? combatant.speed ?? 30;
-      combatant.effectiveSpeed = liveEntity.effectiveStats?.effectiveSpeed ?? liveEntity.effectiveSpeed ?? combatant.speed ?? 30;
-      combatant.max_actions = liveEntity.max_actions ?? combatant.max_actions ?? 1;
-      combatant.max_bonus_actions = liveEntity.max_bonus_actions ?? combatant.max_bonus_actions ?? 1;
-      combatant.max_reactions = liveEntity.max_reactions ?? combatant.max_reactions ?? 1;
-      combatant.extra_attacks = liveEntity.extra_attacks ?? combatant.extra_attacks ?? 1;
-      combatant.common_action_overrides = normalizeCommonActionOverrides(
-        liveEntity.common_action_overrides ?? liveEntity.commonActionOverrides ?? combatant.common_action_overrides
-      );
-      combatant.activeEffects = liveEntity.activeEffects || getTokenActiveEffects(targetType, targetId);
-      combatant.concentration = liveEntity.concentration || getCombatantConcentration(targetType, targetId) || null;
-      combatant.uses_death_saves = shouldUseDeathSaves(liveEntity, Boolean(combatant.isMarker));
-      combatant.deathSaves = getEntityDeathSaves(targetType, targetId);
-      combatant.death_saves = combatant.deathSaves;
-      combatant.isDead = combatant.deathSaves.status === DEATH_STATUSES.DEAD;
-      combatant.short_rests_remaining = liveEntity.short_rests_remaining ?? combatant.short_rests_remaining ?? 2;
-      combatant.max_short_rests = liveEntity.max_short_rests ?? combatant.max_short_rests ?? 2;
-    } else {
-      combatant.activeEffects = getTokenActiveEffects(targetType, targetId);
-      combatant.deathSaves = getEntityDeathSaves(targetType, targetId);
-      combatant.death_saves = combatant.deathSaves;
-      combatant.isDead = combatant.deathSaves.status === DEATH_STATUSES.DEAD;
-    }
-
-    const freshRes = resetTurnResources(combatant, liveEntity || combatant);
+    // Senkron çağıranlar için (ör. tests/reactions.test.js) kaynakları hazard await'lerinden önce yenile;
+    // tur başı yüzey/aura sonrası tekrar senkronize edilerek yeni durum/ölüm kısıtları yansıtılır.
+    const preHazardLive = syncCombatantLiveSnapshot();
+    resetTurnResources(combatant, preHazardLive || combatant);
 
     // Tur başı aktif zemin yüzeylerini (Ateş, Asit, Buz, Yağ, Ağ, Su) + Çevre Auralarını uygula
-    await applyTurnStartSurfacesForEntity(targetType, targetId);
+    if (!isDeadAtStart()) {
+      await applyTurnStartSurfacesForEntity(targetType, targetId);
+    }
     await processTurnStartAurasForEntity(combatant);
 
+    // Tur başı tehlikelerin (DoT, yüzey, aura) uyguladığı durum ve ölüm geçişlerini kaynak yenilemesine yansıt
+    const liveEntity = syncCombatantLiveSnapshot();
+    const freshRes = resetTurnResources(combatant, liveEntity || combatant);
+
+    // Eşya turn_start tetikleyicilerini kaynak yenilemesinden SONRA çalıştır (restoreMovementFt / restoreAction korunsun)
+    const dsBeforeItemTriggers = getEntityDeathSaves(targetType, targetId);
     await executeTriggeredItemActions({
       actorType: targetType,
       actorId: targetId,
       trigger: 'turn_start',
       context: {
-        isDead: Boolean(combatant.isDead),
-        isDowned: combatant.deathSaves?.status === DEATH_STATUSES.DOWNED
+        isDead: Boolean(combatant.isDead || dsBeforeItemTriggers.status === DEATH_STATUSES.DEAD),
+        isDowned: dsBeforeItemTriggers.status === DEATH_STATUSES.DOWNED
       },
       oncePerTurnUsed: combatant._itemOncePerTurnUsed
     });
+
+    syncCombatantLiveSnapshot();
     if (combatant.deathSaves?.status === DEATH_STATUSES.DOWNED) {
       io.emit('logMessage', {
         message: `🎲 [${combatant.name}] is Downed! Turn started — awaiting Death Saving Throw (${combatant.deathSaves.successes} Success / ${combatant.deathSaves.failures} Failure).`,
@@ -5509,6 +5595,7 @@ function createCombatEngine({ io: rawIo, supabase, state, persistence }) {
   async function applyTurnStartSurfacesForEntity(targetType, targetId) {
     const desc = resolveTargetDescriptor(targetType, targetId);
     if (!desc) return [];
+    if (desc.combatant?.isDead || getEntityDeathSaves(desc.targetType, desc.targetId).status === DEATH_STATUSES.DEAD) return [];
     const posX = desc.isMarker ? (desc.marker?.x ?? 0) : (desc.player?.x ?? 0);
     const posY = desc.isMarker ? (desc.marker?.y ?? 0) : (desc.player?.y ?? 0);
     const posSize = desc.isMarker ? (desc.marker?.size ?? 50) : 50;

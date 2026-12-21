@@ -68,7 +68,12 @@ const {
 } = require('../lib/conditions');
 const { rollDie, rollDisadvantage, normalizeDamageType, calculateCombatHpOutcome } = require('../lib/combat-math');
 const { computeSyncedPassiveConditions, normalizeItemAbilityUses, normalizeSkillEffects } = require('../lib/item-effects');
-const { isDmSocket, isValidUrl, truncateStr, normalizeSpellSlots, MAX_DRAW_HISTORY } = require('./state');
+const { isDmSocket, isValidUrl, truncateStr, normalizeSpellSlots, MAX_DRAW_HISTORY, MAX_COMBAT_LOGS } = require('./state');
+const {
+  normalizeDicePoolRequest,
+  executeServerDiceRoll,
+  formatDiceRollLogEntry
+} = require('../public/js/dice-3d-engine');
 const {
   emitBg3ItemsToSocket,
   broadcastBg3ItemsToClients,
@@ -1906,13 +1911,7 @@ function registerMapAndDrawingHandlers({ socket, io, state, persistence, combatE
   });
 
   socket.on('rollDice', (data) => {
-    if (!data || typeof data !== 'object') return;
-    const validDice = [4, 6, 8, 10, 12, 20, 100];
-    const diceType = validDice.includes(data.diceType) ? data.diceType : 20;
-    const result = Math.floor(Math.random() * diceType) + 1;
-    const rollerName = truncateStr(data.rollerName || 'Bilinmiyor', 30);
-
-    io.emit('diceRolled', { rollerName, diceType, result });
+    handleRollDiceEvent(io, state, socket, data);
   });
 
   socket.on('forceSave', async () => {
@@ -2559,7 +2558,7 @@ function registerCombatHandlers({ socket, io, state, combatEngine, persistence }
     let logText = '';
 
     if (mode === 'reset_turn') {
-      await processCombatantTurnStart(combatant);
+      await processCombatantTurnStart(combatant, { resourcesOnly: true });
       toastMsg = 'DM refreshed all your turn resources!';
       toastIcon = '🔄';
       logText = `🔄 [DM Resource]: Refreshed all turn resources for ${combatant.name}.`;
@@ -4298,6 +4297,63 @@ function registerSocketHandlers({ io, supabase, state, combatEngine, persistence
   });
 }
 
+/**
+ * Server-authoritative rollDice handler (shared with unit tests for anti-spoiler verification).
+ * Derives rollerName/rollerRole strictly from server state, sanitizes themes/colors,
+ * keeps DM secret rolls exclusively on the DM socket and out of shared combatLogs history.
+ */
+function handleRollDiceEvent(io, state, socket, data, rngFn) {
+  if (!data || typeof data !== 'object' || !socket || !state) return null;
+
+  const isDm = isDmSocket(state, socket);
+  const playerObj = (state.players && state.players[socket.id]) || null;
+  const rollerRole = isDm ? 'dm' : 'player';
+  const derivedName = isDm
+    ? 'DM'
+    : truncateStr(
+      playerObj?.character?.name
+      || playerObj?.profile?.username
+      || playerObj?.profile?.display_name
+      || playerObj?.profile?.name
+      || 'Player',
+      40
+    );
+
+  const norm = normalizeDicePoolRequest(data);
+  if (!norm || !norm.valid) return null;
+
+  const payload = executeServerDiceRoll(
+    norm,
+    { isDm, rollerName: derivedName, rollerRole },
+    rngFn
+  );
+  if (!payload) return null;
+
+  // Anti-spoiler: secret rolls only emit to the DM socket and are never added to shared history
+  if (payload.secret === true) {
+    if (typeof socket.emit === 'function') {
+      socket.emit('diceRolled', payload);
+    }
+    return payload;
+  }
+
+  // Persist formatted public roll entry into RAM combatLogs for reconnect history
+  // (no live combatLogEntry emit so clients only process diceRolled once, and refresh never replays 3D/SFX)
+  if (!Array.isArray(state.combatLogs)) state.combatLogs = [];
+  const logEntry = formatDiceRollLogEntry(payload);
+  state.combatLogs.push(logEntry);
+  const maxLogs = Number(MAX_COMBAT_LOGS) || 120;
+  if (state.combatLogs.length > maxLogs) {
+    state.combatLogs.splice(0, state.combatLogs.length - maxLogs);
+  }
+
+  if (io && typeof io.emit === 'function') {
+    io.emit('diceRolled', payload);
+  }
+  return payload;
+}
+
 module.exports = {
-  registerSocketHandlers
+  registerSocketHandlers,
+  handleRollDiceEvent
 };

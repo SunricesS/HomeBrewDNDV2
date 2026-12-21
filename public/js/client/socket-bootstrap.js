@@ -652,63 +652,381 @@ socket.on('clearDrawing', () => {
 });
 
 // ============================================================
-// ZAR ATMA (Sonuç sunucu tarafında üretilir)
+// 3D POLYHEDRAL QUICK DICE POOL (Server-authoritative rolls)
 // ============================================================
 
-document.querySelectorAll('.dice-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const diceType = parseInt(btn.getAttribute('data-dice'));
+(function setupQuickDicePool() {
+  const diceApi = window.__webdnd_dice3d;
+  if (!diceApi) return;
 
-    let rollerName = "Bilinmiyor";
-    if (role === 'dm') {
-      rollerName = "DM";
-    } else if (characterData && characterData.name) {
-      rollerName = characterData.name;
+  const MAX_PHYSICAL = diceApi.MAX_TOTAL_DICE || 20;
+  const diceBtns = Array.from(document.querySelectorAll('#dice-panel .dice-btn'));
+  const formulaEl = document.getElementById('dice-pool-formula');
+  const modInput = document.getElementById('dice-mod-input');
+  const modMinusBtn = document.getElementById('dice-mod-minus');
+  const modPlusBtn = document.getElementById('dice-mod-plus');
+  const modeBtns = Array.from(document.querySelectorAll('#dice-mode-group .dice-mode-btn'));
+  const secretBtn = document.getElementById('dice-secret-toggle-btn');
+  const rollBtn = document.getElementById('btn-dice-pool-roll');
+  const clearBtn = document.getElementById('btn-dice-pool-clear');
+  const themeBtn = document.getElementById('dice-theme-btn');
+  const themePopover = document.getElementById('bg3-dice-theme-popover');
+  const themeSwatches = document.getElementById('dice-theme-swatches');
+  const customRow = document.getElementById('dice-custom-colors-row');
+  const customFaceInput = document.getElementById('dice-custom-face-color');
+  const customNumInput = document.getElementById('dice-custom-number-color');
+  const animToggleCb = document.getElementById('dice-anim-toggle-cb');
+
+  const poolState = {
+    counts: { 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 20: 0 },
+    order: [],
+    modifier: 0,
+    mode: 'normal',
+    secret: false
+  };
+
+  let prefs = diceApi.loadDicePreferences();
+
+  function getActiveThemePayload() {
+    if (prefs.theme?.id === 'custom') {
+      return {
+        id: 'custom',
+        faceColor: prefs.customFaceColor,
+        numberColor: prefs.customNumberColor
+      };
+    }
+    return diceApi.sanitizeDiceTheme(prefs.theme);
+  }
+
+  function getPhysicalCount() {
+    let total = 0;
+    for (const [sidesStr, cnt] of Object.entries(poolState.counts)) {
+      const c = Number(cnt) || 0;
+      if (c <= 0) continue;
+      const sides = Number(sidesStr);
+      const mult = (sides === 20 && (poolState.mode === 'adv' || poolState.mode === 'dis')) ? 2 : 1;
+      total += c * mult;
+    }
+    return total;
+  }
+
+  function buildDiceArray() {
+    const out = [];
+    for (const sides of poolState.order) {
+      const cnt = poolState.counts[sides] || 0;
+      if (cnt > 0) out.push({ sides, count: cnt });
+    }
+    return out;
+  }
+
+  function clampModifierLocal(val) {
+    if (val === '' || val === null || val === undefined) return 0;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(-20, Math.min(20, Math.trunc(n)));
+  }
+
+  function enforcePoolCap() {
+    while (getPhysicalCount() > MAX_PHYSICAL) {
+      if ((poolState.counts[20] || 0) > 0) {
+        poolState.counts[20]--;
+        if (poolState.counts[20] <= 0) {
+          poolState.order = poolState.order.filter(s => s !== 20);
+        }
+      } else {
+        const last = poolState.order[poolState.order.length - 1];
+        if (!last) break;
+        poolState.counts[last]--;
+        if (poolState.counts[last] <= 0) poolState.order.pop();
+      }
+    }
+  }
+
+  function renderPoolUi() {
+    diceBtns.forEach(btn => {
+      const sides = Number(btn.getAttribute('data-dice'));
+      const cnt = poolState.counts[sides] || 0;
+      const badge = btn.querySelector('.dice-btn-count');
+      btn.classList.toggle('has-queued', cnt > 0);
+      if (badge) {
+        if (cnt > 0) {
+          badge.textContent = `x${cnt}`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.textContent = '';
+          badge.classList.add('hidden');
+        }
+      }
+    });
+
+    const list = buildDiceArray();
+    if (formulaEl) {
+      if (list.length === 0) {
+        formulaEl.textContent = 'Select dice to build a pool';
+        formulaEl.classList.add('is-empty');
+      } else {
+        formulaEl.textContent = diceApi.formatDiceFormula(list, poolState.modifier, poolState.mode);
+        formulaEl.classList.remove('is-empty');
+      }
     }
 
-    // Sadece diceType ve rollerName gönder; sonuç sunucuda üretilecek
-    socket.emit('rollDice', { rollerName, diceType });
+    if (modInput && document.activeElement !== modInput) {
+      modInput.value = String(poolState.modifier);
+    }
+
+    modeBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-dice-mode') === poolState.mode);
+    });
+
+    if (secretBtn) {
+      const activeSecret = (role === 'dm') && poolState.secret;
+      secretBtn.classList.toggle('active', activeSecret);
+      secretBtn.setAttribute('aria-pressed', activeSecret ? 'true' : 'false');
+    }
+
+    if (rollBtn) {
+      rollBtn.disabled = list.length === 0;
+    }
+    if (clearBtn) {
+      clearBtn.disabled = list.length === 0 && poolState.modifier === 0;
+    }
+  }
+
+  function emitDiceRoll(diceArray, modifierVal) {
+    if (!Array.isArray(diceArray) || diceArray.length === 0) return;
+    socket.emit('rollDice', {
+      dice: diceArray,
+      modifier: clampModifierLocal(modifierVal),
+      mode: poolState.mode,
+      secret: role === 'dm' && poolState.secret,
+      theme: getActiveThemePayload()
+    });
+  }
+
+  function addDieToPool(sides) {
+    const mult = (sides === 20 && (poolState.mode === 'adv' || poolState.mode === 'dis')) ? 2 : 1;
+    if (getPhysicalCount() + mult > MAX_PHYSICAL) {
+      if (window.__webdnd_toast?.show) {
+        window.__webdnd_toast.show(`Max ${MAX_PHYSICAL} physical dice per roll.`, {
+          variant: 'warning',
+          category: 'dice_limit',
+          durationMs: 2200
+        });
+      }
+      return;
+    }
+    if (!poolState.counts[sides]) {
+      poolState.counts[sides] = 0;
+      poolState.order.push(sides);
+    }
+    poolState.counts[sides]++;
+    renderPoolUi();
+  }
+
+  diceBtns.forEach(btn => {
+    const sides = Number(btn.getAttribute('data-dice'));
+    if (!sides) return;
+
+    // Left-click: queue +1 die into pool
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      addDieToPool(sides);
+    });
+
+    // Right-click: suppress browser context menu & instant-roll 1 die without clearing pool
+    btn.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      emitDiceRoll([{ sides, count: 1 }], poolState.modifier);
+    });
   });
-});
+
+  if (modMinusBtn) {
+    modMinusBtn.addEventListener('click', () => {
+      poolState.modifier = clampModifierLocal(poolState.modifier - 1);
+      renderPoolUi();
+    });
+  }
+  if (modPlusBtn) {
+    modPlusBtn.addEventListener('click', () => {
+      poolState.modifier = clampModifierLocal(poolState.modifier + 1);
+      renderPoolUi();
+    });
+  }
+  if (modInput) {
+    modInput.addEventListener('input', () => {
+      poolState.modifier = clampModifierLocal(modInput.value);
+      renderPoolUi();
+    });
+    modInput.addEventListener('change', () => {
+      poolState.modifier = clampModifierLocal(modInput.value);
+      modInput.value = String(poolState.modifier);
+      renderPoolUi();
+    });
+  }
+
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = btn.getAttribute('data-dice-mode');
+      poolState.mode = (m === 'adv' || m === 'dis') ? m : 'normal';
+      enforcePoolCap();
+      renderPoolUi();
+    });
+  });
+
+  if (secretBtn) {
+    secretBtn.addEventListener('click', () => {
+      if (role !== 'dm') {
+        poolState.secret = false;
+        return;
+      }
+      poolState.secret = !poolState.secret;
+      renderPoolUi();
+    });
+  }
+
+  if (rollBtn) {
+    rollBtn.addEventListener('click', () => {
+      const list = buildDiceArray();
+      if (list.length === 0) return;
+      emitDiceRoll(list, poolState.modifier);
+      // Clear queued dice after rolling while preserving modifier/mode/theme preferences
+      Object.keys(poolState.counts).forEach(k => { poolState.counts[k] = 0; });
+      poolState.order = [];
+      renderPoolUi();
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      Object.keys(poolState.counts).forEach(k => { poolState.counts[k] = 0; });
+      poolState.order = [];
+      poolState.modifier = 0;
+      renderPoolUi();
+    });
+  }
+
+  // Theme Popover UI
+  function renderThemePopover() {
+    if (!themeSwatches) return;
+    themeSwatches.innerHTML = '';
+    const activeId = prefs.theme?.id || 'obsidian_gold';
+
+    diceApi.ALLOWED_THEME_IDS.forEach(themeId => {
+      const def = diceApi.DICE_THEMES[themeId];
+      if (!def) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `dice-theme-swatch-btn${activeId === themeId ? ' active' : ''}`;
+      btn.dataset.themeId = themeId;
+
+      const dotStyle = themeId === 'custom'
+        ? `background:${prefs.customFaceColor}; color:${prefs.customNumberColor};`
+        : `background:${def.swatch}; color:${def.swatchAccent};`;
+
+      btn.innerHTML = `<span class="dice-theme-dot" style="${dotStyle}">20</span><span class="dice-theme-name">${escapeHtml(def.label)}</span>`;
+      btn.addEventListener('click', () => {
+        const nextTheme = themeId === 'custom'
+          ? { id: 'custom', faceColor: prefs.customFaceColor, numberColor: prefs.customNumberColor }
+          : { id: themeId };
+        prefs = diceApi.saveDicePreferences({
+          ...prefs,
+          theme: nextTheme
+        });
+        renderThemePopover();
+      });
+      themeSwatches.appendChild(btn);
+    });
+
+    if (customRow) {
+      customRow.classList.toggle('hidden', activeId !== 'custom');
+    }
+    if (customFaceInput) customFaceInput.value = prefs.customFaceColor;
+    if (customNumInput) customNumInput.value = prefs.customNumberColor;
+    if (animToggleCb) animToggleCb.checked = prefs.animationsEnabled !== false;
+  }
+
+  if (customFaceInput) {
+    customFaceInput.addEventListener('input', () => {
+      if (!diceApi.isValidHexColor(customFaceInput.value)) return;
+      prefs = diceApi.saveDicePreferences({
+        ...prefs,
+        customFaceColor: customFaceInput.value.toUpperCase(),
+        theme: { id: 'custom', faceColor: customFaceInput.value.toUpperCase(), numberColor: prefs.customNumberColor }
+      });
+      renderThemePopover();
+    });
+  }
+
+  if (customNumInput) {
+    customNumInput.addEventListener('input', () => {
+      if (!diceApi.isValidHexColor(customNumInput.value)) return;
+      prefs = diceApi.saveDicePreferences({
+        ...prefs,
+        customNumberColor: customNumInput.value.toUpperCase(),
+        theme: { id: 'custom', faceColor: prefs.customFaceColor, numberColor: customNumInput.value.toUpperCase() }
+      });
+      renderThemePopover();
+    });
+  }
+
+  if (animToggleCb) {
+    animToggleCb.addEventListener('change', () => {
+      prefs = diceApi.saveDicePreferences({
+        ...prefs,
+        animationsEnabled: Boolean(animToggleCb.checked)
+      });
+    });
+  }
+
+  if (themeBtn && themePopover) {
+    const closeThemePopover = () => {
+      themePopover.classList.add('hidden');
+      themeBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    themeBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const willOpen = themePopover.classList.contains('hidden');
+      if (willOpen) {
+        prefs = diceApi.loadDicePreferences();
+        renderThemePopover();
+        themePopover.classList.remove('hidden');
+        themeBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        closeThemePopover();
+      }
+    });
+
+    themePopover.addEventListener('click', (ev) => ev.stopPropagation());
+    document.addEventListener('click', closeThemePopover);
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !themePopover.classList.contains('hidden')) {
+        closeThemePopover();
+      }
+    });
+  }
+
+  renderThemePopover();
+  renderPoolUi();
+}());
 
 socket.on('diceRolled', (data) => {
+  if (!data || typeof data !== 'object') return;
   window.__webdnd_sfx?.play?.('dice_roll');
-  const safeRollerName = escapeHtml(data.rollerName);
 
-  let resultText = `<span style="font-weight: bold;">${safeRollerName}</span> ${t('rolled_dice', { type: data.diceType }, `rolled d${data.diceType}`)}: <strong>${data.result}</strong>`;
-
-  // D20 Kritik Başarı/Başarısızlık renklendirmesi
-  if (data.diceType === 20) {
-    if (data.result === 20) {
-      resultText = t('dice_rolled_crit_success', { name: safeRollerName }, `<span style="font-weight: bold;">${safeRollerName}</span> rolled d20: <strong style="color: #2ecc71;">20 (Critical Success!)</strong>`);
-    } else if (data.result === 1) {
-      resultText = t('dice_rolled_crit_fail', { name: safeRollerName }, `<span style="font-weight: bold;">${safeRollerName}</span> rolled d20: <strong style="color: #e74c3c;">1 (Critical Failure!)</strong>`);
-    }
+  const diceApi = window.__webdnd_dice3d;
+  if (diceApi && typeof diceApi.showRollStage === 'function') {
+    diceApi.showRollStage(data);
   }
 
-  addLogHtml(resultText);
-
-  // Log divini en aşağı kaydır
-  const controlPanel = document.getElementById('control-panel');
-  if (controlPanel) controlPanel.scrollTop = controlPanel.scrollHeight;
-
-  // Harita üzerinde Toast Gösterimi
-  const toast = document.createElement('div');
-  toast.className = 'dice-toast';
-
-  let toastText = t('dice_toast_text', { name: escapeHtml(data.rollerName), type: data.diceType, result: data.result }, `${escapeHtml(data.rollerName)}: d${data.diceType} 🎲 ${data.result}`);
-  if (data.diceType === 20) {
-    if (data.result === 20) toastText = t('dice_toast_crit_success', { name: escapeHtml(data.rollerName) }, `${escapeHtml(data.rollerName)}: 🎲 20 (Critical!)`);
-    if (data.result === 1) toastText = t('dice_toast_crit_fail', { name: escapeHtml(data.rollerName) }, `${escapeHtml(data.rollerName)}: 🎲 1 (Critical!)`);
-  }
-  toast.textContent = toastText;
-
-  const mapContainer = document.getElementById('game-map');
-  if (mapContainer) {
-    mapContainer.appendChild(toast);
-    setTimeout(() => {
-      if (toast.parentNode) toast.parentNode.removeChild(toast);
-    }, 2000);
+  if (diceApi && typeof diceApi.formatDiceRollLogEntry === 'function' && window.__webdnd_combatLog?.add) {
+    const logEntry = diceApi.formatDiceRollLogEntry(data);
+    window.__webdnd_combatLog.add(logEntry);
+  } else {
+    const safeRollerName = escapeHtml(data.rollerName || 'Player');
+    const total = Number.isFinite(Number(data.total)) ? Number(data.total) : (Number(data.result) || 0);
+    addLogHtml(`<span style="font-weight:bold;">${safeRollerName}</span> rolled ${escapeHtml(data.formula || `d${data.diceType || 20}`)}: <strong>${total}</strong>`);
   }
 });
 
