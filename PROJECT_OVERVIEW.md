@@ -17,7 +17,20 @@ Bu rehber, **Homebrew Roll20 DnD Web Arayüzü** projesinin mimarisini, veritaba
 
 ```
 HomebrewRoll20forme-main/
-├── server.js               # Express + Socket.io sunucusu, REST rotaları ve Next.js entegrasyonu.
+├── server.js               # Express + Socket.io ince başlatıcı (server/* modüllerini ve Next.js'i bağlar)
+├── server/                 # Modüler sunucu çekirdeği
+│   ├── state.js            # Merkezi bellek durumu (fogState ve savedMaps dahil), yardımcılar & oturum önbelleği
+│   ├── presets.js          # Saldırı, durum ve token şablonları yöneticisi & Supabase senkronizasyonu
+│   ├── persistence.js      # map_state ve saved_maps Supabase yedekleme/geri yükleme (drawHistory, markers, fog_data)
+│   ├── combat-engine.js    # Durum efektleri, tur sonu DoT, inisiyatif, aura & tuzak mekanikleri
+│   ├── socket-handlers.js  # Socket.io olay yöneticileri (oturum, token, çizim, fog, haritalar, savaş, şablonlar)
+│   └── routes/
+│       └── api.js          # REST API rotaları (/upload, /api/characters, /api/maps, /api/combat/* vb.)
+├── lib/                    # Saf ve paylaşımlı oyun kuralı/zar/görüş hesaplama modülleri
+│   ├── game-rules.js       # Modifikatör, Spell DC, inisiyatif formülü, visionRange, harita/şablon birleştirme
+│   ├── fog-visibility.js   # 2D Raycasting görüş poligonu, duvar (LOS/LOE) kesişimi ve iç mekân maskeleme
+│   └── combat-math.js      # Zar motoru, direnç/zayıflık ve hasar/şifa hesaplamaları
+├── data/                   # Paylaşımlı BG3 hazır veri paketleri
 ├── app/                    # Next.js App Router sayfaları ve bileşenleri
 │   ├── globals.css         # Tailwind temel stilleri
 │   ├── layout.jsx          # Ana layout ve metadata
@@ -27,27 +40,39 @@ HomebrewRoll20forme-main/
 ├── public/                 # İstemci tarafı statik dosyaları
 │   ├── favicon.ico
 │   ├── game.html           # Ana masaüstü oyun ekranı (Harita tuvali ve DM/Oyuncu kontrol paneli)
-│   ├── gallery.html        # DM Harita Galerisi ekranı (statik yedek)
-│   ├── index.html          # Giriş ekranı (statik yedek)
 │   ├── css/
 │   │   ├── panel-modern.css # Modern panel stilleri
 │   │   ├── style.css       # Ana tema ve oyun stilleri
 │   │   └── tailwind.css    # Derlenmiş Tailwind CSS çıktısı
 │   └── js/
+│       ├── client/         # Modüler istemci çekirdeği (sıralı yüklenir)
+│       │   ├── core-state.js       # Global state, HP/karanlık/mod yardımcıları & log
+│       │   ├── tokens-dnd.js       # Token render, sürükle-bırak & marker editörü
+│       │   ├── objects-modals.js   # Marker ekleme, token şemaları, objeler & DM editörü
+│       │   ├── context-batch-ui.js # Sağ tık context menü, token saldırı yöneticisi & toplu atama
+│       │   ├── status-toolbox.js   # Durum efektleri & custom efekt oluşturucu
+│       │   ├── drawing-camera.js   # Çizim katmanı, resim drop, kamera & Fog of War kancası
+│       │   └── socket-bootstrap.js # Socket.io eventleri, zar, darbe efektleri & keep-alive
 │       ├── aoe-damage.js   # Alan etkili hasar ve şablon mantığı
-│       ├── attack-panel.js # DM Saldırı/Hasar paneli mantığı, zar hesaplama ve hasar uygulama
-│       ├── client.js       # Harita çizimleri, token sürükleme/bırakma ve ana oyun akışı
+│       ├── attack-panel.js # DM Saldırı/Hasar paneli çekirdek akışı & __webdnd_attackPresetsBridge
+│       ├── attack-presets-modal.js # Hazır saldırı katalogu & preset oluşturucu modalı
 │       ├── combat-effects.js # Çarpışma ve büyü görsel efektleri
+│       ├── combat-targeting.js # BG3 tarzı etkileşimli hedefleme motoru (single/multi/aoe)
 │       ├── combat-tracker.js # İnisiyatif ve tur takipçisi
 │       ├── i18n.js         # Dil ve yerelleştirme desteği (TR/EN)
 │       ├── layout-editor.js # HUD ve panel yerleşim düzenleyici (F6)
-│       ├── login.js        # Giriş/Karakter seçim mantığı
 │       ├── map-grid.js     # Harita ızgara (grid) sistemi
+│       ├── fog-of-war.js   # 3 katmanlı Fog of War canvas, Harita Edit Modu (duvar/iç mekân) & Harita Kütüphanesi
 │       ├── panel-manager.js# Panel pencereleri ve yuvalama yönetimi
 │       └── terrain-hazard.js # Tehlikeli arazi ve zemin efektleri
-├── scripts/                # Yardımcı geliştirici ve test scriptleri
-│   ├── test_db.js          # Supabase bağlantı test betiği
-│   └── db_out.json         # Test çıktısı verisi
+├── tests/                  # Node.js test suite (node --test)
+│   ├── game-rules.test.js
+│   └── combat-math.test.js
+├── scripts/                # Yardımcı geliştirici ve test/migration scriptleri
+│   ├── host.js             # Yerel/ngrok sunucu başlatıcı
+│   ├── supabase_targeting_migration.sql # Attack preset hedefleme şeması migration SQL'i
+│   ├── supabase_fog_maps_migration.sql  # saved_maps tablosu, characters.vision_range & map_state.fog_data SQL'i
+│   └── test_db.js          # Supabase bağlantı test betiği
 ├── next.config.js          # Next.js yapılandırması
 ├── tailwind.config.js      # Tailwind CSS yapılandırması
 ├── postcss.config.js       # PostCSS yapılandırması
@@ -111,6 +136,7 @@ DM'in saldırı panelinde kullandığı ve özelleştirdiği hazır saldırı pr
 - `half_damage_on_miss` (boolean) - Iskalama durumunda yarım hasar vurulsun mu?
 - `extra_damage` (int) - Ekstra sabit hasar.
 - `attack_count` (int) - Saldırı adedi (Multi-attack).
+- `dice_pools._targeting` (jsonb) - Hedefleme şeması (`{ targetType: 'single'|'multi'|'aoe', maxTargets, allowDuplicateTargets, aoeShape: 'circle'|'cone'|'line'|'square', aoeRadius }`). İsteğe bağlı doğrudan kolonlar için `scripts/supabase_targeting_migration.sql` mevcuttur.
 ### 3.6. `status_presets` Tablosu
 DM'in durum efektleri panelinde oluşturduğu ve özelleştirdiği durum etkisi şablonlarını saklar.
 - `id` (text, Primary Key) - Durum efekti benzersiz kimliği (Örn: `preset_burn`, `custom_...`).
@@ -197,6 +223,8 @@ Web tabanlı eşzamanlı harita etkileşimleri ve zar atma olayları WebSocket �
 - `rollDice` (`{ diceType, rollerName }`): Sunucu tarafında rastgele zar atılıp herkese yayınlanmasını tetikler.
 - `playerMovement` (`{ id, x, y }`): Bir token'ın harita üzerindeki yeni koordinatını sunucuya bildirir.
 - `forceSave` (): DM'in harita durumunu veritabanına anlık yedeklemesini tetikler.
+- `combatActionExecuted` (`{ actionId, attacker, preset, targetType, targets, aoeCenter, chosenSpellLevel }`): Uygulanan saldırı/yetenek hedeflerini (`count` tekrar sayılarıyla), seçilen upcast büyü seviyesini ve AoE merkezini odaya yayınlamak üzere sunucuya bildirir.
+- `triggerAttackMiss` (`{ targetType, targetId, missCount, attackType, impactId, attackOutcomes }`): Tamamen veya kısmen ıskalayan saldırılar için `ISKA`/`MISS` görsel geri bildirimini odaya iletir.
 - `getTokenPresets` (): DM'in kayıtlı token şemalarını talep etmesi.
 - `saveTokenPreset` (`presetData`): DM'in yeni bir token şeması kaydetmesi veya güncellemesi (Supabase senkronize).
 - `deleteTokenPreset` (`presetId`): DM'in bir token şemasını silmesi (Supabase senkronize).
@@ -217,6 +245,8 @@ Web tabanlı eşzamanlı harita etkileşimleri ve zar atma olayları WebSocket �
 - `draw` (`line` nesnesi): Anlık olarak çizilen çizgiyi diğer istemcilere yayınlar.
 - `diceRolled` (`{ rollerName, diceType, result }`): Atılan zarın sonucunu loglara eklenmesi için herkese yayınlar.
 - `updateTokenPosition` (`{ id, x, y }`): Token hareketini diğer istemcilerde yumuşak bir şekilde günceller.
+- `combatActionBroadcast` (`{ actionId, senderSocketId, attacker, preset, targetType, targets, aoeCenter, chosenSpellLevel, timestamp }`): Odadaki istemcilere hedef vurgularını, tekrar rozetlerini (`xN`), AoE önizleme flaşını ve savaş günlüğü özetini senkronize eder.
+- `attackMissImpact` (`{ targetType, targetId, missCount, attackType, impactId, senderSocketId, attackOutcomes }`): Iskalayan saldırılar için token üzerinde `ISKA`/`MISS` yüzen metni ve kaçınma animasyonunu tetikler (`attackHitImpact` de çoklu sonuçlarda `attackOutcomes` ile karma isabet/ıska gösterir).
 - `saveComplete` (): DM istemcisine haritanın veritabanına yedeklendiğini onaylar.
 
 ---
@@ -237,21 +267,21 @@ Sunucu tarafında `server.js` belleğinde tutulan ve her **30 saniyede bir** Sup
 
 ## 7. İstemci Tarafı Modülleri
 
-1. **`login.js`:**
-   - Rol seçimine (`dm` / `player`) göre sessionStorage ayarlar.
-   - `/api/profiles` ve `/api/characters/:userId` rotalarını kullanarak profil/karakter seçim listesini yönetir.
-   - `/api/characters` POST rotası ile karakter oluşturma formunu işler.
-2. **`client.js`:**
-   - Socket.io bağlantısını başlatır.
-   - Harita canvas elementini yönetir, çizimleri yapar ve socket eventleri ile güncellemeleri çizer.
-   - Tokenların fare ile sürüklenip bırakılması (`mousedown`, `mousemove`, `mouseup`) mantığını ele alır.
-   - Sağ taraftaki sidebar boyutunun elle sürüklenerek ayarlanmasını (`#panel-resize-handle`) koordine eder.
-   - DM ise oyuncu düzenleme formunu (`#dm-player-editor`) yönetir.
-3. **`attack-panel.js` (Yalnızca DM):**
-   - Saldıran ve Hedef seçicilerini bağlı oyuncular, veritabanındaki karakterler ve haritadaki HP'li markerlar ile besler.
-   - Fiziksel ve Büyü saldırıları için form verilerini `/api/combat/attack` endpoint'ine iletir.
-   - Gelen zar sonuçlarını `#atk-combat-log` içinde biçimlendirerek listeler.
-   - Sonucu hedef tokena uygulamak için `/api/combat/apply-damage` endpoint'ini tetikler.
+1. **Next.js Giriş ve Galeri (`app/page.jsx`, `app/gallery/page.jsx`):**
+   - Rol seçimine (`dm` / `player`) göre `sessionStorage` ayarlar; DM rolü doğrudan profil listesine/ekrana geçer, oyuncular `/api/profiles` ve `/api/characters/:userId` üzerinden seçim/oluşturma yapar.
+   - `/gallery` rotası yüklenen harita/token görsellerini yönetir.
+2. **Modüler Oyun Çekirdeği (`public/js/client/*.js`, sırayla yüklenir):**
+   - `core-state.js`: Global durum (`socket`, `tokens`, `allPlayers`, paylaşılan preset dizileri), i18n yardımcıları, loglama, HP/karanlık çubukları ve Kenan modu tur özeti.
+   - `tokens-dnd.js`: Token DOM render/güncelleme, sürükle-bırak hareketi, harita token araması ve marker düzenleme modalı.
+   - `objects-modals.js`: Marker oluşturma, hızlı token şeması rafı/yerleşim modu, cansız obje aura/hazard halkaları ve DM oyuncu editörü.
+   - `context-batch-ui.js`: Sağ tık token context menüsü, token saldırı yöneticisi modalı ve toplu saldırı atama modalı.
+   - `status-toolbox.js`: Durum efektleri kütüphanesi ve özel durum efekti oluşturucu (DM Toolbox).
+   - `drawing-camera.js`: Harita çizim canvas'ı (`window.__webdnd_drawing`), resim sürükle-bırak yükleme, zoom/pan kamerası ve gelecek **Fog of War** katmanı için `window.__webdnd_fogHost` kancası.
+   - `socket-bootstrap.js`: Tüm `socket.io` dinleyicileri, zar atma, paylaşılan vuruş/ıska/şifa efektleri (token bazlı gecikmeli/kaydırmalı kuyruk), keep-alive ping ve dil değişimi yenilemeleri.
+3. **Saldırı & Hedefleme Sistemi (`public/js/attack-panel.js`, `public/js/attack-presets-modal.js`, `public/js/combat-targeting.js`, `public/js/combat-tracker.js`):**
+   - `attack-panel.js`: Saldıran/hedef seçimi, zar/hasar/şifa/ıska sonuç hesaplama (`/api/combat/attack`), upcast slot düşümü, hasar/ıska uygulama (`/api/combat/apply-damage` & `triggerAttackMiss`) ve `window.__webdnd_attackPresetsBridge` köprüsü.
+   - `attack-presets-modal.js`: Hazır saldırı katalogu ve çok sekmeli saldırı/büyü şablonu oluşturucu modalı (`#dm-attack-presets-modal` — `targetType`, `maxTargets`, `allowDuplicateTargets`, `aoeShape`, `aoeRadius`, `upcastScaling` alanları dahil).
+   - `combat-targeting.js`: Alt hotbar'dan veya panelden başlatılan BG3 tarzı büyü slotu seçicisi (`#bg3-spell-slot-popover` — kalan/maksimum slotlar ve canlı upcast önizlemesi) + etkileşimli hedefleme motoru (`single` anında tıkla-uygula, `multi` xN sayaçlı & onay çubuklu çoklu seçim, `aoe` canlı imleç takipli SVG overlay & anlık alan vurgusu) ve `combatActionBroadcast` uzak görselleştiricisi.
 
 ---
 

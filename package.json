@@ -5,9 +5,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js",
+    "dev": "set MAP_STATE_ID=2&& node server.js",
+    "host": "node scripts/host.js",
+    "host:prod": "npm run build && node scripts/host.js --prod",
     "build:css": "tailwindcss -i ./app/globals.css -o ./public/css/tailwind.css",
     "build": "npm run build:css && next build",
+    "test": "node --test tests/*.test.js",
     "test:db": "node scripts/test_db.js"
   },
   "keywords": [],

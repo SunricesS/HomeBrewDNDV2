@@ -1,7 +1,10 @@
 node_modules/
 .next/
+.cloudflared/
+.env
 .env*.local
 *.log
 .DS_Store
 Thumbs.db
+EKLENECEKLER/
 

@@ -21,6 +21,7 @@
       this.activeTargetingMode = null; // 'aoe' | 'dash' | null
       this.targetingCleanup = null;
       this.recentEffects = new Set();
+      this.recentImpactBatchIds = new Set();
 
       this.init();
     }
@@ -72,9 +73,11 @@
         const distance = Math.hypot(dx, dy);
         const angle = Math.atan2(dy, dx) * (180 / Math.PI);
 
-        // Hız hesabı (min 220ms, max 650ms)
-        const speed = options.speed || 1200; // px / sec
-        const duration = Math.max(220, Math.min(650, (distance / speed) * 1000));
+        // Hız hesabı (senkron vuruş karesi: özel duration verilmişse veya hızlı modda 180ms)
+        const speed = options.speed || 1400; // px / sec
+        const duration = Number.isFinite(Number(options.durationMs))
+          ? Math.max(80, Number(options.durationMs))
+          : Math.max(150, Math.min(240, (distance / speed) * 1000));
 
         // Mermi DOM elemanı
         const projEl = document.createElement('div');
@@ -480,6 +483,7 @@
         badge.remove();
         this.gameMapContainer.classList.remove('combat-targeting-active');
         this.gameMapContainer.removeEventListener('mousemove', updatePos);
+        this.gameMap.removeEventListener('click', onClick);
         window.removeEventListener('keydown', onKey);
         this.clearTargetHighlights();
       };
@@ -593,6 +597,7 @@
         badge.remove();
         this.gameMapContainer.classList.remove('combat-targeting-active');
         this.gameMapContainer.removeEventListener('mousemove', updatePos);
+        this.gameMap.removeEventListener('click', onClick);
         window.removeEventListener('keydown', onKey);
         this.clearTargetHighlights();
       };
@@ -771,8 +776,182 @@
         this.playDash(null, data.from, data.to, data.dashWidth, { broadcast: false });
       }
     }
+
+    playBatchExplosionAudio() {
+      if (window.__webdnd_sfx && typeof window.__webdnd_sfx.play === 'function') {
+        window.__webdnd_sfx.play('explosion');
+      }
+    }
+
+    /**
+     * Sunucudan gelen toplu veya tekil savaş darbe paketini tam vuruş karesinde senkronize oynatır.
+     */
+    playCombatImpactBatch(batch) {
+      if (!batch || typeof batch !== 'object') return;
+      const batchId = batch.batchId ? String(batch.batchId) : '';
+      if (batchId) {
+        if (this.recentImpactBatchIds.has(batchId)) return;
+        this.recentImpactBatchIds.add(batchId);
+        setTimeout(() => this.recentImpactBatchIds.delete(batchId), 6000);
+      }
+
+      const targets = Array.isArray(batch.targets) ? batch.targets : [];
+      targets.forEach(t => {
+        if (t?.impactId && typeof window.__webdnd_recordImpactId === 'function') {
+          window.__webdnd_recordImpactId(t.impactId);
+        }
+      });
+
+      const uiH = window.WebDndUiHelpers;
+      const vfx = batch.vfx && typeof batch.vfx === 'object' ? batch.vfx : null;
+      const delivery = String(batch.deliveryType || vfx?.kind || 'melee').toLowerCase();
+      const delayMs = Number.isFinite(Number(batch.impactDelayMs))
+        ? Math.max(0, Number(batch.impactDelayMs))
+        : (uiH ? uiH.resolveImpactDelayMs(delivery, Boolean(vfx)) : 40);
+
+      // 1. t=0: Mermi / Patlama VFX başlat
+      if (vfx) {
+        const fromPos = vfx.fromPos;
+        if ((vfx.kind === 'ranged_aoe' || delivery === 'ranged_aoe') && fromPos && vfx.aoeCenter) {
+          this.playProjectile(fromPos, vfx.aoeCenter, {
+            style: vfx.style || 'fire',
+            durationMs: Math.max(140, Math.min(220, delayMs)),
+            broadcast: false
+          });
+        } else if ((vfx.kind === 'projectile' || delivery === 'projectile') && fromPos) {
+          const projDests = Array.isArray(vfx.targetPositions) && vfx.targetPositions.length > 0
+            ? vfx.targetPositions
+            : targets.map(t => {
+                const el = typeof window.__webdnd_findTargetTokenEl === 'function'
+                  ? window.__webdnd_findTargetTokenEl(t.targetType, t.targetId)
+                  : null;
+                if (!el) return null;
+                const sz = el.offsetWidth || 50;
+                return {
+                  x: (parseFloat(el.style.left) || el.offsetLeft || 0) + sz / 2,
+                  y: (parseFloat(el.style.top) || el.offsetTop || 0) + sz / 2
+                };
+              }).filter(Boolean);
+          projDests.forEach((dest, idx) => {
+            setTimeout(() => {
+              this.playProjectile(fromPos, dest, {
+                style: vfx.style || 'arrow',
+                durationMs: Math.max(140, Math.min(220, delayMs)),
+                broadcast: false
+              });
+            }, Math.min(idx * 35, 100));
+          });
+        }
+
+        if (vfx.aoeInfo && (vfx.kind === 'aoe' || vfx.kind === 'ranged_aoe' || delivery === 'aoe' || delivery === 'ranged_aoe')) {
+          if (typeof window.__webdnd_showAoeVisualEffects === 'function') {
+            window.__webdnd_showAoeVisualEffects(vfx.aoeInfo, 0, [], {
+              skipFloatingText: true,
+              batchId: batchId || undefined
+            });
+          }
+        }
+      }
+
+      // 2. Tam vuruş karesinde (impact frame) HP barı + sarsıntı + ses + staggered floating text
+      const applyImpactFrame = () => {
+        if (batchId && typeof window.__webdnd_flushDeferredHpVisuals === 'function') {
+          window.__webdnd_flushDeferredHpVisuals(batchId);
+        }
+
+        const sfxEngine = window.__webdnd_sfx;
+        if (sfxEngine && typeof sfxEngine.resolveBatchImpactSfx === 'function' && typeof sfxEngine.play === 'function') {
+          const resolvedSfx = sfxEngine.resolveBatchImpactSfx(batch);
+          if (resolvedSfx && resolvedSfx.cue) {
+            sfxEngine.play(resolvedSfx.cue, { damageType: resolvedSfx.damageType });
+          }
+          if (resolvedSfx && resolvedSfx.hasDownedOrDead) {
+            sfxEngine.play('downed_death');
+          }
+        }
+
+        const hasAnyDamage = targets.some(t => (Number(t.damage) || 0) > 0);
+        const hasAnyCrit = targets.some(t => Boolean(t.isCritical));
+        const hasAnyMissOnly = targets.some(t => Boolean(t.isMiss));
+
+        if (hasAnyDamage) {
+          const gameMapEl = document.getElementById('game-map');
+          if (gameMapEl) {
+            const shakeClass = hasAnyCrit ? 'map-screen-shake-crit' : 'map-screen-shake';
+            gameMapEl.classList.remove('map-screen-shake', 'map-screen-shake-crit');
+            void gameMapEl.offsetWidth;
+            gameMapEl.classList.add(shakeClass);
+            setTimeout(() => gameMapEl.classList.remove(shakeClass), hasAnyCrit ? 340 : 240);
+          }
+        }
+
+        targets.forEach((t) => {
+          const dmg = Number(t.damage) || 0;
+          const heal = Number(t.heal) || 0;
+          if (dmg > 0) {
+            if (typeof window.__webdnd_triggerHitImpact === 'function') {
+              window.__webdnd_triggerHitImpact({
+                targetType: t.targetType,
+                targetId: t.targetId,
+                damage: dmg,
+                isCritical: Boolean(t.isCritical),
+                attackType: t.attackType || 'physical',
+                impactId: t.impactId || null,
+                attackOutcomes: Array.isArray(t.attackOutcomes) && t.attackOutcomes.length > 0 ? t.attackOutcomes : null,
+                silentSound: true,
+                silentShake: true
+              });
+            }
+          } else if (t.isMiss || (Array.isArray(t.attackOutcomes) && t.attackOutcomes.some(o => !o.hit))) {
+            if (typeof window.__webdnd_triggerMissImpact === 'function') {
+              window.__webdnd_triggerMissImpact({
+                targetType: t.targetType,
+                targetId: t.targetId,
+                missCount: t.missCount || 1,
+                attackType: t.attackType || 'physical',
+                impactId: t.impactId || null,
+                attackOutcomes: Array.isArray(t.attackOutcomes) && t.attackOutcomes.length > 0 ? t.attackOutcomes : null,
+                silentSound: true
+              });
+            }
+          }
+
+          if (heal > 0 && typeof window.__webdnd_triggerStatusImpact === 'function') {
+            window.__webdnd_triggerStatusImpact({
+              targetType: t.targetType,
+              targetId: t.targetId,
+              text: `💚 +${heal}`,
+              color: '#4ade80',
+              impactId: t.impactId || null
+            });
+          }
+
+          if (Array.isArray(t.floatingTexts)) {
+            t.floatingTexts.forEach(ft => {
+              const txt = typeof ft === 'string' ? ft : ft?.text;
+              if (txt && typeof window.__webdnd_triggerStatusImpact === 'function') {
+                window.__webdnd_triggerStatusImpact({
+                  targetType: t.targetType,
+                  targetId: t.targetId,
+                  text: txt,
+                  color: (typeof ft === 'object' && ft?.color) ? ft.color : '#fbbf24',
+                  impactId: t.impactId || null
+                });
+              }
+            });
+          }
+        });
+      };
+
+      if (delayMs <= 0) {
+        applyImpactFrame();
+      } else {
+        setTimeout(applyImpactFrame, delayMs);
+      }
+    }
   }
 
   // Singleton instance
   window.__webdnd_combat_effects = new CombatEffectsEngine();
+  window.__webdnd_playCombatImpactBatch = (batch) => window.__webdnd_combat_effects.playCombatImpactBatch(batch);
 })();

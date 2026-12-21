@@ -84,9 +84,19 @@
 
       if (!tabBtns.length) return;
 
+      const role = sessionStorage.getItem('dnd_role');
+      const playerTabBtn = document.getElementById('tab-btn-player');
+      const playerInfoPanel = document.getElementById('player-info-panel');
+      const isPlayerMode = role !== 'dm';
+
       const activateTab = (tabId) => {
+        if (isPlayerMode && tabId !== 'dice-log' && tabId !== 'player') {
+          tabId = 'dice-log';
+        }
         this.activeTab = tabId;
-        localStorage.setItem(STORAGE_TAB_KEY, tabId);
+        if (!isPlayerMode) {
+          localStorage.setItem(STORAGE_TAB_KEY, tabId);
+        }
 
         tabBtns.forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-tab-target') === tabId);
@@ -96,6 +106,10 @@
           content.classList.toggle('active', content.getAttribute('data-tab-content') === tabId);
         });
 
+        if (playerInfoPanel && isPlayerMode) {
+          playerInfoPanel.classList.toggle('hidden', tabId !== 'player');
+        }
+
         if (tabId === 'tokens' && typeof window.renderMapTokensList === 'function') {
           window.renderMapTokensList();
         }
@@ -104,12 +118,7 @@
         if (panel) panel.scrollTop = 0;
       };
 
-      // Check role
-      const role = sessionStorage.getItem('dnd_role');
-      const playerTabBtn = document.getElementById('tab-btn-player');
-      const playerInfoPanel = document.getElementById('player-info-panel');
-
-      if (role !== 'dm') {
+      if (isPlayerMode) {
         // Player mode: show dice-log and player tabs only
         tabBtns.forEach(btn => {
           const target = btn.getAttribute('data-tab-target');
@@ -121,10 +130,7 @@
           playerTabBtn.style.display = 'flex';
           playerTabBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            tabBtns.forEach(b => b.classList.remove('active'));
-            playerTabBtn.classList.add('active');
-            tabContents.forEach(c => c.classList.remove('active'));
-            if (playerInfoPanel) playerInfoPanel.classList.remove('hidden');
+            activateTab('player');
           });
         }
       } else {
@@ -136,16 +142,15 @@
           e.preventDefault();
           const target = btn.getAttribute('data-tab-target');
           if (target && target !== 'player') {
-            if (playerInfoPanel && role !== 'dm') playerInfoPanel.classList.add('hidden');
             activateTab(target);
           }
         });
       });
 
       // Restore active tab or default
-      let defaultTab = (role !== 'dm') ? 'dice-log' : this.activeTab;
+      let defaultTab = isPlayerMode ? 'dice-log' : this.activeTab;
       const tabExists = document.querySelector(`.panel-tab-content[data-tab-content="${defaultTab}"]`);
-      if (!tabExists) defaultTab = (role !== 'dm') ? 'dice-log' : 'combat';
+      if (!tabExists) defaultTab = isPlayerMode ? 'dice-log' : 'combat';
       activateTab(defaultTab);
     }
 
@@ -316,8 +321,8 @@
           });
         }
 
-        // Check if was previously popped out
-        if (this.floatingStates[modId] && this.floatingStates[modId].open) {
+        // Check if was previously popped out (DM only; players must not inherit DM floating windows)
+        if (sessionStorage.getItem('dnd_role') === 'dm' && this.floatingStates[modId] && this.floatingStates[modId].open) {
           setTimeout(() => this.popOutModule(mod, modId, this.floatingStates[modId]), 100);
         }
       });
@@ -613,7 +618,7 @@
         win.style.top = `${newTop}px`;
 
         // Check if hovering near the right sidebar (dock target cue)
-        const cp = document.getElementById('control-panel') || document.getElementById('modern-control-panel');
+        const cp = document.getElementById('control-panel');
         if (cp) {
           const cpRect = cp.getBoundingClientRect();
           if (e.clientX >= cpRect.left - 20) {
@@ -633,7 +638,7 @@
         document.removeEventListener('pointerup', onPointerUp);
 
         // Remove dock target highlight on right panel
-        const cp = document.getElementById('control-panel') || document.getElementById('modern-control-panel');
+        const cp = document.getElementById('control-panel');
         if (cp) {
           cp.classList.remove('dock-target-hover');
           const cpRect = cp.getBoundingClientRect();
@@ -814,7 +819,7 @@
       // Default to physical
       showChannel('phys');
 
-      // Observe dice badge changes to show indicator dot
+      // Observe dice badge changes to show indicator dot without polling
       const checkActiveDice = () => {
         ['phys', 'elem1', 'elem2'].forEach(key => {
           const badgesEl = document.getElementById(`atk-${key}-badges`);
@@ -826,8 +831,12 @@
         });
       };
 
-      // Poll or observe dice badges
-      setInterval(checkActiveDice, 1000);
+      const observer = new MutationObserver(checkActiveDice);
+      ['phys', 'elem1', 'elem2'].forEach(key => {
+        const badgesEl = document.getElementById(`atk-${key}-badges`);
+        if (badgesEl) observer.observe(badgesEl, { childList: true, subtree: true });
+      });
+      checkActiveDice();
     }
 
     // ============================================================
@@ -844,17 +853,7 @@
           swatchBtn.style.backgroundColor = color;
         }
 
-        // Socket emit to sync token appearance
-        if (typeof socket !== 'undefined' && socket && socket.emit) {
-          socket.emit('updateTokenAppearance', { color: color });
-        }
-
-        // Update local player color
-        if (typeof allPlayers !== 'undefined' && typeof myId !== 'undefined' && allPlayers && allPlayers[myId]) {
-          allPlayers[myId].color = color;
-        }
-
-        // Also update map draw color if drawing tool active
+        // Update map draw color only (do not overwrite token color)
         if (typeof setDrawColor === 'function') {
           setDrawColor(color);
         }
@@ -873,6 +872,10 @@
     // 7. QUICK MONSTER SUMMON COMMAND PALETTE (CTRL + K)
     // ============================================================
     setupCommandPalette() {
+      if (sessionStorage.getItem('dnd_role') !== 'dm') return;
+      const escHtml = (str) => String(str ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
       let modal = document.getElementById('quick-command-palette-modal');
       if (!modal) {
         modal = document.createElement('div');
@@ -974,7 +977,7 @@
         if (!currentFilteredPresets.length) {
           resultsContainer.innerHTML = `
             <div style="text-align:center; padding:24px; color:#8a7b68; font-style:italic;">
-              "${query}" ile eşleşen canavar veya şablon bulunamadı.
+              "${escHtml(query)}" ile eşleşen canavar veya şablon bulunamadı.
             </div>
           `;
           return;
@@ -985,18 +988,18 @@
           item.className = `cmd-palette-item ${idx === selectedIndex ? 'selected' : ''}`;
           item.setAttribute('data-index', idx);
 
-          const initial = (preset.name || 'M')[0].toUpperCase();
+          const initial = escHtml((preset.name || 'M')[0].toUpperCase());
           const avatarHtml = preset.imgUrl 
-            ? `<img src="${preset.imgUrl}" alt="" onerror="this.parentNode.textContent='${initial}'">`
+            ? `<img src="${escHtml(preset.imgUrl)}" alt="" onerror="this.parentNode.textContent='${initial}'">`
             : initial;
 
           item.innerHTML = `
             <div class="cmd-palette-item-left">
-              <div class="cmd-palette-avatar" style="background:${preset.color || '#e5c158'};">
+              <div class="cmd-palette-avatar" style="background:${escHtml(preset.color || '#e5c158')};">
                 ${avatarHtml}
               </div>
               <div class="cmd-palette-meta">
-                <span class="cmd-palette-name">${preset.name || 'İsimsiz Canavar'}</span>
+                <span class="cmd-palette-name">${escHtml(preset.name || 'İsimsiz Canavar')}</span>
                 <span class="cmd-palette-stats">
                   <span>HP ${preset.hp ?? 10}</span>
                   <span>•</span>

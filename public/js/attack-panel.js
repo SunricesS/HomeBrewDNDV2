@@ -61,24 +61,40 @@
   const advantageCheck = document.getElementById('atk-advantage');
   const disadvantageCheck = document.getElementById('atk-disadvantage');
 
-  // Büyü slotları (saldıranın slotları)
+  // Büyü slotları (saldıranın slotları - Lvl 1..9)
   const slotDisplays = {
     1: document.getElementById('atk-slot-lvl1'),
     2: document.getElementById('atk-slot-lvl2'),
     3: document.getElementById('atk-slot-lvl3'),
-    4: document.getElementById('atk-slot-lvl4')
+    4: document.getElementById('atk-slot-lvl4'),
+    5: document.getElementById('atk-slot-lvl5'),
+    6: document.getElementById('atk-slot-lvl6'),
+    7: document.getElementById('atk-slot-lvl7'),
+    8: document.getElementById('atk-slot-lvl8'),
+    9: document.getElementById('atk-slot-lvl9')
   };
+
+  function getSlotCountFromObj(slots, lvl) {
+    if (!slots) return 0;
+    const obj = slots[String(lvl)];
+    if (obj && typeof obj === 'object') return Math.max(0, parseInt(obj.current ?? 0, 10) || 0);
+    return Math.max(0, parseInt(slots[`lvl${lvl}`], 10) || 0);
+  }
+
+  function getSlotMaxFromObj(slots, lvl) {
+    if (!slots) return 0;
+    const obj = slots[String(lvl)];
+    if (obj && typeof obj === 'object') return Math.max(0, parseInt(obj.max ?? obj.current ?? 0, 10) || 0);
+    return Math.max(0, parseInt(slots[`max_lvl${lvl}`] ?? slots[`lvl${lvl}`], 10) || 0);
+  }
 
   // Log
   const combatLog = document.getElementById('atk-combat-log');
 
   // Butonlar
-  const btnAttack = document.getElementById('atk-btn-attack') || document.getElementById('atk-btn-physical');
-  const btnPhysicalAttack = btnAttack;
-  const btnSpellAttack = null;
+  const btnAttack = document.getElementById('atk-btn-attack');
   const btnApplyDamage = document.getElementById('atk-btn-apply-damage');
   const btnClearLog = document.getElementById('atk-btn-clear-log');
-  const btnClearResist = document.getElementById('atk-btn-clear-resist');
   const btnRefreshTargets = document.getElementById('atk-btn-refresh');
 
   // Büyü Slotu Kontrol DOM Referansları
@@ -114,148 +130,13 @@
   }
 
   // ============================================================
-  // VURUŞ HİSSİ (WEB AUDIO API SES VE GÖRSEL DARBE MOTORU)
+  // VURUŞ HİSSİ (MERKEZİ SFX MOTORU ÜZERİNDEN SES & DARBE)
   // ============================================================
 
-  let audioCtx = null;
-  function getAudioContext() {
-    if (!audioCtx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) audioCtx = new AudioCtx();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    return audioCtx;
-  }
-
-  /**
-   * Tamamen yerel Web Audio API ile güçlü, tok ve organik vuruş sesleri üretir.
-   */
-  function playHitSound(options = {}) {
-    const { isCritical = false, attackType = 'physical', damage = 10 } = options;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-
-      // 1. Düşük Frekanslı Gövde Vuruşu (Deep Punch / Heavy Thud)
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      const startFreq = isCritical ? 160 : (attackType === 'spell' ? 240 : 120);
-      const endFreq = isCritical ? 24 : 32;
-      const duration = isCritical ? 0.38 : 0.24;
-
-      osc.type = isCritical ? 'sawtooth' : (attackType === 'spell' ? 'sine' : 'triangle');
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
-
-      const volume = Math.min(1.0, 0.4 + (damage / 80) * 0.45 + (isCritical ? 0.3 : 0));
-      gain.gain.setValueAtTime(volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + duration);
-
-      // 2. Kılıç Kesme / Çarpma Şapırtısı (Noise Burst)
-      const bufferSize = Math.floor(ctx.sampleRate * (isCritical ? 0.14 : 0.09));
-      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
-      }
-
-      const whiteNoise = ctx.createBufferSource();
-      whiteNoise.buffer = noiseBuffer;
-
-      const noiseFilter = ctx.createBiquadFilter();
-      noiseFilter.type = attackType === 'spell' ? 'bandpass' : 'highpass';
-      noiseFilter.frequency.setValueAtTime(attackType === 'spell' ? 1400 : 900, now);
-
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(volume * 0.55, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + (isCritical ? 0.14 : 0.09));
-
-      whiteNoise.connect(noiseFilter);
-      noiseFilter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
-
-      whiteNoise.start(now);
-
-      // 3. Kritik Vuruş Çınlaması (Resonant High Chime)
-      if (isCritical) {
-        const chimeOsc = ctx.createOscillator();
-        const chimeGain = ctx.createGain();
-        chimeOsc.type = 'sine';
-        chimeOsc.frequency.setValueAtTime(900, now);
-        chimeOsc.frequency.exponentialRampToValueAtTime(1800, now + 0.08);
-        chimeOsc.frequency.exponentialRampToValueAtTime(520, now + 0.42);
-
-        chimeGain.gain.setValueAtTime(0.35, now);
-        chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-
-        chimeOsc.connect(chimeGain);
-        chimeGain.connect(ctx.destination);
-
-        chimeOsc.start(now);
-        chimeOsc.stop(now + 0.45);
-      }
-    } catch (e) {}
-  }
-
-  /**
-   * Tok, derin bas ve alev rüzgarı içeren Web Audio API patlama sesi sentezler.
-   */
   function playExplosionSound() {
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-
-      // 1. Derin Bas Patlama Çöküşü (Sub-bass Drop)
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(140, now);
-      osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
-
-      gain.gain.setValueAtTime(0.85, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.7);
-
-      // 2. Patlama Alev & Rüzgar Gürültüsü (Lowpass Filtered Noise Burst)
-      const bufferSize = Math.floor(ctx.sampleRate * 0.55);
-      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
-      }
-      const noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(500, now);
-      filter.frequency.exponentialRampToValueAtTime(70, now + 0.55);
-
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.75, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-
-      noiseSource.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
-
-      noiseSource.start(now);
-    } catch (e) {}
+    if (window.__webdnd_sfx && typeof window.__webdnd_sfx.play === 'function') {
+      window.__webdnd_sfx.play('explosion');
+    }
   }
 
   function findTokenElement(targetType, targetId) {
@@ -270,82 +151,17 @@
            document.querySelector(`.token[data-character-id="${idStr}"]`);
   }
 
-  const recentImpacts = new Set();
-  const localExecutedImpactIds = new Set();
-
-  /**
-   * Hedef token üzerinde sarsıntı, kesme efekti, sıçrayan hasar metni ve ses efektini tetikler.
-   */
   function triggerHitImpact(data) {
-    const { targetType, targetId, damage, isCritical, attackType, impactId } = data || {};
-    const key = `${targetType}:${targetId}`;
-    recentImpacts.add(key);
-    setTimeout(() => recentImpacts.delete(key), 3500);
-
-    if (impactId) {
-      localExecutedImpactIds.add(impactId);
-      setTimeout(() => localExecutedImpactIds.delete(impactId), 20000);
+    if (typeof window.__webdnd_triggerHitImpact === 'function') {
+      window.__webdnd_triggerHitImpact(data);
     }
-
-    // 1. Organik Vuruş Sesi Çal
-    playHitSound({ isCritical, attackType, damage });
-
-    // 2. Harita Kamerası Sarsıntısı (Screenshake)
-    const gameMapEl = document.getElementById('game-map');
-    if (gameMapEl) {
-      const shakeClass = isCritical ? 'map-screen-shake-crit' : 'map-screen-shake';
-      gameMapEl.classList.remove('map-screen-shake', 'map-screen-shake-crit');
-      void gameMapEl.offsetWidth;
-      gameMapEl.classList.add(shakeClass);
-      setTimeout(() => gameMapEl.classList.remove(shakeClass), isCritical ? 360 : 250);
-    }
-
-    // 3. Token Görsel Tepkileri
-    const mapContent = document.getElementById('map-content');
-    const tokenEl = findTokenElement(targetType, targetId);
-    if (!tokenEl || !mapContent) return;
-
-    // Token Flinch Shake (Geri tepme & Parlama)
-    tokenEl.classList.remove('token-impact-shake');
-    void tokenEl.offsetWidth;
-    tokenEl.classList.add('token-impact-shake');
-    setTimeout(() => tokenEl.classList.remove('token-impact-shake'), 460);
-
-    const tokenLeft = parseFloat(tokenEl.style.left) || tokenEl.offsetLeft || 0;
-    const tokenTop = parseFloat(tokenEl.style.top) || tokenEl.offsetTop || 0;
-    const tokenSize = tokenEl.offsetWidth || 50;
-    const cx = tokenLeft + tokenSize / 2;
-    const cy = tokenTop + tokenSize / 2;
-
-    // Kılıç Kesme & Kıvılcım Halka Efekti (Slash Trail & Shockwave)
-    const strikeFx = document.createElement('div');
-    strikeFx.className = `impact-strike-fx ${isCritical ? 'is-critical' : ''}`;
-    strikeFx.style.left = `${cx}px`;
-    strikeFx.style.top = `${cy}px`;
-
-    const slash = document.createElement('div');
-    slash.className = 'impact-strike-slash';
-    strikeFx.appendChild(slash);
-
-    const ring = document.createElement('div');
-    ring.className = 'impact-strike-ring';
-    strikeFx.appendChild(ring);
-
-    mapContent.appendChild(strikeFx);
-    setTimeout(() => strikeFx.remove(), 550);
-
-    // Sıçrayan Hasar Metni (Floating Combat Damage)
-    const floatText = document.createElement('div');
-    floatText.className = `token-floating-dmg ${isCritical ? 'is-critical' : ''}`;
-    floatText.textContent = isCritical ? `💥 KRİTİK! -${damage}` : `-${damage}`;
-    floatText.style.left = `${cx}px`;
-    floatText.style.top = `${tokenTop}px`;
-
-    mapContent.appendChild(floatText);
-    setTimeout(() => floatText.remove(), 1700);
   }
 
-  window.__webdnd_triggerHitImpact = triggerHitImpact;
+  function triggerMissImpact(data) {
+    if (typeof window.__webdnd_triggerMissImpact === 'function') {
+      window.__webdnd_triggerMissImpact(data);
+    }
+  }
 
   // ============================================================
   // GOOGLE DICE ROLLER — ZAR HAVUZU YÖNETİCİSİ (DICE POOL CHANNEL)
@@ -537,9 +353,13 @@
         } else if (this.key === 'spell') {
           dt = 'magic';
         }
+        const hasImm = hasDamageImmunity(effects, dt);
         const hasRes = hasDamageResistance(effects, dt);
         const hasVuln = hasDamageVulnerability(effects, dt);
-        if (hasVuln && !hasRes) {
+        if (hasImm) {
+          finalDmg = 0;
+          breakdownParts.push(`(${getDamageTypeTurkish(dt)} Bağışıklığı 0x)`);
+        } else if (hasVuln && !hasRes) {
           finalDmg *= 2;
           breakdownParts.push(`(${getDamageTypeTurkish(dt)} Zayıflığı 2x)`);
         } else if (hasRes && !hasVuln) {
@@ -613,8 +433,7 @@
   const dicePools = {
     phys: new DicePoolChannel('phys', 'Fiziksel'),
     elem1: new DicePoolChannel('elem1', 'Ateş/El.1'),
-    elem2: new DicePoolChannel('elem2', 'Buz/El.2'),
-    spell: new DicePoolChannel('spell', 'Büyü Hasarı')
+    elem2: new DicePoolChannel('elem2', 'Buz/El.2')
   };
 
   // ============================================================
@@ -742,8 +561,12 @@
       const typeIcon = p.attackType === 'spell' ? '✨' : '⚔️';
       const halfIcon = p.halfDamageOnMiss ? ' [½]' : '';
       const statusIcon = p.statusEffectsToApply?.length ? ` [${p.statusEffectsToApply[0].icon || '✨'}]` : '';
-      const aoeIcon = p.isAoe ? ` [💥 ${p.aoeRadius || 1}m]` : '';
-      opt.textContent = `${typeIcon} ${p.name} (${p.stat})${halfIcon}${statusIcon}${aoeIcon}`;
+      const targetBadge = p.targetType === 'aoe'
+        ? ` [💥 ${p.aoeRadius || 2} Kare]`
+        : (p.targetType === 'multi'
+          ? ` [🎯x${p.maxTargets || p.attackCount || 3}]`
+          : (p.isAoe ? ` [💥 ${p.aoeRadius || 1}m]` : ''));
+      opt.textContent = `${typeIcon} ${p.name} (${p.stat})${halfIcon}${statusIcon}${targetBadge}`;
       presetSelect.appendChild(opt);
     });
 
@@ -756,12 +579,12 @@
    * Paneldeki büyü seviyesini değiştirir ve o seviyeye ait özel zar havuzunu (varsa) uygular.
    */
   function selectActiveSpellLevel(level, preset = activeEquippedPreset) {
-    const lvl = Math.max(1, Math.min(4, parseInt(level) || 1));
+    const lvl = Math.max(1, Math.min(9, parseInt(level, 10) || 1));
     const radio = document.getElementById(`atk-active-spell-lvl${lvl}`);
     if (radio) radio.checked = true;
 
     // Aktif kart & radyo görsel vurgusu
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 9; i++) {
       const slotCard = document.querySelector(`.atk-slot[data-slot-level="${i}"]`);
       if (slotCard) {
         if (i === lvl) slotCard.classList.add('is-active-level');
@@ -774,37 +597,50 @@
       }
     }
 
-    // Preset büyü slotu harcıyorsa zarları seviyeye göre ölçekle
+    // Preset büyü slotu harcıyorsa zarları ve çoklu hedef sayısını seviyeye göre ölçekle
     if (preset && preset.consumesSpellSlot) {
-      const scaling = preset.slotScaling && preset.slotScaling[lvl];
-      const hasCustomDice = scaling && hasAnyDice(scaling.dicePools || scaling);
+      const eff = window.__webdnd_targeting?.computeUpcastEffectivePreset
+        ? window.__webdnd_targeting.computeUpcastEffectivePreset(preset, lvl)
+        : null;
 
-      if (hasCustomDice) {
-        const pools = scaling.dicePools || scaling;
+      if (eff && eff.dicePools) {
+        const pools = eff.dicePools;
         dicePools.phys.setState(pools.phys || pools.physical);
         dicePools.elem1.setState(pools.elem1);
         dicePools.elem2.setState(pools.elem2);
+        if (attackCountInput && (eff.targetType === 'multi' || eff.maxTargets > 1)) {
+          attackCountInput.value = eff.maxTargets;
+        }
         if (slotScalingNote) {
-          slotScalingNote.innerHTML = `✨ <strong style="color:#38bdf8;">Seviye ${lvl} Özel Etkisi Aktif</strong>: Seviyeye özel zar havuzu yüklendi.`;
+          const baseLvl = eff.baseSpellLevel || 1;
+          const summaryBit = eff.scaledSummaryText ? ` (${escapeHtml(eff.scaledSummaryText)})` : '';
+          const noteBit = (lvl > baseLvl && eff.upcastScaling?.customNote) ? ` • ${escapeHtml(eff.upcastScaling.customNote)}` : '';
+          if (lvl > baseLvl) {
+            slotScalingNote.innerHTML = `⚡ <strong style="color:#38bdf8;">Seviye ${lvl} Upcast Aktif</strong>${summaryBit}${noteBit}`;
+          } else {
+            slotScalingNote.innerHTML = `📌 <strong>Seviye ${lvl} (Taban Etki)</strong>${summaryBit}`;
+          }
         }
       } else {
-        // Özel zar yok -> Taban zar havuzunu yükle (varsayılan)
-        const pools = preset.dicePools || {};
+        const scaling = preset.slotScaling && preset.slotScaling[lvl];
+        const hasCustomDice = scaling && hasAnyDice(scaling.dicePools || scaling);
+        const pools = hasCustomDice ? (scaling.dicePools || scaling) : (preset.dicePools || {});
         dicePools.phys.setState(pools.phys || pools.physical);
         dicePools.elem1.setState(pools.elem1);
         dicePools.elem2.setState(pools.elem2);
         if (slotScalingNote) {
-          if (lvl === (preset.baseSpellLevel || 1)) {
-            slotScalingNote.innerHTML = `📌 <strong>Seviye ${lvl} (Taban Etki)</strong>: Standart büyü hasarı geçerli.`;
-          } else {
-            slotScalingNote.innerHTML = `ℹ️ <strong>Seviye ${lvl} (Varsayılan Etki)</strong>: Bu seviye için özel zar atanmamış, taban hasar geçerli.`;
-          }
+          slotScalingNote.innerHTML = hasCustomDice
+            ? `✨ <strong style="color:#38bdf8;">Seviye ${lvl} Özel Etkisi Aktif</strong>: Seviyeye özel zar havuzu yüklendi.`
+            : `📌 <strong>Seviye ${lvl}</strong>: Standart büyü etkisi geçerli.`;
         }
       }
 
-      // Slot sayısı kontrolü
-      const currentSlots = parseInt(slotDisplays[lvl]?.textContent || '0');
-      if (currentSlots <= 0 && slotScalingNote) {
+      // Slot sayısı kontrolü (NPC / Marker tokenler sınırsız büyü slotuna sahiptir)
+      const isNpcAttacker = selectedAttacker && selectedAttacker.type === 'marker';
+      const currentSlots = parseInt(slotDisplays[lvl]?.textContent || '0', 10) || 0;
+      if (isNpcAttacker && slotScalingNote) {
+        slotScalingNote.innerHTML += ` <span style="color:#38bdf8; font-weight:600;">✨ (NPC: Sınırsız Büyü)</span>`;
+      } else if (!isNpcAttacker && currentSlots <= 0 && slotScalingNote) {
         slotScalingNote.innerHTML += ` <span style="color:#ef4444; font-weight:bold;">⚠️ (0 Slot Kaldı!)</span>`;
       }
     }
@@ -813,33 +649,63 @@
   /**
    * Belirli bir preseti kuşanır ve paneldeki havuz/stat alanlarını doldurur.
    */
-  function equipPreset(presetOrId, persistForToken = true) {
-    let preset = typeof presetOrId === 'string' ? attackPresetsCache.find(p => p.id === presetOrId) : presetOrId;
+  function equipPreset(presetOrId, persistForToken = true, options = {}) {
+    let preset = typeof presetOrId === 'string'
+      ? (Array.isArray(window.__webdnd_dynamicWeaponPresets) ? window.__webdnd_dynamicWeaponPresets.find(p => p.id === presetOrId) : null) ||
+        (Array.isArray(window.__webdnd_dynamicItemAbilities) ? window.__webdnd_dynamicItemAbilities.find(p => p.id === presetOrId) : null) ||
+        attackPresetsCache.find(p => p.id === presetOrId)
+      : presetOrId;
     if (!preset) return;
+
+    if (options.startTargeting !== true && window.__webdnd_targeting?.isActive?.()) {
+      window.__webdnd_targeting.cancel(true);
+    }
 
     activeEquippedPreset = preset;
 
     // Dropdown seçimi güncelle
-    if (presetSelect) presetSelect.value = preset.id;
+    if (presetSelect) presetSelect.value = preset.id || '';
 
     // Stat Modifikatör
     if (modifierSelect && preset.stat) modifierSelect.value = preset.stat;
 
+    const isNpcAttacker = selectedAttacker && selectedAttacker.type === 'marker';
+
+    // Ekstra Parametreler (dinamik silah aksiyonlarında eski preset artığı kalmaması için sıfırla)
+    if (extraDmgInput) {
+      if (preset.extraDamage != null) extraDmgInput.value = preset.extraDamage;
+      else if (preset.isWeaponAutoAction) extraDmgInput.value = 0;
+    }
+    if (attackCountInput) {
+      if (preset.attackCount != null) attackCountInput.value = preset.attackCount;
+      else if (preset.isWeaponAutoAction) attackCountInput.value = 1;
+    }
+
     // Büyü Slotu Kontrolü
-    if (preset.consumesSpellSlot) {
+    if (preset.consumesSpellSlot && !preset.isItemAbility) {
       if (spellSlotControlGroup) {
         spellSlotControlGroup.style.display = 'block';
-        if (spellSlotBadge) spellSlotBadge.textContent = `Gerekli: Min Lvl ${preset.baseSpellLevel || 1}`;
+        if (spellSlotBadge) {
+          if (isNpcAttacker) {
+            spellSlotBadge.textContent = `✨ NPC: Sınırsız Büyü (Seviye ${preset.baseSpellLevel || 1}+)`;
+            spellSlotBadge.style.color = '#38bdf8';
+          } else {
+            spellSlotBadge.textContent = `Gerekli: Min Lvl ${preset.baseSpellLevel || 1}`;
+            spellSlotBadge.style.color = '';
+          }
+        }
       }
 
-      // Uygun ilk seviyeyi seç (min seviyeden başlayarak slotu olanı tercih et)
-      const minLvl = preset.baseSpellLevel || 1;
+      // Uygun ilk seviyeyi seç (NPC için direkt taban seviye, oyuncu için slotu olan seviye)
+      const minLvl = Math.max(1, preset.baseSpellLevel || 1);
       let chosenLvl = minLvl;
-      for (let l = minLvl; l <= 4; l++) {
-        const cnt = parseInt(slotDisplays[l]?.textContent || '0');
-        if (cnt > 0) {
-          chosenLvl = l;
-          break;
+      if (!isNpcAttacker) {
+        for (let l = minLvl; l <= 9; l++) {
+          const cnt = parseInt(slotDisplays[l]?.textContent || '0', 10);
+          if (cnt > 0) {
+            chosenLvl = l;
+            break;
+          }
         }
       }
       selectActiveSpellLevel(chosenLvl, preset);
@@ -853,10 +719,6 @@
       dicePools.elem2.setState(pools.elem2);
     }
 
-    // Ekstra Parametreler (varsa)
-    if (preset.extraDamage != null && extraDmgInput) extraDmgInput.value = preset.extraDamage;
-    if (preset.attackCount != null && attackCountInput) attackCountInput.value = preset.attackCount;
-
     // Hasar türü
     if (preset.physicalDamageType) {
       const pTypeSelect = document.getElementById('atk-phys-damage-type');
@@ -867,10 +729,25 @@
     updatePresetBanner(preset);
     updateTargetResistanceBadges();
 
-    // Yeni: Saldırı Çeşidine göre "Haritada Hedef Seç" Butonunu Güncelle
+    // Yeni: Saldırı Çeşidine göre "Haritada Hedef Seç" Butonunu ve Ana Butonu Güncelle
     const btnTargetLoc = document.getElementById('atk-btn-target-location');
+    const isSummonPreset = preset.actionNature === 'summon' || Boolean(preset.spawnTokenConfig);
+    const isTeleportPreset = preset.actionNature === 'teleport';
+    const isHazardOrAoe = preset.deliveryType === 'ranged_aoe' || preset.actionNature === 'hazard' || Boolean(preset.spawnTerrainConfig);
+    const isSelfBuffOrHeal = ['buff', 'utility'].includes(preset.actionNature) || (preset.actionNature === 'heal' && preset.healTarget === 'self');
+
     if (btnTargetLoc) {
-      if (preset.deliveryType === 'ranged_aoe') {
+      if (isSummonPreset) {
+        btnTargetLoc.classList.remove('hidden');
+        btnTargetLoc.textContent = '🐉 Haritada Çağrı Konumu Seç';
+        btnTargetLoc.style.borderColor = '#38bdf8';
+        btnTargetLoc.style.color = '#bae6fd';
+      } else if (isTeleportPreset) {
+        btnTargetLoc.classList.remove('hidden');
+        btnTargetLoc.textContent = '🌀 Haritada Işınlanma Konumu Seç';
+        btnTargetLoc.style.borderColor = '#a855f7';
+        btnTargetLoc.style.color = '#e9d5ff';
+      } else if (isHazardOrAoe || preset.targetType === 'aoe' || preset.isAoe) {
         btnTargetLoc.classList.remove('hidden');
         btnTargetLoc.textContent = t('btn_select_aoe_target', {}, '🎯 Haritada Hedef Alanı Seç');
         btnTargetLoc.style.borderColor = '#f59e0b';
@@ -880,8 +757,72 @@
         btnTargetLoc.textContent = t('btn_select_dash_target', {}, '⚡ Haritada Atılma Hücresini Seç');
         btnTargetLoc.style.borderColor = '#38bdf8';
         btnTargetLoc.style.color = '#7dd3fc';
+      } else if (preset.targetType === 'multi') {
+        btnTargetLoc.classList.remove('hidden');
+        btnTargetLoc.textContent = `🎯 Haritada Çoklu Hedef Seç (Maks ${preset.maxTargets || preset.attackCount || 3})`;
+        btnTargetLoc.style.borderColor = '#10b981';
+        btnTargetLoc.style.color = '#6ee7b7';
       } else {
-        btnTargetLoc.classList.add('hidden');
+        btnTargetLoc.classList.remove('hidden');
+        btnTargetLoc.textContent = '🎯 Haritada Hedef Seç & Uygula';
+        btnTargetLoc.style.borderColor = '#e5c158';
+        btnTargetLoc.style.color = '#fef08a';
+      }
+    }
+
+    // Ana Aksiyon Butonu Etiketini ve Rengini Güncelle
+    if (btnAttack) {
+      if (isSummonPreset) {
+        btnAttack.textContent = '🐉 ÇAĞRIYI HARİTAYA BIRAK';
+        btnAttack.className = 'atk-btn atk-btn-attack atk-btn-summon';
+      } else if (isTeleportPreset) {
+        btnAttack.textContent = '🌀 HARİTADA IŞINLAN';
+        btnAttack.className = 'atk-btn atk-btn-attack atk-btn-teleport';
+      } else if (isHazardOrAoe) {
+        btnAttack.textContent = '🌋 ALANI HARİTAYA YERLEŞTİR';
+        btnAttack.className = 'atk-btn atk-btn-attack atk-btn-hazard';
+      } else if (preset.actionNature === 'utility') {
+        btnAttack.textContent = '🗣️ SOSYAL / ROL BÜYÜSÜNÜ KULLAN';
+        btnAttack.className = 'atk-btn atk-btn-attack atk-btn-utility';
+      } else if (preset.actionNature === 'heal') {
+        btnAttack.textContent = '💚 ŞİFA VER';
+        btnAttack.className = 'atk-btn atk-btn-attack atk-btn-heal';
+      } else {
+        btnAttack.textContent = preset.consumesSpellSlot ? '✨ BÜYÜYÜ KULLAN' : '⚔️ SALDIR';
+        btnAttack.className = 'atk-btn atk-btn-attack atk-btn-physical';
+      }
+    }
+
+    // Alt hotbar veya panel üzerinden hedefleme akışı
+    if (options.startTargeting === true && window.__webdnd_targeting) {
+      pendingTargetPoint = null;
+      pendingDashDest = null;
+      if (isSummonPreset || isTeleportPreset) {
+        selectedTargets = [];
+        renderSelectedTargets();
+      }
+      setTimeout(() => {
+        const enrichedAttacker = selectedAttacker ? {
+          ...selectedAttacker,
+          spell_slots: selectedAttacker.data?.spell_slots || selectedAttacker.spell_slots
+        } : null;
+        window.__webdnd_targeting.startForEquippedPreset(preset, enrichedAttacker, options);
+      }, 20);
+    } else if (!options.fromTurnSwitch) {
+      if (isSummonPreset || isTeleportPreset) {
+        selectedTargets = [];
+        pendingTargetPoint = null;
+        renderSelectedTargets();
+        setTimeout(() => startMapLocationSelection(false), 80);
+      } else if (isHazardOrAoe && selectedTargets.length === 0) {
+        setTimeout(() => startMapLocationSelection(false), 80);
+      } else if (isSelfBuffOrHeal && selectedTargets.length === 0 && selectedAttacker) {
+        addTargetToList({
+          type: selectedAttacker.type,
+          id: selectedAttacker.id,
+          name: selectedAttacker.name,
+          data: selectedAttacker.data
+        }, findTokenElement(selectedAttacker.type, selectedAttacker.id));
       }
     }
 
@@ -939,10 +880,10 @@
     if (presetBadgeType) {
       if (preset.consumesSpellSlot) {
         presetBadgeType.textContent = `✨ Büyü Slotu (Min Lvl ${preset.baseSpellLevel || 1})`;
+      } else if (preset.attackType === 'spell') {
+        presetBadgeType.textContent = `✨ Cantrip (${getDamageTypeTurkish(preset.physicalDamageType)})`;
       } else {
-        const typeNames = { slashing: '⚔️ Kesme', bludgeoning: '🔨 Ezme', piercing: '🏹 Delme', magic: '✨ Büyü' };
-        const pType = typeNames[preset.physicalDamageType] || '⚔️ Fiziksel';
-        presetBadgeType.textContent = pType;
+        presetBadgeType.textContent = `⚔️ ${getDamageTypeTurkish(preset.physicalDamageType)}`;
       }
     }
 
@@ -966,9 +907,20 @@
     }
 
     if (presetBadgeAoe) {
-      if (preset.isAoe) {
+      if (preset.targetType === 'aoe' || preset.isAoe) {
+        const shapeMap = { circle: 'Daire', cone: 'Koni', line: 'Hat', square: 'Kare' };
+        const shapeTxt = shapeMap[preset.aoeShape] || 'Daire';
         presetBadgeAoe.classList.remove('hidden');
-        presetBadgeAoe.textContent = `💥 Alan: ${preset.aoeRadius || 1}m`;
+        presetBadgeAoe.style.background = 'rgba(239,68,68,0.25)';
+        presetBadgeAoe.style.borderColor = '#ef4444';
+        presetBadgeAoe.style.color = '#fca5a5';
+        presetBadgeAoe.textContent = `💥 Alan (${shapeTxt}: ${preset.aoeRadius || 2} Kare)`;
+      } else if (preset.targetType === 'multi') {
+        presetBadgeAoe.classList.remove('hidden');
+        presetBadgeAoe.style.background = 'rgba(16,185,129,0.22)';
+        presetBadgeAoe.style.borderColor = '#10b981';
+        presetBadgeAoe.style.color = '#6ee7b7';
+        presetBadgeAoe.textContent = `🎯 Çoklu (${preset.maxTargets || preset.attackCount || 3} Hedef)`;
       } else {
         presetBadgeAoe.classList.add('hidden');
       }
@@ -1003,12 +955,11 @@
       phys: dicePools.phys.getState(),
       elem1: dicePools.elem1.getState(),
       elem2: dicePools.elem2.getState(),
-      spell: dicePools.spell.getState(),
 
       // Büyü seviyesi
       spellLevel: (function () {
-        for (let i = 1; i <= 4; i++) {
-          const radio = document.getElementById(`atk-spell-lvl${i}`);
+        for (let i = 1; i <= 9; i++) {
+          const radio = document.getElementById(`atk-active-spell-lvl${i}`);
           if (radio?.checked) return i;
         }
         return 1;
@@ -1036,11 +987,10 @@
       dicePools.phys.setState(state.phys);
       dicePools.elem1.setState(state.elem1);
       dicePools.elem2.setState(state.elem2);
-      dicePools.spell.setState(state.spell);
 
       // Büyü seviyesi
-      for (let i = 1; i <= 4; i++) {
-        const radio = document.getElementById(`atk-spell-lvl${i}`);
+      for (let i = 1; i <= 9; i++) {
+        const radio = document.getElementById(`atk-active-spell-lvl${i}`);
         if (radio) radio.checked = (i === (state.spellLevel || 1));
       }
     } else {
@@ -1054,12 +1004,11 @@
       dicePools.phys.clear();
       dicePools.elem1.clear();
       dicePools.elem2.clear();
-      dicePools.spell.clear();
 
-      const lvl1Radio = document.getElementById('atk-spell-lvl1');
+      const lvl1Radio = document.getElementById('atk-active-spell-lvl1');
       if (lvl1Radio) lvl1Radio.checked = true;
-      for (let i = 2; i <= 4; i++) {
-        const radio = document.getElementById(`atk-spell-lvl${i}`);
+      for (let i = 2; i <= 9; i++) {
+        const radio = document.getElementById(`atk-active-spell-lvl${i}`);
         if (radio) radio.checked = false;
       }
     }
@@ -1086,53 +1035,59 @@
     }
 
     const key = `${selectedAttacker.type}:${selectedAttacker.id}`;
-
-    // Akıllı Kuşanma: Bu token'ın kayıtlı saldırı preseti var mı?
-    const savedPresetId = lastEquippedAttackByToken.get(key);
-    if (savedPresetId && attackPresetsCache.some(p => p.id === savedPresetId)) {
-      equipPreset(savedPresetId, false);
-    } else {
-      // Yoksa serbest form değerlerini geri yükle
-      restoreAttackerForm(key);
-      unequipPreset(false);
-    }
-
     const d = selectedAttacker.data;
     const stats = d.stats || {};
 
     if (selectedAttacker.type === 'character') {
+      const chaStat = stats.cha ?? stats.chr ?? d.cha ?? 10;
+      const chaB = stats.cha_bonus ?? stats.chr_bonus ?? 0;
       attackerInfo.innerHTML = `
         <div class="atk-target-card atk-card-attacker">
-          <div class="atk-target-name">🗡️ ${escapeHtml(d.name)}</div>
-          <div class="atk-target-hp">❤️ ${d.hp_current ?? '?'} / ${d.hp_max ?? '?'}</div>
+          <div class="atk-target-name">🗡️ ${escapeHtml(d.name)} <span style="font-size:10px; color:#fbbf24;">(Lv${d.level || 1})</span></div>
+          <div class="atk-target-hp">❤️ ${d.current_hp ?? d.hp_current ?? '?'} / ${d.max_hp ?? d.hp_max ?? '?'}</div>
           <div class="atk-target-stats">
-            <span>STR:${stats.str ?? 0}+${stats.str_bonus ?? 0}</span>
-            <span>DEX:${stats.dex ?? 0}+${stats.dex_bonus ?? 0}</span>
-            <span>INT:${stats.int ?? 0}+${stats.int_bonus ?? 0}</span>
-            <span>CON:${stats.con ?? 0}+${stats.con_bonus ?? 0}</span>
-            <span>WIS:${stats.wis ?? 0}+${stats.wis_bonus ?? 0}</span>
-            <span>CHR:${stats.chr ?? 0}+${stats.chr_bonus ?? 0}</span>
+            <span>STR:${stats.str ?? d.str ?? 10}+${stats.str_bonus ?? 0}</span>
+            <span>DEX:${stats.dex ?? d.dex ?? 10}+${stats.dex_bonus ?? 0}</span>
+            <span>INT:${stats.int ?? d.int ?? 10}+${stats.int_bonus ?? 0}</span>
+            <span>CON:${stats.con ?? d.con ?? 10}+${stats.con_bonus ?? 0}</span>
+            <span>WIS:${stats.wis ?? d.wis ?? 10}+${stats.wis_bonus ?? 0}</span>
+            <span>CHA:${chaStat}+${chaB}</span>
           </div>
         </div>
       `;
       fillSpellSlots(d.spell_slots);
     } else {
-      // marker
+      // marker / NPC
+      const chaStat = stats.cha ?? stats.chr ?? 10;
+      const chaB = stats.cha_bonus ?? stats.chr_bonus ?? 0;
       attackerInfo.innerHTML = `
         <div class="atk-target-card atk-card-attacker">
-          <div class="atk-target-name">🗡️ [İşaret] ${escapeHtml(d.name)}</div>
+          <div class="atk-target-name">🗡️ [İşaret / NPC] ${escapeHtml(d.name)} <span style="font-size:10px; color:#fbbf24;">(Lv${d.level || 1})</span></div>
           <div class="atk-target-hp">❤️ ${d.hp ?? '?'} / ${d.maxHp ?? '?'}</div>
           ${d.stats ? `<div class="atk-target-stats">
-            <span>STR:${stats.str ?? 0}+${stats.str_bonus ?? 0}</span>
-            <span>DEX:${stats.dex ?? 0}+${stats.dex_bonus ?? 0}</span>
-            <span>INT:${stats.int ?? 0}+${stats.int_bonus ?? 0}</span>
-            <span>CON:${stats.con ?? 0}+${stats.con_bonus ?? 0}</span>
-            <span>WIS:${stats.wis ?? 0}+${stats.wis_bonus ?? 0}</span>
-            <span>CHR:${stats.chr ?? 0}+${stats.chr_bonus ?? 0}</span>
+            <span>STR:${stats.str ?? 10}+${stats.str_bonus ?? 0}</span>
+            <span>DEX:${stats.dex ?? 10}+${stats.dex_bonus ?? 0}</span>
+            <span>INT:${stats.int ?? 10}+${stats.int_bonus ?? 0}</span>
+            <span>CON:${stats.con ?? 10}+${stats.con_bonus ?? 0}</span>
+            <span>WIS:${stats.wis ?? 10}+${stats.wis_bonus ?? 0}</span>
+            <span>CHA:${chaStat}+${chaB}</span>
           </div>` : ''}
+          <div style="font-size:10px; color:#38bdf8; margin-top:3px; font-weight:600;">✨ NPC: Büyü slotları sınırsızdır (Slot harcanmaz)</div>
         </div>
       `;
-      fillSpellSlots(null);
+      if (!d.spell_slots) {
+        d.spell_slots = { lvl1: 4, lvl2: 3, lvl3: 3, lvl4: 3, lvl5: 2, lvl6: 2, lvl7: 1, lvl8: 1, lvl9: 1 };
+      }
+      fillSpellSlots(d.spell_slots);
+    }
+
+    // Akıllı Kuşanma: Bu token'ın kayıtlı saldırı preseti var mı? (Slotlar yüklendikten sonra kuşan!)
+    const savedPresetId = lastEquippedAttackByToken.get(key);
+    if (savedPresetId && attackPresetsCache.some(p => p.id === savedPresetId)) {
+      equipPreset(savedPresetId, false, { fromTurnSwitch: true });
+    } else {
+      restoreAttackerForm(key);
+      unequipPreset(false);
     }
   }
 
@@ -1248,6 +1203,36 @@
         if (b) b.remove();
       }
     } else {
+      // Ölü (dead) hedef koruması (oyuncular dead hedef seçemez, DM seçebilir)
+      const targetDsStatus = targetInfo.data?.death_saves?.status || targetInfo.data?.deathSaves?.status || (targetInfo.data?.isDead ? 'dead' : null);
+      if (targetDsStatus === 'dead' && (typeof role === 'undefined' || role !== 'dm')) {
+        addCombatLog(
+          `<span class="atk-log-miss">💀 ${escapeHtml(targetInfo.name || 'Hedef')} ölü durumda (yalnızca diriltme/DM müdahalesi mümkün).</span>`,
+          'miss'
+        );
+        return;
+      }
+      // Görüş & Duvar (Line of Effect) kontrolü (Ctrl+Click seçimi)
+      if (window.__webdnd_fog?.canTargetToken && selectedAttacker) {
+        const atkEl = findTokenElement(selectedAttacker.type, selectedAttacker.id);
+        const tgtEl = tokenEl || findTokenElForTarget(targetInfo);
+        const atkOrigin = atkEl ? {
+          x: (parseFloat(atkEl.style.left) || atkEl.offsetLeft || 0) + (atkEl.offsetWidth || 50) / 2,
+          y: (parseFloat(atkEl.style.top) || atkEl.offsetTop || 0) + (atkEl.offsetHeight || 50) / 2
+        } : null;
+        const tgtCenter = tgtEl ? {
+          x: (parseFloat(tgtEl.style.left) || tgtEl.offsetLeft || 0) + (tgtEl.offsetWidth || 50) / 2,
+          y: (parseFloat(tgtEl.style.top) || tgtEl.offsetTop || 0) + (tgtEl.offsetHeight || 50) / 2
+        } : null;
+        const chk = window.__webdnd_fog.canTargetToken(atkOrigin, tgtCenter, { ...targetInfo, tokenEl: tgtEl });
+        if (!chk.allowed) {
+          addCombatLog(
+            `<span class="atk-log-miss">🚫 ${escapeHtml(targetInfo.name || 'Hedef')} ${chk.reason === 'wall_blocked' ? 'duvar arkasında (seçilemez)' : 'görüş alanı dışında'}.</span>`,
+            'miss'
+          );
+          return;
+        }
+      }
       // Ekle
       addTargetToList(targetInfo, tokenEl);
     }
@@ -1279,7 +1264,9 @@
       id: targetInfo.id,
       name: targetInfo.name,
       data: targetInfo.data,
-      tokenEl: resolvedTokenEl || null
+      tokenEl: resolvedTokenEl || null,
+      count: Math.max(1, parseInt(targetInfo.count, 10) || 1),
+      autoDisadvantage: Boolean(targetInfo.autoDisadvantage)
     });
 
     // Token'a hedef çerçevesi ekle
@@ -1339,7 +1326,9 @@
       el.classList.add('token-target-selected');
 
       const badgeNumber = index + 1;
-      const badgeText = isMulti ? `🎯 #${badgeNumber}` : `🎯 HEDEF`;
+      const hitCount = Math.max(1, parseInt(target.count, 10) || 1);
+      const countTag = hitCount > 1 ? ` x${hitCount}` : '';
+      const badgeText = isMulti ? `🎯 #${badgeNumber}${countTag}` : (hitCount > 1 ? `🎯 x${hitCount}` : `🎯 HEDEF`);
 
       let beacon = el.querySelector('.token-target-beacon');
       if (!beacon) {
@@ -1480,10 +1469,14 @@
 
       const card = document.createElement('div');
       card.className = 'atk-target-item-card';
+      const countBadge = (t.count && t.count > 1)
+        ? `<span class="atk-target-badge-count" style="background:rgba(245,158,11,0.25);border:1px solid #f59e0b;color:#fde68a;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800;">x${t.count}</span>`
+        : '';
       card.innerHTML = `
         <div class="atk-target-item-left">
           <span class="atk-target-item-name">${isMarker ? '[M] ' : ''}${escapeHtml(d.name)}</span>
           <div class="atk-target-item-badges">
+            ${countBadge}
             <span class="atk-target-badge-hp">HP: ${hp}/${maxHp}</span>
             <span class="atk-target-badge-ac">AC: ${ac}</span>
           </div>
@@ -1515,35 +1508,74 @@
     const t = String(type).toLowerCase().trim();
     if (t === 'ezme' || t === 'bludgeoning') return 'bludgeoning';
     if (t === 'delme' || t === 'piercing') return 'piercing';
-    if (t === 'kesme' || t === 'slashing') return 'slashing';
+    if (t === 'kesme' || t === 'slashing' || t === 'physical') return 'slashing';
+    if (t === 'ateş' || t === 'ates' || t === 'fire') return 'fire';
+    if (t === 'buz' || t === 'soğuk' || t === 'soguk' || t === 'cold') return 'cold';
+    if (t === 'yıldırım' || t === 'yildirim' || t === 'elektrik' || t === 'lightning') return 'lightning';
+    if (t === 'gök gürültüsü' || t === 'thunder') return 'thunder';
+    if (t === 'asit' || t === 'acid') return 'acid';
+    if (t === 'zehir' || t === 'poison') return 'poison';
+    if (t === 'nekrotik' || t === 'necrotic') return 'necrotic';
+    if (t === 'ışıltı' || t === 'isilti' || t === 'kutsal' || t === 'radiant') return 'radiant';
+    if (t === 'güç' || t === 'guc' || t === 'force') return 'force';
+    if (t === 'psişik' || t === 'psisik' || t === 'psychic') return 'psychic';
     if (t === 'büyü' || t === 'buyu' || t === 'magic' || t === 'spell') return 'magic';
     return t;
   }
 
   function getDamageTypeTurkish(type) {
     const norm = normalizeDamageType(type);
-    if (norm === 'bludgeoning') return 'Ezme';
-    if (norm === 'piercing') return 'Delme';
-    if (norm === 'slashing') return 'Kesme';
-    if (norm === 'magic') return 'Büyü';
-    return type || 'Fiziksel';
+    const map = {
+      bludgeoning: 'Ezme',
+      piercing: 'Delme',
+      slashing: 'Kesme',
+      fire: 'Ateş',
+      cold: 'Buz',
+      lightning: 'Yıldırım',
+      thunder: 'Gök Gürültüsü',
+      acid: 'Asit',
+      poison: 'Zehir',
+      necrotic: 'Nekrotik',
+      radiant: 'Işıltı',
+      force: 'Güç',
+      psychic: 'Psişik',
+      magic: 'Büyü'
+    };
+    return map[norm] || type || 'Fiziksel';
+  }
+
+  function hasDamageImmunity(effects, damageType) {
+    if (!Array.isArray(effects) || !damageType) return false;
+    const dt = normalizeDamageType(damageType);
+    const isPhys = ['bludgeoning', 'piercing', 'slashing'].includes(dt);
+    return effects.some(e => {
+      if (!e) return false;
+      const eff = e.effects || {};
+      if (eff.imm_all || eff.immunity_all) return true;
+      if (isPhys && (eff.imm_physical || eff.immunity_physical)) return true;
+      if (eff[`imm_${dt}`] || eff[`immunity_${dt}`]) return true;
+      if (typeof eff.immunity === 'string' && normalizeDamageType(eff.immunity) === dt) return true;
+      if (Array.isArray(eff.immunity) && eff.immunity.some(r => normalizeDamageType(r) === dt)) return true;
+      if (typeof eff.immunity === 'object' && eff.immunity && eff.immunity[dt]) return true;
+      return false;
+    });
   }
 
   function hasDamageResistance(effects, damageType) {
     if (!Array.isArray(effects) || !damageType) return false;
     const dt = normalizeDamageType(damageType);
+    const isPhys = ['bludgeoning', 'piercing', 'slashing'].includes(dt);
+    const isElemOrMagic = !isPhys;
     return effects.some(e => {
       if (!e) return false;
       const eff = e.effects || {};
+      if (eff.res_all || eff.resistance_all) return true;
+      if (isPhys && (eff.res_physical || eff.resistance_physical)) return true;
+      if (isElemOrMagic && (eff.res_magic || eff.resistance_magic)) return true;
       if (eff[`res_${dt}`] || eff[`resistance_${dt}`]) return true;
       if (typeof eff.resistance === 'string' && normalizeDamageType(eff.resistance) === dt) return true;
       if (Array.isArray(eff.resistance) && eff.resistance.some(r => normalizeDamageType(r) === dt)) return true;
       if (typeof eff.resistance === 'object' && eff.resistance && eff.resistance[dt]) return true;
-      const name = (e.name || '').toLowerCase();
-      if (dt === 'bludgeoning' && (/ezme.*diren/i.test(name) || /bludgeon.*resist/i.test(name))) return true;
-      if (dt === 'slashing' && (/kesme.*diren/i.test(name) || /slash.*resist/i.test(name))) return true;
-      if (dt === 'piercing' && (/delme.*diren/i.test(name) || /pierc.*resist/i.test(name))) return true;
-      if (dt === 'magic' && (/b[üy]y[üu].*diren/i.test(name) || /magic.*resist/i.test(name))) return true;
       return false;
     });
   }
@@ -1551,47 +1583,63 @@
   function hasDamageVulnerability(effects, damageType) {
     if (!Array.isArray(effects) || !damageType) return false;
     const dt = normalizeDamageType(damageType);
+    const isPhys = ['bludgeoning', 'piercing', 'slashing'].includes(dt);
     return effects.some(e => {
       if (!e) return false;
       const eff = e.effects || {};
+      if (eff.vuln_all || eff.vulnerability_all) return true;
+      if (isPhys && (eff.vuln_physical || eff.vulnerability_physical)) return true;
       if (eff[`vuln_${dt}`] || eff[`vulnerability_${dt}`]) return true;
       if (typeof eff.vulnerability === 'string' && normalizeDamageType(eff.vulnerability) === dt) return true;
       if (Array.isArray(eff.vulnerability) && eff.vulnerability.some(r => normalizeDamageType(r) === dt)) return true;
       if (typeof eff.vulnerability === 'object' && eff.vulnerability && eff.vulnerability[dt]) return true;
-      const name = (e.name || '').toLowerCase();
-      if (dt === 'bludgeoning' && (/ezme.*zay/i.test(name) || /bludgeon.*vuln/i.test(name))) return true;
-      if (dt === 'slashing' && (/kesme.*zay/i.test(name) || /slash.*vuln/i.test(name))) return true;
-      if (dt === 'piercing' && (/delme.*zay/i.test(name) || /pierc.*vuln/i.test(name))) return true;
-      if (dt === 'magic' && (/b[üy]y[üu].*zay/i.test(name) || /magic.*vuln/i.test(name))) return true;
       return false;
     });
   }
 
   function getTargetEffects(target) {
     if (!target) return [];
+    let entity = null;
+    let baseEffects = [];
     if (target.type === 'marker') {
-      return (window.__webdnd_markers && window.__webdnd_markers[target.id]?.activeEffects) || target.data?.activeEffects || [];
+      entity = (window.__webdnd_markers && window.__webdnd_markers[target.id]) || target.data || null;
+      baseEffects = entity?.activeEffects || [];
     } else {
       const p = (typeof allPlayers !== 'undefined' && allPlayers[target.id]) || null;
-      return (p && (p.activeEffects || p.character?.activeEffects)) || target.data?.activeEffects || [];
+      entity = p?.character || target.data || null;
+      baseEffects = (p && (p.activeEffects || p.character?.activeEffects)) || target.data?.activeEffects || [];
     }
+    const merged = Array.isArray(baseEffects) ? [...baseEffects] : [];
+    if (entity) {
+      const res = Array.isArray(entity.resistances) ? entity.resistances : [];
+      const vuln = Array.isArray(entity.vulnerabilities) ? entity.vulnerabilities : [];
+      const imm = Array.isArray(entity.immunities) ? entity.immunities : [];
+      if (res.length > 0 || vuln.length > 0 || imm.length > 0) {
+        merged.push({
+          id: '__bg3_innate_defenses__',
+          name: 'Doğuştan Dirençler',
+          effects: {
+            resistance: [...res],
+            vulnerability: [...vuln],
+            immunity: [...imm]
+          }
+        });
+      }
+    }
+    return merged;
   }
 
   function updateTargetResistanceBadges() {
     const physBadgeEl = document.getElementById('atk-phys-target-status');
-    const spellBadgeEl = document.getElementById('atk-spell-target-status');
-    if (!physBadgeEl && !spellBadgeEl) return;
+    if (!physBadgeEl) return;
 
     if (selectedTargets.length === 0) {
-      if (physBadgeEl) physBadgeEl.innerHTML = '';
-      if (spellBadgeEl) spellBadgeEl.innerHTML = '';
+      physBadgeEl.innerHTML = '';
       return;
     }
 
     if (selectedTargets.length > 1) {
-      const multiHtml = `<span class="atk-target-res-chip is-multi">👥 ${selectedTargets.length} Hedef</span>`;
-      if (physBadgeEl) physBadgeEl.innerHTML = multiHtml;
-      if (spellBadgeEl) spellBadgeEl.innerHTML = multiHtml;
+      physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-multi">👥 ${selectedTargets.length} Hedef</span>`;
       return;
     }
 
@@ -1600,36 +1648,21 @@
     const physType = document.getElementById('atk-phys-damage-type')?.value || 'slashing';
     const typeLabel = getDamageTypeTurkish(physType);
 
-    // Fiziksel Hasar Direnç / Zayıflık Kontrolü
+    // Fiziksel Hasar Bağışıklık / Direnç / Zayıflık Kontrolü
+    const hasPhysImm = hasDamageImmunity(effects, physType);
     const hasPhysRes = hasDamageResistance(effects, physType);
     const hasPhysVuln = hasDamageVulnerability(effects, physType);
 
-    if (physBadgeEl) {
-      if (hasPhysRes && !hasPhysVuln) {
-        physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-resist" title="${typeLabel} Direnci: Alınan hasar yarıya (0.5x) düşer">🛡️ ${typeLabel} Direnci (0.5x)</span>`;
-      } else if (hasPhysVuln && !hasPhysRes) {
-        physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-vuln" title="${typeLabel} Zayıflığı: Alınan hasar iki katına (2x) çıkar">💥 ${typeLabel} Zayıflığı (2x)</span>`;
-      } else if (hasPhysRes && hasPhysVuln) {
-        physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-neutral" title="Direnç ve Zayıflık birbirini nötrler">⚖️ Nötr (1x)</span>`;
-      } else {
-        physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-normal" title="Normal hasar">Normal (1x)</span>`;
-      }
-    }
-
-    // Büyü Hasarı Direnç / Zayıflık Kontrolü
-    const hasMagicRes = hasDamageResistance(effects, 'magic');
-    const hasMagicVuln = hasDamageVulnerability(effects, 'magic');
-
-    if (spellBadgeEl) {
-      if (hasMagicRes && !hasMagicVuln) {
-        spellBadgeEl.innerHTML = `<span class="atk-target-res-chip is-resist" title="Büyü Direnci: Alınan büyü hasarı yarıya (0.5x) düşer">🛡️ Büyü Direnci (0.5x)</span>`;
-      } else if (hasMagicVuln && !hasMagicRes) {
-        spellBadgeEl.innerHTML = `<span class="atk-target-res-chip is-vuln" title="Büyü Zayıflığı: Alınan büyü hasarı iki katına (2x) çıkar">💥 Büyü Zayıflığı (2x)</span>`;
-      } else if (hasMagicRes && hasMagicVuln) {
-        spellBadgeEl.innerHTML = `<span class="atk-target-res-chip is-neutral" title="Direnç ve Zayıflık birbirini nötrler">⚖️ Nötr (1x)</span>`;
-      } else {
-        spellBadgeEl.innerHTML = `<span class="atk-target-res-chip is-normal" title="Normal büyü hasarı">Normal (1x)</span>`;
-      }
+    if (hasPhysImm) {
+      physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-resist" title="${typeLabel} Bağışıklığı: Hasar almaz (0x)">🚫 ${typeLabel} Bağışıklığı (0x)</span>`;
+    } else if (hasPhysRes && !hasPhysVuln) {
+      physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-resist" title="${typeLabel} Direnci: Alınan hasar yarıya (0.5x) düşer">🛡️ ${typeLabel} Direnci (0.5x)</span>`;
+    } else if (hasPhysVuln && !hasPhysRes) {
+      physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-vuln" title="${typeLabel} Zayıflığı: Alınan hasar iki katına (2x) çıkar">💥 ${typeLabel} Zayıflığı (2x)</span>`;
+    } else if (hasPhysRes && hasPhysVuln) {
+      physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-neutral" title="Direnç ve Zayıflık birbirini nötrler">⚖️ Nötr (1x)</span>`;
+    } else {
+      physBadgeEl.innerHTML = `<span class="atk-target-res-chip is-normal" title="Normal hasar">Normal (1x)</span>`;
     }
   }
 
@@ -1638,37 +1671,45 @@
   // ============================================================
 
   function fillSpellSlots(slots) {
-    if (!slots) slots = { lvl1: 0, lvl2: 0, lvl3: 0, lvl4: 0 };
-    for (let i = 1; i <= 4; i++) {
-      const cnt = slots[`lvl${i}`] ?? 0;
+    const isNpc = selectedAttacker && selectedAttacker.type === 'marker';
+    if (!slots) slots = {};
+    for (let i = 1; i <= 9; i++) {
+      const cnt = isNpc ? '∞' : getSlotCountFromObj(slots, i);
       if (slotDisplays[i]) slotDisplays[i].textContent = cnt;
       const slotCard = document.querySelector(`.atk-slot[data-slot-level="${i}"]`);
       if (slotCard) {
-        if (cnt <= 0) slotCard.classList.add('is-out-of-slots');
+        if (!isNpc && cnt <= 0) slotCard.classList.add('is-out-of-slots');
         else slotCard.classList.remove('is-out-of-slots');
       }
     }
   }
 
   /**
-   * SALDIRAN'ın seçilen modifier'a karşılık gelen stat + bonusunu döndürür
+   * SALDIRAN'ın seçilen modifier'a karşılık gelen stat + bonusunu + BG3 seviyesini döndürür
    */
-  function getAttackerStats() {
-    if (!selectedAttacker || !selectedAttacker.data) return { stat: 0, bonus: 0 };
-    const mod = modifierSelect.value;
-    const stats = selectedAttacker.data.stats || {};
+  function getAttackerStats(statOverride = null) {
+    if (!selectedAttacker || !selectedAttacker.data) return { stat: 10, bonus: 0, level: 1, useBg3Math: true };
+    const d = selectedAttacker.data;
+    const mod = (statOverride || modifierSelect?.value || 'STR').toUpperCase();
+    const stats = d.stats || {};
     const keyMap = {
       'STR': { stat: 'str', bonus: 'str_bonus' },
       'DEX': { stat: 'dex', bonus: 'dex_bonus' },
       'INT': { stat: 'int', bonus: 'int_bonus' },
       'CON': { stat: 'con', bonus: 'con_bonus' },
       'WIS': { stat: 'wis', bonus: 'wis_bonus' },
-      'CHR': { stat: 'chr', bonus: 'chr_bonus' },
+      'CHR': { stat: 'cha', altStat: 'chr', bonus: 'cha_bonus', altBonus: 'chr_bonus' },
+      'CHA': { stat: 'cha', altStat: 'chr', bonus: 'cha_bonus', altBonus: 'chr_bonus' }
     };
     const keys = keyMap[mod] || keyMap['STR'];
+    const statVal = stats[keys.stat] ?? (keys.altStat ? stats[keys.altStat] : undefined) ?? d[keys.stat] ?? 10;
+    const bonusVal = stats[keys.bonus] ?? (keys.altBonus ? stats[keys.altBonus] : undefined) ?? 0;
     return {
-      stat: stats[keys.stat] ?? 0,
-      bonus: stats[keys.bonus] ?? 0
+      stat: statVal,
+      bonus: bonusVal,
+      level: Math.max(1, parseInt(d.level, 10) || 1),
+      useBg3Math: true,
+      spellcastingAbility: d.spellcasting_ability ?? d.spellcastingAbility ?? null
     };
   }
 
@@ -1695,14 +1736,65 @@
     const { attacker, spellLevel } = pendingSpellSlotToConsume;
     pendingSpellSlotToConsume = null;
 
-    const currentSlots = parseInt(slotDisplays[spellLevel]?.textContent || '0');
-    const newSlotCount = Math.max(0, currentSlots - 1);
-    if (slotDisplays[spellLevel]) {
+    // NPC / Marker tokenler büyü slotu harcamaz
+    if (!attacker || attacker.type === 'marker') {
+      return;
+    }
+
+    const slotKey = `lvl${spellLevel}`;
+    const existingSlots = { ...(attacker.data?.spell_slots || {}) };
+    const isSameAttackerInUI = Boolean(
+      selectedAttacker &&
+      selectedAttacker.type === attacker.type &&
+      String(selectedAttacker.id) === String(attacker.id)
+    );
+    const currentFromObj = getSlotCountFromObj(existingSlots, spellLevel);
+    const hasSlotInObj = existingSlots[String(spellLevel)] != null || existingSlots[slotKey] != null;
+    const currentSlots = hasSlotInObj
+      ? currentFromObj
+      : (isSameAttackerInUI ? parseInt(slotDisplays[spellLevel]?.textContent || '0', 10) : 0);
+    const newSlotCount = Math.max(0, (isNaN(currentSlots) ? 0 : currentSlots) - 1);
+
+    const updatedSlots = { ...existingSlots };
+    for (let i = 1; i <= 9; i++) {
+      const k = `lvl${i}`;
+      const mk = `max_lvl${i}`;
+      const curVal = (updatedSlots[String(i)] != null || updatedSlots[k] != null)
+        ? getSlotCountFromObj(updatedSlots, i)
+        : (isSameAttackerInUI ? (parseInt(slotDisplays[i]?.textContent || '0', 10) || 0) : 0);
+      const prevMax = getSlotMaxFromObj(existingSlots, i);
+      const safeMax = Math.max(curVal, prevMax);
+      updatedSlots[k] = curVal;
+      updatedSlots[mk] = safeMax;
+      updatedSlots[String(i)] = { max: safeMax, current: curVal };
+    }
+    updatedSlots[slotKey] = newSlotCount;
+    updatedSlots[String(spellLevel)] = {
+      max: Math.max(newSlotCount, updatedSlots[`max_lvl${spellLevel}`] || newSlotCount),
+      current: newSlotCount
+    };
+
+    if (attacker.data) {
+      attacker.data.spell_slots = updatedSlots;
+    }
+    if (typeof allPlayers !== 'undefined') {
+      const liveP = Object.values(allPlayers).find(pl => pl.character && String(pl.character.id) === String(attacker.id));
+      if (liveP?.character) {
+        liveP.character.spell_slots = updatedSlots;
+      }
+    }
+    if (typeof myCharacter !== 'undefined' && myCharacter && String(myCharacter.id) === String(attacker.id)) {
+      myCharacter.spell_slots = updatedSlots;
+    }
+    if (window.__webdnd_currentActiveCombatant && String(window.__webdnd_currentActiveCombatant.characterId || window.__webdnd_currentActiveCombatant.id) === String(attacker.id)) {
+      window.__webdnd_currentActiveCombatant.spell_slots = updatedSlots;
+    }
+
+    if (isSameAttackerInUI && slotDisplays[spellLevel]) {
       slotDisplays[spellLevel].textContent = newSlotCount;
       const slotCard = document.querySelector(`.atk-slot[data-slot-level="${spellLevel}"]`);
       if (slotCard) {
-        if (newSlotCount <= 0) slotCard.classList.add('is-out-of-slots');
-        else slotCard.classList.remove('is-out-of-slots');
+        slotCard.classList.toggle('is-out-of-slots', newSlotCount <= 0);
       }
     }
 
@@ -1711,12 +1803,7 @@
       'slot'
     );
 
-    // DB güncelle (saldıran karakter ise)
     if (attacker.type === 'character' && attacker.id) {
-      const updatedSlots = {};
-      for (let i = 1; i <= 4; i++) {
-        updatedSlots[`lvl${i}`] = parseInt(slotDisplays[i]?.textContent || '0');
-      }
       try {
         await fetch(`/api/characters/${attacker.id}`, {
           method: 'PUT',
@@ -1726,41 +1813,232 @@
       } catch (e) {
         console.error('Slot güncelleme hatası:', e);
       }
-    } else if (attacker.type === 'marker' && attacker.id) {
-      // Marker slot güncelle
-      const updatedSlots = {};
-      for (let i = 1; i <= 4; i++) {
-        updatedSlots[`lvl${i}`] = parseInt(slotDisplays[i]?.textContent || '0');
+    }
+
+    if (isSameAttackerInUI) {
+      selectActiveSpellLevel(spellLevel);
+    }
+  }
+
+  function getTargetCoordinates(target) {
+    if (pendingTargetPoint && pendingTargetPoint.x != null && pendingTargetPoint.y != null) {
+      return { x: Math.round(pendingTargetPoint.x - 25), y: Math.round(pendingTargetPoint.y - 25) };
+    }
+    if (pendingDashDest && pendingDashDest.destX != null && pendingDashDest.destY != null) {
+      return { x: Math.round(pendingDashDest.destX - 25), y: Math.round(pendingDashDest.destY - 25) };
+    }
+    if (target) {
+      if (target.x != null && target.y != null) {
+        return { x: Math.round(target.x), y: Math.round(target.y) };
       }
-      if (typeof socket !== 'undefined') {
-        socket.emit('editMarker', { id: attacker.id, spell_slots: updatedSlots });
+      const tgtEl = target.tokenEl || findTokenElement(target.type, target.id);
+      if (tgtEl) {
+        const lx = parseFloat(tgtEl.style.left) || tgtEl.offsetLeft || 0;
+        const ty = parseFloat(tgtEl.style.top) || tgtEl.offsetTop || 0;
+        return { x: Math.round(lx), y: Math.round(ty) };
+      }
+      if (target.type === 'marker' && window.__webdnd_markers?.[target.id]) {
+        const m = window.__webdnd_markers[target.id];
+        return { x: Math.round(m.x || 300), y: Math.round(m.y || 300) };
+      }
+      if (target.type === 'character' && typeof allPlayers !== 'undefined') {
+        const p = Object.values(allPlayers).find(pl => pl.character && String(pl.character.id) === String(target.id));
+        if (p) return { x: Math.round(p.x || 300), y: Math.round(p.y || 300) };
+      }
+    }
+    return { x: 300, y: 300 };
+  }
+
+  function startMapLocationSelection(autoExecute = false) {
+    if (!activeEquippedPreset || !window.__webdnd_combat_effects) return false;
+    const btnTargetLoc = document.getElementById('atk-btn-target-location');
+    const isSummonPreset = activeEquippedPreset.actionNature === 'summon' || Boolean(activeEquippedPreset.spawnTokenConfig);
+    const isTeleportPreset = activeEquippedPreset.actionNature === 'teleport';
+    const isDashOnly = activeEquippedPreset.deliveryType === 'dash' && !isTeleportPreset && !isSummonPreset;
+
+    if (isDashOnly) {
+      if (!selectedAttacker) {
+        alert('Önce saldıran bir karakter/yaratık seçmelisiniz!');
+        return false;
+      }
+      const attackerTokenEl = findTokenElement(selectedAttacker.type, selectedAttacker.id);
+      const attackerPos = attackerTokenEl ? {
+        x: (parseFloat(attackerTokenEl.style.left) || attackerTokenEl.offsetLeft || 0) + (attackerTokenEl.offsetWidth || 50) / 2,
+        y: (parseFloat(attackerTokenEl.style.top) || attackerTokenEl.offsetTop || 0) + (attackerTokenEl.offsetHeight || 50) / 2
+      } : { x: 100, y: 100 };
+
+      window.__webdnd_combat_effects.startDashTargeting({
+        attackerPos,
+        dashWidth: activeEquippedPreset.dashWidth || 50,
+        onConfirmed: (result) => {
+          pendingDashDest = result;
+          selectedTargets = [];
+          if (result.targets && result.targets.length > 0) {
+            result.targets.forEach(tgt => {
+              addTargetToList({ type: tgt.type, id: tgt.id, name: tgt.name, data: tgt }, tgt.tokenEl);
+            });
+          } else {
+            addTargetToList({
+              type: 'ground',
+              id: 'ground_point',
+              name: `Harita Konumu (${Math.round(result.destX)}, ${Math.round(result.destY)})`,
+              x: Math.round(result.destX - 25),
+              y: Math.round(result.destY - 25),
+              data: { name: `Harita Konumu (${Math.round(result.destX)}, ${Math.round(result.destY)})`, ac: 10, hp: 100, maxHp: 100 }
+            }, null);
+          }
+          renderSelectedTargets();
+          if (btnTargetLoc) btnTargetLoc.textContent = `✅ Atılma Hedefi Kilitlendi (${result.targets.length} Hedef)`;
+          addCombatLog(`<span class="atk-log-aoe" style="color:#38bdf8;">⚡ Atılma hedefi kilitlendi: (${Math.round(result.destX)}, ${Math.round(result.destY)}) • ${result.targets.length} hedef hatta yakalandı.</span>`, 'aoe');
+          if (autoExecute) performAttack();
+        },
+        onCancel: () => {
+          if (btnTargetLoc) btnTargetLoc.textContent = t('btn_select_dash_target', {}, '⚡ Haritada Atılma Hücresini Seç');
+        }
+      });
+      return true;
+    }
+
+    const effectiveRadius = (isSummonPreset || isTeleportPreset) ? 1 : (activeEquippedPreset.aoeRadius || activeEquippedPreset.spawnTerrainConfig?.radiusCells || 2);
+    window.__webdnd_combat_effects.startRangedAoeTargeting({
+      aoeRadius: effectiveRadius,
+      onSelected: (result) => {
+        pendingTargetPoint = result;
+        selectedTargets = [];
+        if (!isSummonPreset && !isTeleportPreset && result.targets && result.targets.length > 0) {
+          result.targets.forEach(tgt => {
+            addTargetToList({ type: tgt.type, id: tgt.id, name: tgt.name, data: tgt }, tgt.tokenEl);
+          });
+        } else {
+          const labelPrefix = isSummonPreset ? 'Çağrı Konumu' : (isTeleportPreset ? 'Işınlanma Konumu' : 'Harita Konumu');
+          addTargetToList({
+            type: 'ground',
+            id: 'ground_point',
+            name: `${labelPrefix} (${Math.round(result.x)}, ${Math.round(result.y)})`,
+            x: Math.round(result.x - 25),
+            y: Math.round(result.y - 25),
+            data: { name: `${labelPrefix} (${Math.round(result.x)}, ${Math.round(result.y)})`, ac: 10, hp: 100, maxHp: 100 }
+          }, null);
+        }
+        renderSelectedTargets();
+        if (btnTargetLoc) {
+          btnTargetLoc.textContent = isSummonPreset
+            ? `✅ Çağrı Konumu Seçildi (${Math.round(result.x)}, ${Math.round(result.y)})`
+            : (isTeleportPreset
+              ? `✅ Işınlanma Konumu Seçildi (${Math.round(result.x)}, ${Math.round(result.y)})`
+              : `✅ Alan Seçildi (${result.targets.length} Hedef)`);
+        }
+        addCombatLog(`<span class="atk-log-aoe" style="color:#f59e0b;">🎯 Harita konumu kilitlendi: (${Math.round(result.x)}, ${Math.round(result.y)}) • ${result.targets.length} token alanda.</span>`, 'aoe');
+        if (autoExecute) performAttack();
+      },
+      onCancel: () => {
+        if (btnTargetLoc) {
+          btnTargetLoc.textContent = isSummonPreset
+            ? '🐉 Haritada Çağrı Konumu Seç'
+            : (isTeleportPreset ? '🌀 Haritada Işınlanma Konumu Seç' : t('btn_select_aoe_target', {}, '🎯 Haritada Hedef Alanı Seç'));
+        }
+      }
+    });
+    return true;
+  }
+
+  async function performAttack(options = {}) {
+    if (!selectedAttacker) { alert(t('alert_select_attacker', {}, 'Please select an ATTACKER!')); return; }
+
+    const opts = (options && !(options instanceof Event)) ? options : {};
+    const isAutoApply = Boolean(opts.autoApply);
+    const activePreset = opts.effectivePreset || activeEquippedPreset;
+    if (activePreset?.isOnCooldown) {
+      alert(`⏳ "${activePreset.name}" bu kısa dinlenme periyodunda kullanıldı! Yenilemek için Kısa Dinlenme yapın.`);
+      return;
+    }
+    const nature = activePreset?.actionNature || 'damage';
+    const effectiveTargetType = opts.targetType || activePreset?.targetType || (activePreset?.isAoe ? 'aoe' : 'single');
+    const aoeCenter = opts.aoeCenter || null;
+    const isSummonOrTeleport = nature === 'summon' || nature === 'teleport' || Boolean(activePreset?.spawnTokenConfig);
+    const isHazardOrAoe = nature === 'hazard' || Boolean(activePreset?.spawnTerrainConfig) || activePreset?.deliveryType === 'ranged_aoe';
+    const isSelfOrEnv = ['buff', 'summon', 'hazard', 'teleport', 'utility'].includes(nature) ||
+                        Boolean(activePreset?.spawnTokenConfig) ||
+                        Boolean(activePreset?.spawnTerrainConfig) ||
+                        (nature === 'heal' && activePreset?.healTarget === 'self');
+
+    let isEmptyAoeCast = false;
+    if (isSummonOrTeleport) {
+      // Çağrı ve Işınlanma büyülerinde düşman hedef seçilmez, harita konumu aranır
+      if (!pendingTargetPoint && !pendingDashDest && selectedTargets.length === 0) {
+        startMapLocationSelection(true);
+        return;
+      }
+    } else if (selectedTargets.length === 0) {
+      if (isAutoApply && effectiveTargetType === 'aoe' && aoeCenter) {
+        if (activeEquippedPreset?.spawnTerrainConfig || activeEquippedPreset?.spawnTokenConfig || isHazardOrAoe) {
+          selectedTargets.push({
+            type: 'ground',
+            id: 'ground_point',
+            name: `Harita Alanı (${Math.round(aoeCenter.x)}, ${Math.round(aoeCenter.y)})`,
+            x: Math.round(aoeCenter.x - 25),
+            y: Math.round(aoeCenter.y - 25),
+            data: { name: activeEquippedPreset?.name || 'Alan', ac: 10, hp: 100, maxHp: 100 },
+            count: 1
+          });
+        } else {
+          isEmptyAoeCast = true;
+        }
+      } else {
+        if (isHazardOrAoe && !pendingTargetPoint && !pendingDashDest) {
+          if (startMapLocationSelection(true)) {
+            return;
+          }
+        }
+        if (isSelfOrEnv && selectedAttacker) {
+          // Kendi üzerine uygulanan büyülerde hedef seçilmediyse saldıranı hedef olarak kullan
+          addTargetToList({
+            type: selectedAttacker.type,
+            id: selectedAttacker.id,
+            name: selectedAttacker.name,
+            data: selectedAttacker.data
+          }, findTokenElement(selectedAttacker.type, selectedAttacker.id));
+        } else {
+          alert(t('alert_select_target', {}, 'Lütfen en az bir HEDEF seçin!'));
+          return;
+        }
       }
     }
 
-    selectActiveSpellLevel(spellLevel);
-  }
+    const isNpcAttacker = selectedAttacker && selectedAttacker.type === 'marker';
+    const consumesSlot = Boolean(activePreset?.consumesSpellSlot) && !activePreset?.isItemAbility && !isNpcAttacker;
+    let chosenSpellLevel = opts.chosenSpellLevel != null
+      ? Math.max(1, parseInt(opts.chosenSpellLevel, 10) || 1)
+      : Math.max(1, activePreset?.baseSpellLevel || 1);
 
-  async function performAttack() {
-    if (!selectedAttacker) { alert(t('alert_select_attacker', {}, 'Please select an ATTACKER!')); return; }
-    if (selectedTargets.length === 0) { alert(t('alert_select_target', {}, 'Please select at least one TARGET!')); return; }
-
-    const consumesSlot = Boolean(activeEquippedPreset?.consumesSpellSlot);
-    let chosenSpellLevel = 1;
-
-    if (consumesSlot) {
-      // Aktif radyo butonundan seçilen seviyeyi al
-      for (let i = 1; i <= 4; i++) {
+    if (opts.chosenSpellLevel == null) {
+      // Aktif radyo butonundan seçilen seviyeyi al (NPC ve oyuncu için seviye ölçeklendirmesi)
+      for (let i = 1; i <= 9; i++) {
         const radio = document.getElementById(`atk-active-spell-lvl${i}`);
         if (radio?.checked) { chosenSpellLevel = i; break; }
       }
+    }
 
-      const minLevel = activeEquippedPreset.baseSpellLevel || 1;
+    const effectiveForRoll = opts.effectivePreset || ((activePreset?.consumesSpellSlot && !activePreset?.isItemAbility && window.__webdnd_targeting?.computeUpcastEffectivePreset)
+      ? window.__webdnd_targeting.computeUpcastEffectivePreset(activePreset, chosenSpellLevel)
+      : activePreset);
+
+    if (opts.effectivePreset && activeEquippedPreset?.consumesSpellSlot && !activeEquippedPreset?.isItemAbility) {
+      selectActiveSpellLevel(chosenSpellLevel, activeEquippedPreset);
+    }
+
+    if (consumesSlot) {
+      const minLevel = Math.max(1, activePreset.baseSpellLevel || 1);
       if (chosenSpellLevel < minLevel) {
         alert(t('alert_spell_slot_req', { lvl: minLevel }, `This attack requires at least a Level ${minLevel} spell slot!`));
         return;
       }
 
-      const currentSlots = parseInt(slotDisplays[chosenSpellLevel]?.textContent || '0');
+      const attackerSlots = selectedAttacker?.data?.spell_slots || selectedAttacker?.spell_slots || {};
+      const hasExplicitSlot = attackerSlots[String(chosenSpellLevel)] != null || attackerSlots[`lvl${chosenSpellLevel}`] != null;
+      const currentSlots = hasExplicitSlot
+        ? getSlotCountFromObj(attackerSlots, chosenSpellLevel)
+        : (parseInt(slotDisplays[chosenSpellLevel]?.textContent ?? '0', 10) || 0);
       if (currentSlots <= 0) {
         alert(t('alert_no_spell_slots', { name: escapeHtml(selectedAttacker.name), lvl: chosenSpellLevel }, `${escapeHtml(selectedAttacker.name)} has no Level ${chosenSpellLevel} spell slots left! Please select another level or rest.`));
         return;
@@ -1768,44 +2046,93 @@
 
       // Büyü slotunu hemen düşürme, "Hasarı Uygula" anına ertele
       pendingSpellSlotToConsume = {
-        attacker: { type: selectedAttacker.type, id: selectedAttacker.id, name: selectedAttacker.name },
+        attacker: { type: selectedAttacker.type, id: selectedAttacker.id, name: selectedAttacker.name, data: selectedAttacker.data },
         spellLevel: chosenSpellLevel
       };
     } else {
       pendingSpellSlotToConsume = null;
     }
 
-    const halfDamageOnMiss = Boolean(activeEquippedPreset?.halfDamageOnMiss);
-    const statusEffectsToApply = activeEquippedPreset?.statusEffectsToApply || [];
+    const halfDamageOnMiss = Boolean(effectiveForRoll?.halfDamageOnMiss);
+    const statusEffectsToApply = effectiveForRoll?.statusEffectsToApply || [];
 
     // Her hedef için ayrı saldırı
     lastAttackResults = [];
     pendingAoEExplosions = [];
     if (btnAttack) btnAttack.disabled = true;
 
+    const reqPhysState = opts.effectivePreset?.dicePools ? (opts.effectivePreset.dicePools.phys || opts.effectivePreset.dicePools.physical || {}) : dicePools.phys.getState();
+    const elem1State = opts.effectivePreset?.dicePools?.elem1 ? { ...opts.effectivePreset.dicePools.elem1 } : dicePools.elem1.getState();
+    if (effectiveForRoll?.dicePools?.elem1?.damageType) {
+      elem1State.damageType = effectiveForRoll.dicePools.elem1.damageType;
+    }
+    const elem2State = opts.effectivePreset?.dicePools?.elem2 ? { ...opts.effectivePreset.dicePools.elem2 } : dicePools.elem2.getState();
+    if (effectiveForRoll?.dicePools?.elem2?.damageType) {
+      elem2State.damageType = effectiveForRoll.dicePools.elem2.damageType;
+    }
+
+    const originalTargetsSnapshot = selectedTargets.map(tgt => ({
+      type: tgt.type,
+      id: tgt.id,
+      name: tgt.name,
+      count: Math.max(1, parseInt(tgt.count, 10) || 1)
+    }));
+
+    if (isEmptyAoeCast && aoeCenter) {
+      addCombatLog(
+        `<span class="atk-log-aoe" style="color:#f59e0b;">💥 [${escapeHtml(effectiveForRoll?.name || 'Alan Saldırısı')}]: (${Math.round(aoeCenter.x)}, ${Math.round(aoeCenter.y)}) konumuna atıldı (Alanda 0 hedef).</span>`,
+        'aoe'
+      );
+    }
+
     for (const target of selectedTargets) {
       const targetAC = selectedTargets.length === 1 ? intVal(targetACInput) : getTargetAC(target);
+      const targetHitCount = effectiveTargetType === 'multi'
+        ? Math.max(1, parseInt(target.count, 10) || 1)
+        : (effectiveTargetType === 'aoe'
+          ? 1
+          : ((consumesSlot && chosenSpellLevel && effectiveForRoll?.slotScaling?.[chosenSpellLevel]?.attackCount) || intVal(attackCountInput) || 1));
 
       const body = {
         attacker: { type: selectedAttacker.type, id: selectedAttacker.id },
-        attackerStats: getAttackerStats(),
+        attackerStats: getAttackerStats(effectiveForRoll?.stat),
         target: { type: target.type, id: target.id },
         targetAC: targetAC,
-        attackType: 'physical',
-        actionNature: activeEquippedPreset?.actionNature || 'damage',
-        healPool: (activeEquippedPreset?.consumesSpellSlot && chosenSpellLevel && activeEquippedPreset?.slotScaling?.[chosenSpellLevel]?.healPool) || activeEquippedPreset?.healPool || null,
-        healTarget: activeEquippedPreset?.healTarget || 'self',
-        lifestealPercent: activeEquippedPreset?.lifestealPercent || 0,
+        attackType: effectiveForRoll?.attackType || (consumesSlot ? 'spell' : 'physical'),
+        actionNature: nature,
+        healPool: effectiveForRoll?.healPool || (activeEquippedPreset?.consumesSpellSlot && chosenSpellLevel && activeEquippedPreset?.slotScaling?.[chosenSpellLevel]?.healPool) || activeEquippedPreset?.healPool || null,
+        healTarget: effectiveForRoll?.healTarget || 'self',
+        lifestealPercent: effectiveForRoll?.lifestealPercent || 0,
         advantage: advantageCheck?.checked || false,
-        disadvantage: disadvantageCheck?.checked || false,
-        attackCount: intVal(attackCountInput) || 1,
+        disadvantage: Boolean(disadvantageCheck?.checked || opts.autoDisadvantage || target.autoDisadvantage),
+        attackCount: targetHitCount,
         extraDamage: intVal(extraDmgInput),
+        damageMultiplier: effectiveForRoll?.damageMultiplier ?? 1,
+        flatAttackBonus: Number(effectiveForRoll?.enchantBonus) || 0,
+        onHitSave: effectiveForRoll?.onHitSave || null,
+        weaponActionKey: effectiveForRoll?.weaponActionKey || null,
+        itemAbilityKey: effectiveForRoll?.itemAbilityKey || null,
+        dmOverride: typeof role !== 'undefined' && role === 'dm',
         halfDamageOnMiss: halfDamageOnMiss,
+        autoHit: Boolean(effectiveForRoll?.autoHit),
+        saveStat: effectiveForRoll?.saveStat || null,
+        cleanseTags: effectiveForRoll?.cleanseTags || null,
+        reviveDead: Boolean(effectiveForRoll?.reviveDead),
+        reduceMaxHp: effectiveForRoll?.reduceMaxHp || 0,
+        spawnTerrainConfig: effectiveForRoll?.spawnTerrainConfig || null,
+        spawnTokenConfig: effectiveForRoll?.spawnTokenConfig || null,
         statusEffectsToApply: statusEffectsToApply,
-        physicalDamageType: document.getElementById('atk-phys-damage-type')?.value || 'slashing',
-        physical: dicePools.phys.getState(),
-        element1: dicePools.elem1.getState(),
-        element2: dicePools.elem2.getState()
+        appliedConditions: effectiveForRoll?.appliedConditions || [],
+        requiresConcentration: Boolean(effectiveForRoll?.requiresConcentration),
+        presetId: effectiveForRoll?.id || null,
+        skillEffects: effectiveForRoll?.skillEffects || null,
+        spellName: effectiveForRoll?.turkishName || effectiveForRoll?.englishName || effectiveForRoll?.name || '',
+        usedSpellLevel: consumesSlot ? chosenSpellLevel : null,
+        baseSpellLevel: effectiveForRoll?.level || effectiveForRoll?.baseSpellLevel || null,
+        physicalDamageType: effectiveForRoll?.physicalDamageType || document.getElementById('atk-phys-damage-type')?.value || 'slashing',
+        physical: reqPhysState,
+        element1: elem1State,
+        element2: elem2State
       };
 
       await sendAttackForTarget(body, target, consumesSlot ? chosenSpellLevel : null);
@@ -1815,6 +2142,22 @@
     showMultiApplyButton();
 
     if (btnAttack) btnAttack.disabled = false;
+
+    const shouldAutoApply = isAutoApply || (lastAttackResults.length > 0 && (
+      lastAttackResults.every(r => (r.totalDamage || 0) === 0 && (r.totalHeal || 0) === 0) ||
+      Boolean(effectiveForRoll?.spawnTerrainConfig) ||
+      Boolean(effectiveForRoll?.spawnTokenConfig) ||
+      effectiveForRoll?.actionNature === 'teleport'
+    ));
+    if (shouldAutoApply) {
+      await applyDamage({
+        autoApply: isAutoApply,
+        targetType: effectiveTargetType,
+        aoeCenter,
+        originalTargets: originalTargetsSnapshot,
+        chosenSpellLevel: consumesSlot ? chosenSpellLevel : null
+      });
+    }
   }
 
   /**
@@ -1831,8 +2174,19 @@
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || 'Bilinmeyen hata');
 
+      if (result.countered) {
+        addCombatLog(
+          `<span class="atk-log-miss" style="color:#c084fc; font-weight:700;">✨ <strong>KARŞI BÜYÜ (COUNTERSPELL)!</strong> ${escapeHtml(result.counteredBy || 'Rakip')}${result.counterRollDetails ? ` (${escapeHtml(result.counterRollDetails)})` : ''} büyünü iptal etti!</span>`,
+          'miss'
+        );
+        return;
+      }
+
       // Durum efektleri bildirim etiketleri
       const notes = [];
+      if (result.shieldTriggered) {
+        notes.push('🛡️ Kalkan (+5 AC Tepkisi)');
+      }
       if (result.statusNotes?.attackerBlind) notes.push('👁️ Körlük (Dezavantaj)');
       if (result.statusNotes?.targetPrepared) notes.push('🎯 Hedef Hazır (Dezavantaj)');
       if (result.statusNotes?.targetParalyzed) notes.push('⚡ Hedef Felçli (Kesin Kritik 2x)');
@@ -1844,17 +2198,21 @@
       // Log başlığı: Saldıran → Hedef
       const isHeal = result.actionNature === 'heal';
       const isHybrid = result.actionNature === 'hybrid';
+      const hasSaveOrRollGate = Boolean(body.saveStat || result.saveStat || (!result.autoHit && result.actionNature === 'debuff'));
+      const isSupportOrEnv = ['buff', 'cleanse', 'summon', 'hazard', 'teleport', 'utility'].includes(result.actionNature) && result.totalDamage <= 0 && !hasSaveOrRollGate;
       const atkLabel = isHeal 
         ? (usedSpellLevel ? `✨ KUTSAL ŞİFA (Lvl ${usedSpellLevel})` : '💚 ŞİFA / CAN YENİLEME')
         : (isHybrid 
           ? (usedSpellLevel ? `🩸 HİBRİT BÜYÜ (Lvl ${usedSpellLevel})` : '🩸 HİBRİT (HASAR + ŞİFA)')
-          : (usedSpellLevel ? `✨ BÜYÜ (Lvl ${usedSpellLevel})` : '⚔️ SALDIRI'));
+          : (isSupportOrEnv
+            ? (usedSpellLevel ? `✨ BÜYÜ ETKİSİ (Lvl ${usedSpellLevel})` : '✨ AKSİYON / BÜYÜ')
+            : (usedSpellLevel ? `✨ BÜYÜ (Lvl ${usedSpellLevel})` : '⚔️ SALDIRI')));
 
       const attackerName = escapeHtml(selectedAttacker?.name || '?');
       const targetName = escapeHtml(target.name || '?');
       addCombatLog(
-        `<span class="atk-log-header">--- ${atkLabel}: ${attackerName} → ${targetName} (${isHeal ? 'Şifa' : `${body.attackCount} Vuruş, AC:${body.targetAC}`})${notesLabel} ---</span>`,
-        isHeal ? 'apply' : 'header'
+        `<span class="atk-log-header">--- ${atkLabel}: ${attackerName} → ${targetName} (${isHeal ? 'Şifa' : (isSupportOrEnv ? 'Etki' : `${body.attackCount} Vuruş, AC:${body.targetAC}`)})${notesLabel} ---</span>`,
+        (isHeal || isSupportOrEnv) ? 'apply' : 'header'
       );
 
       if (isHeal) {
@@ -1871,6 +2229,28 @@
           'crit'
         );
         addCombatLog(`<span class="atk-log-total" style="color:#10b981; border-color:#10b981;">=== ${escapeHtml(target.name)}: TOPLAM ŞİFA: +${result.totalHeal} ===</span>`, 'total');
+      } else if (isSupportOrEnv) {
+        const effectSummary = [];
+        if (result.statusEffectsToApply?.length) {
+          effectSummary.push(`✨ Durum: ${result.statusEffectsToApply.map(e => `${e.icon || '✨'} ${e.name}`).join(', ')}`);
+        }
+        if (result.cleanseTags?.length) {
+          effectSummary.push(`🧼 Arındırma (${result.cleanseTags.join(', ')})`);
+        }
+        if (result.reviveDead) {
+          effectSummary.push(`👼 Diriltme (Revivify)`);
+        }
+        if (result.spawnTokenConfig) {
+          effectSummary.push(`🐉 Çağrı: ${result.spawnTokenConfig.name || result.spawnTokenConfig.presetId || 'Yaratık'}`);
+        }
+        if (result.spawnTerrainConfig) {
+          effectSummary.push(`🌋 Arazi: ${result.spawnTerrainConfig.name || 'Tehlikeli Alan'}`);
+        }
+        const summaryStr = effectSummary.length > 0 ? effectSummary.join(' | ') : (activeEquippedPreset?.description || 'Büyü etkisi hazır.');
+        addCombatLog(
+          `<span class="atk-log-hit" style="color:#38bdf8;">✨ <strong>${escapeHtml(activeEquippedPreset?.name || 'Büyü')}</strong>: ${escapeHtml(summaryStr)}</span>`,
+          'hit'
+        );
       } else {
         result.attacks.forEach(atk => {
           if (atk.hit) {
@@ -1905,12 +2285,43 @@
         addCombatLog(`<span class="atk-log-total">=== ${escapeHtml(target.name)}: TOPLAM HASAR: ${result.totalDamage}${hybridSummary} ===</span>`, 'total');
       }
 
-      // Sonucu sakla (çoklu hasar uygulama için)
+      if (result.onHitSaveResult) {
+        const sr = result.onHitSaveResult;
+        addCombatLog(
+          sr.passed
+            ? `<span class="atk-log-status" style="color:#94a3b8;">🛡️ ${escapeHtml(target.name)} [${escapeHtml(sr.stat)} Save ${sr.total} ≥ DC ${sr.dc}]: ${escapeHtml(sr.effectName)} direnildi</span>`
+            : `<span class="atk-log-status" style="color:#f59e0b; font-weight:700;">⚡ ${escapeHtml(target.name)} [${escapeHtml(sr.stat)} Save ${sr.total} &lt; DC ${sr.dc}]: ${escapeHtml(sr.effectName)} uygulandı!</span>`,
+          'status'
+        );
+      }
+
+      // Sonucu sakla (çoklu hasar ve ıska bildirimi uygulama için)
       const hasCritical = result.attacks ? result.attacks.some(a => a.isCritical) : false;
       const isSuccessfulHit = result.attacks ? result.attacks.some(a => a.hit) : false;
-      const isEffective = result.totalDamage > 0 || result.totalHeal > 0 || (result.statusEffectsToApply && result.statusEffectsToApply.length > 0);
+      const hasMisses = Array.isArray(result.attacks) && result.attacks.some(a => !a.hit && !a.halfDamageMiss);
+      const attackOutcomes = Array.isArray(result.attacks)
+        ? result.attacks.map(a => ({
+            hit: Boolean(a.hit || a.halfDamageMiss),
+            damage: Number(a.damage) || 0,
+            isCritical: Boolean(a.isCritical),
+            attackType: body.attackType || 'physical',
+            damageType: body.physicalDamageType || 'slashing'
+          }))
+        : [];
+      const reqConcFlag = Boolean(result.requiresConcentration ?? body.requiresConcentration ?? activeEquippedPreset?.requiresConcentration);
+      const allowCondApply = Boolean(isSuccessfulHit || isHeal || isSupportOrEnv);
+      const resolvedAppliedConds = allowCondApply
+        ? (result.appliedConditions || body.appliedConditions || activeEquippedPreset?.appliedConditions || [])
+        : [];
+      const hasSpecialAction = Boolean(result.cleanseTags?.length) || Boolean(result.reviveDead) || Boolean(result.spawnTerrainConfig) || Boolean(result.spawnTokenConfig) || isSupportOrEnv || (reqConcFlag && allowCondApply);
+      const isEffective = result.totalDamage > 0 || result.totalHeal > 0 || (allowCondApply && ((result.statusEffectsToApply && result.statusEffectsToApply.length > 0) || resolvedAppliedConds.length > 0)) || hasSpecialAction;
 
-      if (isEffective) {
+      if (isEffective || hasMisses) {
+        const coords = getTargetCoordinates(target);
+        const tgtX = coords.x;
+        const tgtY = coords.y;
+        const failedOnHitSave = result.onHitSaveResult && !result.onHitSaveResult.passed ? result.onHitSaveResult : null;
+
         lastAttackResults.push({
           totalDamage: result.totalDamage || 0,
           totalHeal: result.totalHeal || 0,
@@ -1919,17 +2330,41 @@
           targetId: target.id,
           targetType: target.type,
           targetName: target.name,
+          targetX: tgtX,
+          targetY: tgtY,
           attackerName: selectedAttacker?.name,
-          statusEffectsToApply: result.statusEffectsToApply || [],
+          statusEffectsToApply: allowCondApply ? (result.statusEffectsToApply || []) : [],
+          appliedConditions: resolvedAppliedConds,
+          requiresConcentration: reqConcFlag,
+          saveDc: result.spellSaveDC || result.saveDc || null,
+          saveAbility: result.saveAbility || body.saveStat || null,
+          cleanseTags: isEffective ? (result.cleanseTags || body.cleanseTags || null) : null,
+          reviveDead: isEffective && Boolean(result.reviveDead || body.reviveDead),
+          reduceMaxHp: isEffective ? (result.reduceMaxHp || body.reduceMaxHp || 0) : 0,
+          spawnTerrainConfig: isEffective ? (result.spawnTerrainConfig || body.spawnTerrainConfig || null) : null,
+          spawnTokenConfig: isEffective ? (result.spawnTokenConfig || body.spawnTokenConfig || null) : null,
           isCritical: hasCritical,
           attackType: body.attackType || 'physical',
-          physicalDamageType: body.physicalDamageType || 'slashing'
+          physicalDamageType: body.physicalDamageType || 'slashing',
+          attackCount: body.attackCount || 1,
+          attackOutcomes,
+          isMissOnly: !isEffective && hasMisses,
+          onHitFloatingText: failedOnHitSave ? (failedOnHitSave.floatingText || failedOnHitSave.effectName || null) : null,
+          weaponActionKey: result.weaponActionKey || body.weaponActionKey || null,
+          itemAbilityKey: result.itemAbilityKey || body.itemAbilityKey || null,
+          skillEffects: result.skillEffects || body.skillEffects || null,
+          saveFailed: Boolean(result.saveFailed),
+          pushCells: activeEquippedPreset?.pushCells || 0,
+          pullCells: activeEquippedPreset?.pullCells || 0,
+          distanceCells: result.distanceCells ?? null,
+          actionName: activeEquippedPreset?.turkishName || activeEquippedPreset?.name || body.spellName || 'Saldırı',
+          logDetails: result.structuredLogDetails || result.attacks?.[0]?.logDetails || null
         });
 
-        // Alan Hasarı (AoE) kontrolü ve çevre hedeflere yayılım (Sadece klasik hedef-odaklı AoE'ler için)
-        // Ranged AoE (deliveryType === 'ranged_aoe') ve Dash durumlarında hedefler zaten harita kilit sistemiyle seçilmiştir
-        const isDeliveryAreaOrDash = activeEquippedPreset && (activeEquippedPreset.deliveryType === 'ranged_aoe' || activeEquippedPreset.deliveryType === 'dash');
-        if (activeEquippedPreset && activeEquippedPreset.isAoe && !isDeliveryAreaOrDash && !isHeal && (isSuccessfulHit || (body.halfDamageOnMiss && result.totalDamage > 0))) {
+        // Alan Etkisi (AoE) kontrolü ve çevre hedeflere yayılım:
+        // Eğer kullanıcı harita alan seçicisini (pendingTargetPoint) kullanmadan doğrudan tek bir token'ı hedef aldıysa çevredekileri de etkile!
+        const usedAreaReticle = Boolean(pendingTargetPoint || pendingDashDest || selectedTargets.length > 1 || target.type === 'ground');
+        if (isEffective && activeEquippedPreset && activeEquippedPreset.isAoe && !usedAreaReticle && !isHeal && (isSuccessfulHit || isSupportOrEnv || (body.halfDamageOnMiss && result.totalDamage > 0))) {
           triggerAoEForTarget(target, result.totalDamage, body);
         }
       }
@@ -1945,7 +2380,8 @@
    * patlama görseli ve sesini tetikler, hasar listesine ekler.
    */
   function triggerAoEForTarget(target, damage, body) {
-    if (!activeEquippedPreset || !activeEquippedPreset.isAoe || damage <= 0) return;
+    const hasAoEEffect = damage > 0 || (body.statusEffectsToApply && body.statusEffectsToApply.length > 0) || (body.cleanseTags && body.cleanseTags.length > 0);
+    if (!activeEquippedPreset || !activeEquippedPreset.isAoe || !hasAoEEffect) return;
 
     const tokenEl = findTokenElement(target.type, target.id);
     if (!tokenEl) {
@@ -1980,7 +2416,9 @@
         const ex = l + sz / 2;
         const ey = t + sz / 2;
         const dist = Math.hypot(ex - cx, ey - cy);
-        if (dist <= aoeRadiusPx + (sz / 2) * 0.7) {
+        const hasLoe = !window.__webdnd_fog?.hasLineOfEffect || window.__webdnd_fog.hasLineOfEffect(cx, cy, ex, ey);
+        const isHiddenFog = el.classList.contains('token-fog-hidden');
+        if (dist <= aoeRadiusPx + (sz / 2) * 0.7 && hasLoe && !isHiddenFog) {
           if (window.__webdnd_markers && window.__webdnd_markers[tid]) {
             const m = window.__webdnd_markers[tid];
             nearbyTokens.push({ type: 'marker', id: m.id, name: m.name || 'İşaret' });
@@ -1992,7 +2430,7 @@
       });
     }
 
-    // Ana hedefi, saldıranı ve zaten listelenmiş hedefleri filtrele
+    // Ana hedefi, saldıranı, duvar arkasındakileri ve zaten listelenmiş hedefleri filtrele
     const splashTargets = nearbyTokens.filter(t => {
       if (!t || !t.id) return false;
       // 1. Ana hedefin kendisi hariç
@@ -2003,6 +2441,16 @@
       if (lastAttackResults.some(r => String(r.targetId) === String(t.id) && r.targetType === t.type)) return false;
       // 4. Doğrudan hedef listesinde (selectedTargets) bulunanlar hariç (2 kez hasar almalarını engelle)
       if (selectedTargets.some(st => String(st.id) === String(t.id) && st.type === t.type)) return false;
+      // 5. Duvar arkası kontrolü (Line of Effect)
+      if (window.__webdnd_fog?.hasLineOfEffect) {
+        const splashEl = findTokenElement(t.type, t.id);
+        if (splashEl) {
+          if (splashEl.classList.contains('token-fog-hidden')) return false;
+          const sx = (parseFloat(splashEl.style.left) || splashEl.offsetLeft || 0) + (splashEl.offsetWidth || 50) / 2;
+          const sy = (parseFloat(splashEl.style.top) || splashEl.offsetTop || 0) + (splashEl.offsetHeight || 50) / 2;
+          if (!window.__webdnd_fog.hasLineOfEffect(cx, cy, sx, sy)) return false;
+        }
+      }
       return true;
     });
 
@@ -2077,8 +2525,10 @@
           btnApplyDamage.textContent = `💀 ${r.totalDamage} Hasar | 💚 ${r.totalHeal} Şifa Uygula${slotNote}`;
         } else if (r.totalHeal > 0) {
           btnApplyDamage.textContent = `💚 +${r.totalHeal} Şifa Bas${slotNote} → ${escapeHtml(r.targetName)}`;
-        } else {
+        } else if (r.totalDamage > 0) {
           btnApplyDamage.textContent = `💀 ${r.totalDamage} Hasar Uygula${slotNote} → ${escapeHtml(r.targetName)}`;
+        } else {
+          btnApplyDamage.textContent = `✨ Etkiyi / Büyüyü Uygula${slotNote} → ${escapeHtml(r.targetName)}`;
         }
       } else if (lastAttackResults.length > 1) {
         const totalAll = lastAttackResults.reduce((sum, r) => sum + r.totalDamage, 0);
@@ -2100,11 +2550,26 @@
   /**
    * Son hesaplanan hasarları, büyü slotunu ve bağlı durum efektlerini tüm hedeflere uygular.
    */
-  async function applyDamage() {
-    if (lastAttackResults.length === 0 && !pendingSpellSlotToConsume) {
+  async function applyDamage(options = {}) {
+    const opts = (options && !(options instanceof Event)) ? options : {};
+    const aoeCenterOpt = opts.aoeCenter || null;
+    const originalTargetsOpt = Array.isArray(opts.originalTargets) ? opts.originalTargets : [];
+    const hasVisualOrMissAction = Boolean(aoeCenterOpt || originalTargetsOpt.length > 0 || opts.autoApply);
+
+    if (lastAttackResults.length === 0 && !pendingSpellSlotToConsume && !hasVisualOrMissAction) {
       alert(t('alert_no_damage_or_spell', {}, 'No damage or spell to apply!'));
       return;
     }
+
+    // Asenkron işlemler (slot harcama / projectile animasyonu) sırasında gelen socket olaylarının
+    // lastAttackResults dizisini sıfırlamasını önlemek için anlık kopyasını (snapshot) al!
+    const resultsSnapshot = [...lastAttackResults];
+    const attackerSnapshot = selectedAttacker ? { ...selectedAttacker } : null;
+    const presetSnapshot = activeEquippedPreset;
+    const chosenAreaCoords = aoeCenterOpt
+      ? { x: Math.round(aoeCenterOpt.x), y: Math.round(aoeCenterOpt.y) }
+      : (pendingTargetPoint ? { x: Math.round(pendingTargetPoint.x), y: Math.round(pendingTargetPoint.y) } : (pendingDashDest ? { x: Math.round(pendingDashDest.destX), y: Math.round(pendingDashDest.destY) } : null));
+    lastAttackResults = [];
 
     try {
       btnApplyDamage.disabled = true;
@@ -2120,44 +2585,13 @@
         await consumePendingSpellSlot();
       }
 
-      // 1. Bekleyen AoE patlama ve sarsıntı efektlerini "Hasarı Uygula" anında tetikle (Sadece klasik hedef-odaklı AoE'ler için)
-      if (pendingAoEExplosions.length > 0 && activeEquippedPreset?.deliveryType !== 'ranged_aoe') {
-        pendingAoEExplosions.forEach(exp => {
-          // A. Haritada patlama dalgası (aoe-explosion-burst)
-          if (typeof window.__webdnd_showAoeVisualEffects === 'function') {
-            window.__webdnd_showAoeVisualEffects(
-              { x: exp.cx, y: exp.cy, radius: exp.radiusPx },
-              exp.damage,
-              exp.affectedTargets
-            );
-          }
-
-          // B. Harita ekran sarsıntısı (Screenshake)
-          const gameMapEl = document.getElementById('game-map');
-          if (gameMapEl) {
-            gameMapEl.classList.remove('map-screen-shake', 'map-screen-shake-crit');
-            void gameMapEl.offsetWidth;
-            gameMapEl.classList.add('map-screen-shake');
-            setTimeout(() => gameMapEl.classList.remove('map-screen-shake'), 280);
-          }
-
-          // C. Diğer oyuncuların ekranlarına patlamayı yayınla (broadcast)
-          if (typeof socket !== 'undefined') {
-            socket.emit('triggerAoeExplosion', {
-              aoeInfo: { x: exp.cx, y: exp.cy, radius: exp.radiusPx },
-              damage: exp.damage,
-              affectedTargets: exp.affectedTargets
-            });
-          }
-        });
-
-        // D. Tok patlama sesi sentezi (Web Audio API)
-        playExplosionSound();
-
-        pendingAoEExplosions = [];
-      } else if (activeEquippedPreset?.deliveryType === 'ranged_aoe') {
-        pendingAoEExplosions = [];
+      // 1. Bekleyen AoE hedef koordinatını belirle (yerel erken patlama YAPILMAZ; sunucu tek combatImpactBatch ile yayınlar)
+      let aoeDestPoint = null;
+      if (pendingAoEExplosions.length > 0 && activeEquippedPreset?.deliveryType !== 'ranged_aoe' && !aoeCenterOpt) {
+        const firstExp = pendingAoEExplosions[0];
+        aoeDestPoint = { x: firstExp.cx, y: firstExp.cy, radius: firstExp.radiusPx };
       }
+      pendingAoEExplosions = [];
 
       // 2. Saldıran Token ve Başlangıç Konumunu Belirle
       const attackerTokenEl = selectedAttacker ? findTokenElement(selectedAttacker.type, selectedAttacker.id) : null;
@@ -2175,7 +2609,6 @@
             { x: pendingDashDest.destX, y: pendingDashDest.destY },
             activeEquippedPreset.dashWidth || 50
           );
-          // Token koordinatlarını güncelle ve yayınla
           if (selectedAttacker && attackerTokenEl) {
             const tWidth = attackerTokenEl.offsetWidth || 50;
             const tHeight = attackerTokenEl.offsetHeight || 50;
@@ -2183,7 +2616,16 @@
             const newTop = pendingDashDest.destY - tHeight / 2;
             attackerTokenEl.style.left = `${newLeft}px`;
             attackerTokenEl.style.top = `${newTop}px`;
-            socket.emit('playerMovement', { id: selectedAttacker.id, x: newLeft, y: newTop });
+            let moveId = selectedAttacker.id;
+            if (selectedAttacker.type === 'character' && typeof allPlayers !== 'undefined') {
+              const p = Object.values(allPlayers).find(pl => pl.character && String(pl.character.id) === String(selectedAttacker.id));
+              if (p) {
+                moveId = p.id;
+                p.x = newLeft;
+                p.y = newTop;
+              }
+            }
+            socket.emit('playerMovement', { id: moveId, x: newLeft, y: newTop });
           }
         }
         pendingDashDest = null;
@@ -2191,69 +2633,37 @@
         if (btnTargetLoc) btnTargetLoc.textContent = t('btn_select_dash_target', {}, '⚡ Haritada Atılma Hücresini Seç');
       }
 
-      // 4. Alan Hasarlı Uzaktan Saldırı (Ranged AoE) Projectile & Detonasyon
-      else if (activeEquippedPreset && activeEquippedPreset.deliveryType === 'ranged_aoe') {
-        const destPoint = pendingTargetPoint || (() => {
-          if (lastAttackResults.length > 0) {
-            const firstTgtEl = findTokenElement(lastAttackResults[0].targetType, lastAttackResults[0].targetId);
-            if (firstTgtEl) {
-              return {
-                x: (parseFloat(firstTgtEl.style.left) || firstTgtEl.offsetLeft || 0) + (firstTgtEl.offsetWidth || 50) / 2,
-                y: (parseFloat(firstTgtEl.style.top) || firstTgtEl.offsetTop || 0) + (firstTgtEl.offsetHeight || 50) / 2,
-                radius: (activeEquippedPreset.aoeRadius || 2) * 50
-              };
-            }
-          }
-          return null;
-        })();
-
-        if (destPoint && window.__webdnd_combat_effects) {
-          await window.__webdnd_combat_effects.playProjectile(
-            attackerPos,
-            { x: destPoint.x, y: destPoint.y },
-            { style: activeEquippedPreset.attackType === 'spell' ? 'arcane' : 'fire' }
-          );
-          // Patlama görselini tetikle (sadece zemin patlama dalgası; hedef hasar metinleri triggerHitImpact tarafından tek seferde gösterilecek)
-          if (typeof window.__webdnd_showAoeVisualEffects === 'function') {
-            window.__webdnd_showAoeVisualEffects(
-              { x: destPoint.x, y: destPoint.y, radius: destPoint.radius || (activeEquippedPreset.aoeRadius || 2) * 50 },
-              0,
-              []
-            );
-          }
-          // Diğer oyunculara patlama görselini bildir
-          if (typeof socket !== 'undefined') {
-            socket.emit('triggerAoeExplosion', {
-              aoeInfo: { x: destPoint.x, y: destPoint.y, radius: destPoint.radius || (activeEquippedPreset.aoeRadius || 2) * 50 },
-              damage: 0,
-              affectedTargets: []
-            });
-          }
-          playExplosionSound();
-        }
+      // 4. Alan Hasarlı Saldırı (AoE) veya Projectile VFX Metadata Hazırla
+      const isAoeDelivery = Boolean(
+        aoeDestPoint ||
+        (presetSnapshot && (presetSnapshot.deliveryType === 'ranged_aoe' || (presetSnapshot.targetType === 'aoe' && (aoeCenterOpt || pendingTargetPoint))))
+      );
+      if (!aoeDestPoint && isAoeDelivery) {
+        aoeDestPoint = aoeCenterOpt
+          ? { x: aoeCenterOpt.x, y: aoeCenterOpt.y, radius: aoeCenterOpt.radiusPx || (presetSnapshot.aoeRadius || 2) * 50 }
+          : (pendingTargetPoint || (() => {
+              if (resultsSnapshot.length > 0) {
+                const firstTgtEl = findTokenElement(resultsSnapshot[0].targetType, resultsSnapshot[0].targetId);
+                if (firstTgtEl) {
+                  return {
+                    x: (parseFloat(firstTgtEl.style.left) || firstTgtEl.offsetLeft || 0) + (firstTgtEl.offsetWidth || 50) / 2,
+                    y: (parseFloat(firstTgtEl.style.top) || firstTgtEl.offsetTop || 0) + (firstTgtEl.offsetHeight || 50) / 2,
+                    radius: (presetSnapshot.aoeRadius || 2) * 50
+                  };
+                }
+                if (resultsSnapshot[0].targetX != null && resultsSnapshot[0].targetY != null) {
+                  return {
+                    x: resultsSnapshot[0].targetX + 25,
+                    y: resultsSnapshot[0].targetY + 25,
+                    radius: (presetSnapshot.aoeRadius || 2) * 50
+                  };
+                }
+              }
+              return null;
+            })());
         pendingTargetPoint = null;
         const btnTargetLoc = document.getElementById('atk-btn-target-location');
         if (btnTargetLoc) btnTargetLoc.textContent = t('btn_select_aoe_target', {}, '🎯 Haritada Hedef Alanı Seç');
-      }
-
-      // 5. Uzaktan Projectile (Her hedefe animasyonlu mermi uçuşu)
-      else if (activeEquippedPreset && activeEquippedPreset.deliveryType === 'projectile') {
-        if (window.__webdnd_combat_effects && lastAttackResults.length > 0) {
-          const promises = lastAttackResults.map(r => {
-            const tgtEl = findTokenElement(r.targetType, r.targetId);
-            if (!tgtEl) return Promise.resolve();
-            const tLeft = parseFloat(tgtEl.style.left) || tgtEl.offsetLeft || 0;
-            const tTop = parseFloat(tgtEl.style.top) || tgtEl.offsetTop || 0;
-            const tSize = tgtEl.offsetWidth || 50;
-            const targetPos = { x: tLeft + tSize / 2, y: tTop + tSize / 2 };
-            return window.__webdnd_combat_effects.playProjectile(
-              attackerPos,
-              targetPos,
-              { style: r.attackType === 'spell' ? 'arcane' : 'arrow' }
-            );
-          });
-          await Promise.all(promises);
-        }
       }
 
       const senderSocketId = (typeof socket !== 'undefined' && socket.id) ? socket.id : null;
@@ -2261,7 +2671,7 @@
       // Hedefleri tekilleştir (Aynı hedefin birden fazla kez hasar almasını mutlak olarak engelle)
       const uniqueResults = [];
       const seenTargets = new Set();
-      for (const r of lastAttackResults) {
+      for (const r of resultsSnapshot) {
         const key = `${r.targetType}:${r.targetId}`;
         if (!seenTargets.has(key)) {
           seenTargets.add(key);
@@ -2269,84 +2679,259 @@
         }
       }
 
-      for (const attackResult of uniqueResults) {
+      const pendingWaKey = presetSnapshot?.weaponActionKey || resultsSnapshot.find(r => r.weaponActionKey)?.weaponActionKey || null;
+      const pendingItemAbKey = presetSnapshot?.itemAbilityKey || resultsSnapshot.find(r => r.itemAbilityKey)?.itemAbilityKey || null;
+      const castBatchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      const deliveryType = presetSnapshot?.deliveryType || (aoeDestPoint ? 'ranged_aoe' : (uniqueResults.length > 1 ? 'aoe' : 'melee'));
+      let vfxPayload = null;
+      if (aoeDestPoint) {
+        vfxPayload = {
+          kind: presetSnapshot?.deliveryType === 'ranged_aoe' ? 'ranged_aoe' : 'aoe',
+          fromPos: attackerPos,
+          aoeCenter: { x: aoeDestPoint.x, y: aoeDestPoint.y },
+          aoeInfo: { x: aoeDestPoint.x, y: aoeDestPoint.y, radius: aoeDestPoint.radius || (presetSnapshot?.aoeRadius || 2) * 50 },
+          style: presetSnapshot?.attackType === 'spell' ? 'fire' : 'fire'
+        };
+      } else if (deliveryType === 'projectile') {
+        const projTargets = uniqueResults.length > 0
+          ? uniqueResults.map(r => ({ targetType: r.targetType, targetId: r.targetId }))
+          : originalTargetsOpt.map(ot => ({ targetType: ot.type, targetId: ot.id }));
+        const targetPositions = projTargets.map(pt => {
+          const el = findTokenElement(pt.targetType, pt.targetId);
+          if (!el) return null;
+          const sz = el.offsetWidth || 50;
+          return {
+            x: (parseFloat(el.style.left) || el.offsetLeft || 0) + sz / 2,
+            y: (parseFloat(el.style.top) || el.offsetTop || 0) + sz / 2
+          };
+        }).filter(Boolean);
+        vfxPayload = {
+          kind: 'projectile',
+          fromPos: attackerPos,
+          targetPositions,
+          style: presetSnapshot?.attackType === 'spell' ? 'arcane' : 'arrow'
+        };
+      }
+
+      const batchTargetsPayload = uniqueResults.map((attackResult, idx) => {
+        const impactId = `imp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+        const isMissOnly = Boolean(attackResult.isMissOnly);
+        return {
+          targetType: attackResult.targetType,
+          targetId: attackResult.targetId,
+          damage: isMissOnly ? 0 : (attackResult.totalDamage || 0),
+          heal: isMissOnly ? 0 : (attackResult.totalHeal || 0),
+          healTarget: attackResult.healTarget || 'self',
+          actionNature: attackResult.actionNature || presetSnapshot?.actionNature || 'damage',
+          statusEffectsToApply: isMissOnly ? [] : attackResult.statusEffectsToApply,
+          appliedConditions: isMissOnly ? [] : (attackResult.appliedConditions !== undefined ? attackResult.appliedConditions : (presetSnapshot?.appliedConditions || [])),
+          requiresConcentration: isMissOnly ? false : Boolean(attackResult.requiresConcentration ?? presetSnapshot?.requiresConcentration),
+          presetId: presetSnapshot?.id || null,
+          skillEffects: attackResult.skillEffects || presetSnapshot?.skillEffects || null,
+          saveFailed: Boolean(attackResult.saveFailed),
+          pushCells: attackResult.pushCells ?? presetSnapshot?.pushCells ?? 0,
+          pullCells: attackResult.pullCells ?? presetSnapshot?.pullCells ?? 0,
+          spellName: presetSnapshot?.turkishName || presetSnapshot?.englishName || presetSnapshot?.name || '',
+          saveDc: attackResult.saveDc || null,
+          saveAbility: attackResult.saveAbility || presetSnapshot?.saveStat || null,
+          cleanseTags: isMissOnly ? null : (attackResult.cleanseTags || null),
+          reviveDead: isMissOnly ? false : Boolean(attackResult.reviveDead),
+          reduceMaxHp: isMissOnly ? 0 : (attackResult.reduceMaxHp || 0),
+          spawnTerrainConfig: idx === 0 ? (attackResult.spawnTerrainConfig || null) : null,
+          spawnTokenConfig: idx === 0 ? (attackResult.spawnTokenConfig || null) : null,
+          targetX: (attackResult.spawnTerrainConfig || attackResult.spawnTokenConfig || attackResult.actionNature === 'teleport') && chosenAreaCoords
+            ? chosenAreaCoords.x
+            : attackResult.targetX,
+          targetY: (attackResult.spawnTerrainConfig || attackResult.spawnTokenConfig || attackResult.actionNature === 'teleport') && chosenAreaCoords
+            ? chosenAreaCoords.y
+            : attackResult.targetY,
+          isCritical: Boolean(attackResult.isCritical),
+          attackType: attackResult.attackType || presetSnapshot?.attackType || 'physical',
+          damageType: attackResult.physicalDamageType || 'slashing',
+          impactId,
+          castBatchId,
+          attackOutcomes: Array.isArray(attackResult.attackOutcomes)
+            ? attackResult.attackOutcomes
+            : (isMissOnly ? [{ hit: false, damage: 0, attackType: attackResult.attackType || 'physical' }] : null),
+          onHitFloatingText: !isMissOnly ? (attackResult.onHitFloatingText || null) : null,
+          distanceCells: attackResult.distanceCells ?? null,
+          actionName: attackResult.actionName || presetSnapshot?.turkishName || presetSnapshot?.name || 'Saldırı',
+          attackerName: attackResult.attackerName || attackerSnapshot?.name || 'Saldıran',
+          targetName: attackResult.targetName || 'Hedef',
+          logDetails: attackResult.logDetails || null
+        };
+      });
+
+      if (batchTargetsPayload.length > 0 || pendingWaKey || pendingItemAbKey) {
         try {
-          const impactId = `imp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-          // Yerel olarak anında vuruş hissi oynat (sıfır gecikme)
-          triggerHitImpact({
-            targetType: attackResult.targetType,
-            targetId: attackResult.targetId,
-            damage: attackResult.totalDamage,
-            isCritical: attackResult.isCritical,
-            attackType: attackResult.attackType,
-            impactId
-          });
-
-          const res = await fetch('/api/combat/apply-damage', {
+          const res = await fetch('/api/combat/apply-batch', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              targetType: attackResult.targetType,
-              targetId: attackResult.targetId,
-              damage: attackResult.totalDamage,
-              heal: attackResult.totalHeal || 0,
-              healTarget: attackResult.healTarget || 'self',
-              attackerType: selectedAttacker?.type,
-              attackerId: selectedAttacker?.id,
-              statusEffectsToApply: attackResult.statusEffectsToApply,
-              isCritical: attackResult.isCritical,
-              attackType: attackResult.attackType,
-              damageType: attackResult.physicalDamageType,
-              impactId,
-              senderSocketId
+              batchId: castBatchId,
+              castBatchId,
+              deliveryType,
+              vfx: vfxPayload,
+              attackerType: attackerSnapshot?.type || selectedAttacker?.type,
+              attackerId: attackerSnapshot?.id || selectedAttacker?.id,
+              senderSocketId,
+              actionNature: presetSnapshot?.actionNature || 'damage',
+              weaponActionKey: pendingWaKey,
+              itemAbilityKey: pendingItemAbKey,
+              targets: batchTargetsPayload
             })
           });
+          const batchRes = await res.json();
+          if (!res.ok) throw new Error(batchRes.error || 'Bilinmeyen hata');
+          const resultsList = Array.isArray(batchRes.results) ? batchRes.results : [];
 
-          const result = await res.json();
-          if (!res.ok) throw new Error(result.error || 'Bilinmeyen hata');
-
-          if (attackResult.totalDamage > 0) {
-            addCombatLog(
-              `<span class="atk-log-apply">💀 ${attackResult.totalDamage} hasar uygulandı → ${escapeHtml(attackResult.targetName)}. Yeni HP: ${result.newHp}</span>`,
-              'apply'
-            );
-          }
-          if (result.healed && result.healed > 0) {
-            addCombatLog(
-              `<span class="atk-log-apply" style="color:#34d399;">💚 +${result.healed} can yenilendi → ${escapeHtml(result.healRecipientName || 'Hedef')}. Yeni HP: ${result.healRecipientNewHp}</span>`,
-              'apply'
-            );
-            playHealChimeSound();
-          }
-
-          // 6. Saldırı Etkileri: İttir (Push) ve Çek (Pull)
-          if (attackResult.totalDamage > 0 && activeEquippedPreset && window.__webdnd_combat_effects) {
-            const tgtEl = findTokenElement(attackResult.targetType, attackResult.targetId);
-            if (tgtEl && (activeEquippedPreset.pushCells > 0 || activeEquippedPreset.pullCells > 0)) {
-              window.__webdnd_combat_effects.applyPushOrPull(
-                attackerPos,
-                tgtEl,
-                attackResult.targetId,
-                {
-                  pushCells: activeEquippedPreset.pushCells,
-                  pullCells: activeEquippedPreset.pullCells
-                }
+          uniqueResults.forEach((attackResult, idx) => {
+            const result = resultsList[idx] || {};
+            if (attackResult.totalDamage > 0 && !attackResult.isMissOnly) {
+              addCombatLog(
+                `<span class="atk-log-apply">💀 ${attackResult.totalDamage} hasar uygulandı → ${escapeHtml(attackResult.targetName)}. Yeni HP: ${result.newHp}${result.tempHpAbsorbed ? ` (🛡️ ${result.tempHpAbsorbed} Geçici HP emildi)` : ''}</span>`,
+                'apply'
               );
-
-              if (activeEquippedPreset.pushCells > 0) {
-                addCombatLog(`<span class="atk-log-aoe" style="color:#60a5fa;">💨 ${escapeHtml(attackResult.targetName)} ${activeEquippedPreset.pushCells} hücre geriye savruldu!</span>`, 'apply');
-              } else if (activeEquippedPreset.pullCells > 0) {
-                addCombatLog(`<span class="atk-log-aoe" style="color:#c084fc;">🧲 ${escapeHtml(attackResult.targetName)} ${activeEquippedPreset.pullCells} hücre saldırgana doğru çekildi!</span>`, 'apply');
+            }
+            if (result.deathWardTriggered) {
+              addCombatLog(
+                `<span class="atk-log-apply" style="color:#fde047; font-weight:700;">👼 ÖLÜM KORUMASI (Death Ward): ${escapeHtml(attackResult.targetName)} ölümcül hasardan kurtuldu ve 1 HP'de kaldı!</span>`,
+                'apply'
+              );
+            }
+            if ((result.healApplied || result.healed || 0) > 0) {
+              const hAmt = result.healApplied || result.healed;
+              addCombatLog(
+                `<span class="atk-log-apply" style="color:#34d399;">💚 +${hAmt} can yenilendi → ${escapeHtml(attackResult.targetName)}.</span>`,
+                'apply'
+              );
+            }
+            if (result.spawnedTerrain) {
+              addCombatLog(
+                `<span class="atk-log-apply" style="color:#f59e0b;">🌋 Haritada Tehlikeli Arazi Oluşturuldu: <strong>${escapeHtml(result.spawnedTerrain.name)}</strong></span>`,
+                'apply'
+              );
+            }
+            if (result.spawnedTokens && result.spawnedTokens.length > 0) {
+              addCombatLog(
+                `<span class="atk-log-apply" style="color:#a855f7;">🐉 Haritaya Çağrılan Yaratık: <strong>${result.spawnedTokens.map(tk => escapeHtml(tk.name)).join(', ')}</strong></span>`,
+                'apply'
+              );
+            }
+            if (!attackResult.isMissOnly && attackResult.totalDamage === 0 && !(result.healApplied || result.healed) && attackResult.statusEffectsToApply?.length > 0) {
+              addCombatLog(
+                `<span class="atk-log-apply" style="color:#38bdf8;">✨ Durum Etkisi Uygulandı → ${escapeHtml(attackResult.targetName)}: ${attackResult.statusEffectsToApply.map(e => `${e.icon || '✨'} ${escapeHtml(e.name)}`).join(', ')}</span>`,
+                'apply'
+              );
+            }
+            if (attackResult.totalDamage > 0 && !attackResult.isMissOnly && activeEquippedPreset && window.__webdnd_combat_effects) {
+              const tgtEl = findTokenElement(attackResult.targetType, attackResult.targetId);
+              if (!result.serverHandledDisplacement && tgtEl && (activeEquippedPreset.pushCells > 0 || activeEquippedPreset.pullCells > 0)) {
+                window.__webdnd_combat_effects.applyPushOrPull(
+                  attackerPos,
+                  tgtEl,
+                  attackResult.targetId,
+                  {
+                    pushCells: activeEquippedPreset.pushCells,
+                    pullCells: activeEquippedPreset.pullCells
+                  }
+                );
+                if (activeEquippedPreset.pushCells > 0) {
+                  addCombatLog(`<span class="atk-log-aoe" style="color:#60a5fa;">💨 ${escapeHtml(attackResult.targetName)} ${activeEquippedPreset.pushCells} hücre geriye savruldu!</span>`, 'apply');
+                } else if (activeEquippedPreset.pullCells > 0) {
+                  addCombatLog(`<span class="atk-log-aoe" style="color:#c084fc;">🧲 ${escapeHtml(attackResult.targetName)} ${activeEquippedPreset.pullCells} hücre saldırgana doğru çekildi!</span>`, 'apply');
+                }
               }
             }
-          }
+          });
         } catch (err) {
           addCombatLog(
-            `<span class="atk-log-error">HATA (${escapeHtml(attackResult.targetName)}): ${escapeHtml(err.message)}</span>`,
+            `<span class="atk-log-error">HATA (Toplu Uygulama): ${escapeHtml(err.message)}</span>`,
             'error'
           );
         }
+      }
+
+      // Combat Aksiyon Ekonomisi: Sadece aksiyon gerçekten uygulandığında kaynağı tüket (iptalde asla harcanmaz)
+      if (typeof socket !== 'undefined' && socket && window.__webdnd_combatActive && attackerSnapshot) {
+        const cs = typeof window.__webdnd_getCombatState === 'function' ? window.__webdnd_getCombatState() : null;
+        const combatants = Array.isArray(cs?.combatants) ? cs.combatants : [];
+        const matchedCombatant = combatants.find(c => {
+          if (attackerSnapshot.type === 'marker') {
+            return c.isMarker && String(c.id) === String(attackerSnapshot.id);
+          }
+          return !c.isMarker && (
+            String(c.characterId) === String(attackerSnapshot.id) ||
+            String(c.id) === String(attackerSnapshot.id)
+          );
+        });
+        if (matchedCombatant) {
+          socket.emit('consumeCombatResource', {
+            combatantId: matchedCombatant.id,
+            actionCost: presetSnapshot?.actionCost || 'action',
+            actionName: presetSnapshot?.name || 'Saldırı',
+            isWeaponAutoAction: Boolean(presetSnapshot?.isWeaponAutoAction),
+            isWeaponAbility: Boolean(presetSnapshot?.isWeaponAbility),
+            isOffHandAttack: Boolean(presetSnapshot?.isOffHandAttack),
+            attackType: presetSnapshot?.attackType || 'physical',
+            actionNature: presetSnapshot?.actionNature || 'damage',
+            consumesSpellSlot: Boolean(presetSnapshot?.consumesSpellSlot) && !presetSnapshot?.isItemAbility,
+            forceOverride: true
+          });
+        }
+      }
+
+      // Odadaki diğer istemcilere uygulanan aksiyonu (hedef ID'leri, tekrar sayıları ve AoE merkezi) ilet
+      if (typeof socket !== 'undefined' && socket) {
+        const broadcastTargets = uniqueResults.length > 0
+          ? uniqueResults.map(r => {
+              const matchedOrig = originalTargetsOpt.find(ot => ot.type === r.targetType && String(ot.id) === String(r.targetId));
+              return {
+                type: r.targetType,
+                id: r.targetId,
+                name: r.targetName,
+                count: matchedOrig?.count || r.attackCount || 1,
+                totalDamage: r.totalDamage || 0,
+                totalHeal: r.totalHeal || 0
+              };
+            })
+          : originalTargetsOpt.map(ot => ({
+              type: ot.type,
+              id: ot.id,
+              name: ot.name,
+              count: ot.count || 1,
+              totalDamage: 0,
+              totalHeal: 0
+            }));
+
+        socket.emit('combatActionExecuted', {
+          actionId: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          attacker: attackerSnapshot ? {
+            type: attackerSnapshot.type,
+            id: attackerSnapshot.id,
+            name: attackerSnapshot.name
+          } : null,
+          preset: presetSnapshot ? {
+            id: presetSnapshot.id,
+            name: presetSnapshot.name,
+            targetType: opts.targetType || presetSnapshot.targetType || 'single',
+            attackType: presetSnapshot.attackType || 'physical',
+            actionNature: presetSnapshot.actionNature || 'damage',
+            aoeShape: presetSnapshot.aoeShape || 'circle',
+            aoeRadius: presetSnapshot.aoeRadius || 2
+          } : null,
+          targetType: opts.targetType || presetSnapshot?.targetType || (aoeCenterOpt ? 'aoe' : 'single'),
+          targets: broadcastTargets,
+          aoeCenter: aoeCenterOpt || (chosenAreaCoords ? {
+            x: chosenAreaCoords.x,
+            y: chosenAreaCoords.y,
+            radiusPx: (presetSnapshot?.aoeRadius || 2) * 50,
+            aoeShape: presetSnapshot?.aoeShape || 'circle',
+            aoeRadius: presetSnapshot?.aoeRadius || 2
+          } : null),
+          chosenSpellLevel: opts.chosenSpellLevel ?? null
+        });
       }
 
       lastAttackResults = [];
@@ -2367,689 +2952,30 @@
     }
   }
 
-  function clearResistances() {
-    ['phys', 'elem1', 'elem2'].forEach(key => {
-      const p = dicePools[key];
-      if (p) {
-        if (p.weakRadio) p.weakRadio.checked = false;
-        if (p.resRadio) p.resRadio.checked = false;
-      }
-    });
-  }
-
-  // ============================================================
-  // HAZIR SALDIRI PRESETLERİ MODAL CONTROLLER
-  // ============================================================
-
-  let builderActiveLvl = 1;
-  let builderSlotScaling = { 1: null, 2: null, 3: null, 4: null };
-
-  function readCurrentBuilderPools() {
-    const readSteppers = (prefix) => {
-      const dice = {};
-      [4, 6, 8, 10, 12, 20].forEach(sides => {
-        const val = parseInt(document.getElementById(`atk-bpool-${prefix}-d${sides}`)?.value) || 0;
-        if (val > 0) dice[sides] = val;
-      });
-      const bonus = parseInt(document.getElementById(`atk-bpool-${prefix}-bonus`)?.value) || 0;
-      return { dice, bonus, weakness: false, resistance: false };
-    };
-
-    return {
-      phys: readSteppers('phys'),
-      elem1: readSteppers('elem1'),
-      elem2: readSteppers('elem2')
-    };
-  }
-
-  function writeBuilderPools(pools) {
-    const writeSteppers = (prefix, p) => {
-      const d = (p && p.dice) || {};
-      [4, 6, 8, 10, 12, 20].forEach(sides => {
-        const el = document.getElementById(`atk-bpool-${prefix}-d${sides}`);
-        if (el) el.value = d[sides] || d[`d${sides}`] || 0;
-      });
-      const bonusEl = document.getElementById(`atk-bpool-${prefix}-bonus`);
-      if (bonusEl) bonusEl.value = (p && p.bonus) || 0;
-    };
-
-    writeSteppers('phys', pools ? (pools.phys || pools.physical) : null);
-    writeSteppers('elem1', pools ? pools.elem1 : null);
-    writeSteppers('elem2', pools ? pools.elem2 : null);
-  }
-
-  function readBuilderHealPool() {
-    const dice = {};
-    [4, 6, 8, 10, 12, 20].forEach(sides => {
-      const val = parseInt(document.getElementById(`atk-bpool-heal-d${sides}`)?.value) || 0;
-      if (val > 0) dice[sides] = val;
-    });
-    const bonus = parseInt(document.getElementById('atk-bpool-heal-bonus')?.value) || 0;
-    return { dice, bonus };
-  }
-
-  function writeBuilderHealPool(healPool) {
-    const d = (healPool && healPool.dice) || {};
-    [4, 6, 8, 10, 12, 20].forEach(sides => {
-      const el = document.getElementById(`atk-bpool-heal-d${sides}`);
-      if (el) el.value = d[sides] || d[`d${sides}`] || 0;
-    });
-    const bonusEl = document.getElementById('atk-bpool-heal-bonus');
-    if (bonusEl) bonusEl.value = (healPool && healPool.bonus) || 0;
-  }
-
-  function updateBuilderNatureUI(nature) {
-    const healSection = document.getElementById('atk-builder-heal-section');
-    const lifestealWrap = document.getElementById('atk-builder-lifesteal-wrap');
-    if (nature === 'heal') {
-      if (healSection) healSection.style.display = 'block';
-      if (lifestealWrap) lifestealWrap.style.display = 'none';
-    } else if (nature === 'hybrid') {
-      if (healSection) healSection.style.display = 'block';
-      if (lifestealWrap) lifestealWrap.style.display = 'block';
-    } else {
-      if (healSection) healSection.style.display = 'none';
-    }
-  }
 
   function playHealChimeSound() {
-    try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.08 + 0.5);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(audioCtx.currentTime + idx * 0.08);
-        osc.stop(audioCtx.currentTime + idx * 0.08 + 0.55);
-      });
-    } catch(e) {}
-  }
-
-  function updateBuilderLvlTabsUI(lvl) {
-    document.querySelectorAll('.atk-lvl-tab-btn').forEach(btn => {
-      const btnLvl = parseInt(btn.dataset.lvl);
-      if (btnLvl === lvl) btn.classList.add('active');
-      else btn.classList.remove('active');
-    });
-
-    const tagEl = document.getElementById('atk-builder-pools-lvl-tag');
-    if (tagEl) {
-      if (lvl === 1) tagEl.textContent = '[Seviye 1 - Taban]';
-      else tagEl.textContent = `[Seviye ${lvl} Özel Zar]`;
-    }
-
-    const hintEl = document.getElementById('atk-lvl-tab-hint');
-    const copyBtn = document.getElementById('btn-copy-base-to-lvl');
-    const clearBtn = document.getElementById('btn-clear-curr-lvl');
-
-    if (lvl === 1) {
-      if (hintEl) hintEl.innerHTML = `📌 <strong>Seviye 1 (Taban Zar Havuzu)</strong>: Bu seviyedeki zarlar varsayılan hasar olarak kullanılır.`;
-      if (copyBtn) copyBtn.style.display = 'none';
-      if (clearBtn) clearBtn.style.display = 'none';
-    } else {
-      const hasCustom = builderSlotScaling[lvl] && hasAnyDice(builderSlotScaling[lvl]);
-      if (hintEl) {
-        if (hasCustom) {
-          hintEl.innerHTML = `✨ <strong>Seviye ${lvl} Özel Etkisi</strong>: Bu seviyeye özel hasar zarları tanımlandı.`;
-        } else {
-          hintEl.innerHTML = `ℹ️ <strong>Seviye ${lvl} (Boş)</strong>: Özel zar tanımlanmadı, kullanılırsa <strong>Taban (Lvl 1)</strong> hasarı geçerli olur.`;
-        }
-      }
-      if (copyBtn) copyBtn.style.display = 'inline-block';
-      if (clearBtn) clearBtn.style.display = 'inline-block';
+    if (window.__webdnd_sfx && typeof window.__webdnd_sfx.play === 'function') {
+      window.__webdnd_sfx.play('heal_potion');
     }
   }
 
-  function switchBuilderLevel(targetLvl, saveCurrent = true) {
-    const lvl = Math.max(1, Math.min(4, parseInt(targetLvl) || 1));
-    if (saveCurrent) {
-      const current = readCurrentBuilderPools();
-      if (builderActiveLvl === 1 || hasAnyDice(current)) {
-        builderSlotScaling[builderActiveLvl] = current;
-      } else {
-        builderSlotScaling[builderActiveLvl] = null;
-      }
-    }
-
-    builderActiveLvl = lvl;
-    updateBuilderLvlTabsUI(lvl);
-
-    const poolToLoad = builderSlotScaling[lvl];
-    writeBuilderPools(poolToLoad || null);
-  }
-
-  function formatPoolSummary(pools) {
-    if (!pools) return 'Havuz boş';
-    const parts = [];
-    const formatPool = (p, label) => {
-      if (!p) return;
-      const diceParts = [];
-      const d = p.dice || {};
-      [4, 6, 8, 10, 12, 20].forEach(sides => {
-        const count = d[sides] || d[`d${sides}`] || 0;
-        if (count > 0) diceParts.push(`${count}d${sides}`);
-      });
-      if (p.bonus) diceParts.push(p.bonus > 0 ? `+${p.bonus}` : `${p.bonus}`);
-      if (diceParts.length > 0) parts.push(`${label}: ${diceParts.join('+')}`);
-    };
-
-    formatPool(pools.phys || pools.physical, 'Ana');
-    formatPool(pools.elem1, 'Ateş');
-    formatPool(pools.elem2, 'Buz');
-
-    return parts.join(' | ') || 'Havuz boş';
-  }
-
-  let catalogSearchTerm = '';
-
-  function updateBuilderModeBanner(preset = null) {
-    const banner = document.getElementById('atk-builder-mode-banner');
-    const text = document.getElementById('atk-builder-mode-text');
-    const resetBtn = document.getElementById('btn-builder-reset');
-    const saveBtn = document.getElementById('btn-save-atk-preset');
-
-    if (preset && preset.id) {
-      if (banner) banner.className = 'atk-builder-mode-banner is-editing';
-      if (text) text.innerHTML = `✏️ <strong>Preset Düzenleniyor:</strong> "${escapeHtml(preset.name)}"`;
-      if (resetBtn) resetBtn.style.display = 'inline-block';
-      if (saveBtn) saveBtn.textContent = '💾 Değişiklikleri Güncelle';
-    } else {
-      if (banner) banner.className = 'atk-builder-mode-banner';
-      if (text) text.innerHTML = `✨ <strong>Yeni Saldırı Preseti Yarat</strong> <span style="font-size:11px; opacity:0.8;">(Sınırsız)</span>`;
-      if (resetBtn) resetBtn.style.display = 'none';
-      if (saveBtn) saveBtn.textContent = '💾 Preseti Kaydet';
-    }
-  }
-
-  function resetPresetBuilder() {
-    const idInput = document.getElementById('atk-builder-id');
-    if (idInput) idInput.value = '';
-
-    const nameInput = document.getElementById('atk-builder-name');
-    if (nameInput) nameInput.value = '';
-
-    const statSelect = document.getElementById('atk-builder-stat');
-    if (statSelect) statSelect.value = 'STR';
-
-    const physTypeSelect = document.getElementById('atk-builder-phys-type');
-    if (physTypeSelect) physTypeSelect.value = 'slashing';
-
-    const countInput = document.getElementById('atk-builder-count');
-    if (countInput) countInput.value = '1';
-
-    const consumesSlotCheck = document.getElementById('atk-builder-consumes-slot');
-    if (consumesSlotCheck) consumesSlotCheck.checked = false;
-
-    const spellSlotSection = document.getElementById('atk-builder-spell-slot-section');
-    if (spellSlotSection) spellSlotSection.style.display = 'none';
-
-    const baseSpellLvlSelect = document.getElementById('atk-builder-base-spell-level');
-    if (baseSpellLvlSelect) baseSpellLvlSelect.value = '1';
-
-    const halfMissCheck = document.getElementById('atk-builder-half-miss');
-    if (halfMissCheck) halfMissCheck.checked = false;
-
-    const aoeCheck = document.getElementById('atk-builder-is-aoe');
-    if (aoeCheck) aoeCheck.checked = false;
-
-    const aoeRadiusInput = document.getElementById('atk-builder-aoe-radius');
-    if (aoeRadiusInput) aoeRadiusInput.value = '2';
-
-    // Yeni: Delivery Type ve Parametreleri Sıfırla
-    const deliverySelect = document.getElementById('atk-builder-delivery-type');
-    if (deliverySelect) {
-      deliverySelect.value = 'normal';
-      updateDeliveryParamsUI('normal');
-    }
-    const pushInput = document.getElementById('atk-builder-push-cells');
-    if (pushInput) pushInput.value = '0';
-    const pullInput = document.getElementById('atk-builder-pull-cells');
-    if (pullInput) pullInput.value = '0';
-    const dashWidthInput = document.getElementById('atk-builder-dash-width');
-    if (dashWidthInput) dashWidthInput.value = '50';
-
-    const descInput = document.getElementById('atk-builder-desc');
-    if (descInput) descInput.value = '';
-
-    builderSlotScaling = { 1: null, 2: null, 3: null, 4: null };
-    builderActiveLvl = 1;
-    writeBuilderPools(null);
-    updateBuilderLvlTabsUI(1);
-
-    populateStatusEffectsSelect();
-    const statusSelect = document.getElementById('atk-builder-status-effect');
-    if (statusSelect) statusSelect.value = '';
-
-    // Şifa / Hibrit alanlarını sıfırla
-    const natureSelect = document.getElementById('atk-builder-action-nature');
-    if (natureSelect) natureSelect.value = 'damage';
-    updateBuilderNatureUI('damage');
-    writeBuilderHealPool(null);
-    const healTargetSelect = document.getElementById('atk-builder-heal-target');
-    if (healTargetSelect) healTargetSelect.value = 'self';
-    const lifestealInput = document.getElementById('atk-builder-lifesteal-percent');
-    if (lifestealInput) lifestealInput.value = '0';
-
-    updateBuilderModeBanner(null);
-  }
-
-  function openNewPresetBuilder() {
-    resetPresetBuilder();
-    const builderTabBtn = document.querySelector('.atk-tab-btn[data-tab="builder"]');
-    if (builderTabBtn) builderTabBtn.click();
-  }
-
-  function renderAttackPresetsCatalog() {
-    const grid = document.getElementById('atk-presets-grid');
-    if (!grid) return;
-
-    grid.innerHTML = '';
-
-    const countBadge = document.getElementById('atk-catalog-count-badge');
-    if (countBadge) {
-      countBadge.textContent = `${attackPresetsCache.length} Preset`;
-    }
-
-    const term = (catalogSearchTerm || '').toLowerCase().trim();
-    const filtered = attackPresetsCache.filter(preset => {
-      if (!term) return true;
-      const matchName = (preset.name || '').toLowerCase().includes(term);
-      const matchStat = (preset.stat || '').toLowerCase().includes(term);
-      const matchType = (preset.attackType || '').toLowerCase().includes(term);
-      const matchDesc = (preset.description || '').toLowerCase().includes(term);
-      return matchName || matchStat || matchType || matchDesc;
-    });
-
-    if (filtered.length === 0) {
-      grid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 28px 10px; color: #888;">
-          <p style="margin: 0 0 12px 0; font-size: 13px;">${term ? `"${escapeHtml(term)}" ile eşleşen saldırı preseti bulunamadı.` : 'Henüz kayıtlı saldırı preseti yok.'}</p>
-          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn primary action-btn" id="btn-empty-create-preset">+ Yeni Preset Yarat</button>
-            ${!term ? '<button type="button" class="btn secondary" id="btn-empty-load-defaults">📦 Örnek Presetleri Yükle</button>' : ''}
-          </div>
-        </div>
-      `;
-      const emptyBtn = grid.querySelector('#btn-empty-create-preset');
-      if (emptyBtn) emptyBtn.addEventListener('click', openNewPresetBuilder);
-      const defaultsBtn = grid.querySelector('#btn-empty-load-defaults');
-      if (defaultsBtn) {
-        defaultsBtn.addEventListener('click', () => {
-          if (confirm('Varsayılan örnek saldırı ve şifa presetlerini yüklemek istiyor musunuz?')) {
-            if (typeof socket !== 'undefined') {
-              socket.emit('restoreDefaultAttackPresets');
-            }
-          }
-        });
-      }
-      return;
-    }
-
-    filtered.forEach(preset => {
-      const card = document.createElement('div');
-      card.className = 'atk-preset-card';
-      if (activeEquippedPreset && activeEquippedPreset.id === preset.id) {
-        card.classList.add('equipped-active');
-      }
-
-      const typeLabel = preset.consumesSpellSlot
-        ? `✨ Büyü (Min Lvl ${preset.baseSpellLevel || 1})`
-        : (preset.attackType === 'spell' ? '✨ Büyü' : '⚔️ Fiziksel');
-      const halfBadge = preset.halfDamageOnMiss ? `<span class="atk-preset-chip" style="background:rgba(230,126,34,0.2); border-color:#e67e22;">🛡️ Iska: ½ Hasar</span>` : '';
-      const aoeBadge = preset.isAoe ? `<span class="atk-preset-chip" style="background:rgba(239,68,68,0.25); border-color:#ef4444; color:#fca5a5;">💥 Alan: ${preset.aoeRadius || 1}m</span>` : '';
-      const statusBadge = preset.statusEffectsToApply?.length
-        ? `<span class="atk-preset-chip" style="background:rgba(241,196,15,0.2); border-color:#f1c40f;">${preset.statusEffectsToApply[0].icon || '✨'} ${preset.statusEffectsToApply[0].name}</span>`
-        : '';
-
-      let scalingBadge = '';
-      if (preset.consumesSpellSlot && preset.slotScaling) {
-        const scaledLvls = Object.keys(preset.slotScaling).filter(l => parseInt(l) > 1 && preset.slotScaling[l] && hasAnyDice(preset.slotScaling[l].dicePools || preset.slotScaling[l]));
-        if (scaledLvls.length > 0) {
-          scalingBadge = `<span class="atk-preset-chip" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#7dd3fc;">⚡ Lvl ${scaledLvls.join(', ')} Özel</span>`;
-        }
-      }
-
-      let natureBadge = '';
-      if (preset.actionNature === 'heal') {
-        natureBadge = `<span class="atk-preset-chip" style="background:rgba(16,185,129,0.25); border-color:#10b981; color:#6ee7b7; font-weight:700;">💚 Şifa</span>`;
-      } else if (preset.actionNature === 'hybrid') {
-        natureBadge = `<span class="atk-preset-chip" style="background:rgba(239,68,68,0.25); border-color:#ef4444; color:#fca5a5; font-weight:700;">🩸 Hasar + Şifa</span>`;
-      }
-
-      let poolSummaryText = formatPoolSummary(preset.dicePools);
-      if (preset.healPool && (preset.actionNature === 'heal' || preset.actionNature === 'hybrid')) {
-        const healDiceParts = [];
-        const hd = preset.healPool.dice || {};
-        [4, 6, 8, 10, 12, 20].forEach(s => {
-          const c = hd[s] || hd[`d${s}`] || 0;
-          if (c > 0) healDiceParts.push(`${c}d${s}`);
-        });
-        if (preset.healPool.bonus) healDiceParts.push(`+${preset.healPool.bonus}`);
-        const healDiceStr = healDiceParts.length > 0 ? healDiceParts.join(' ') : (preset.lifestealPercent ? `%${preset.lifestealPercent} Can Çalma` : '0');
-        if (preset.actionNature === 'heal') {
-          poolSummaryText = `<span style="color:#34d399; font-weight:600;">💚 Şifa: ${healDiceStr}</span>`;
-        } else {
-          poolSummaryText += ` | <span style="color:#34d399; font-weight:600;">💚 Şifa: ${healDiceStr}</span>`;
-        }
-      }
-
-      card.innerHTML = `
-        <div>
-          <div class="atk-preset-card-header">
-            <span class="atk-preset-card-title">${escapeHtml(preset.name)}</span>
-            <span class="atk-preset-chip">${preset.stat}</span>
-          </div>
-          <div class="atk-preset-badge-row" style="margin: 4px 0;">
-            ${natureBadge}
-            <span class="atk-preset-chip">${typeLabel}</span>
-            ${scalingBadge}
-            ${halfBadge}
-            ${aoeBadge}
-            ${statusBadge}
-          </div>
-          <div class="atk-preset-card-pools">${poolSummaryText}</div>
-          ${preset.description ? `<div class="atk-preset-card-desc" style="margin-top:4px;">${escapeHtml(preset.description)}</div>` : ''}
-        </div>
-        <div class="atk-preset-card-actions">
-          <button type="button" class="btn-equip-preset" title="Bu Saldırıyı Kuşan">⚡ Kuşan</button>
-          <button type="button" class="btn-edit-preset" title="Düzenle">✏️</button>
-          <button type="button" class="btn-duplicate-preset" title="Kopyala / Çoğalt">📋</button>
-          <button type="button" class="btn-delete-atk-preset" title="Sil">🗑️</button>
-        </div>
-      `;
-
-      // Kuşan butonu
-      card.querySelector('.btn-equip-preset').addEventListener('click', () => {
-        equipPreset(preset.id, true);
-        closeAttackPresetsModal();
-      });
-
-      // Düzenle butonu
-      card.querySelector('.btn-edit-preset').addEventListener('click', () => {
-        editPresetInBuilder(preset);
-      });
-
-      // Çoğalt (Duplicate) butonu
-      card.querySelector('.btn-duplicate-preset').addEventListener('click', () => {
-        duplicatePresetInBuilder(preset);
-      });
-
-      // Sil butonu
-      card.querySelector('.btn-delete-atk-preset').addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (confirm(t('confirm_delete_preset', { name: preset.name }, `Are you sure you want to delete the "${preset.name}" preset?`))) {
-          if (typeof socket !== 'undefined') {
-            socket.emit('deleteAttackPreset', preset.id);
-          }
-        }
-      });
-
-      grid.appendChild(card);
-    });
-  }
-
-  function populateStatusEffectsSelect() {
-    const select = document.getElementById('atk-builder-status-effect');
-    if (!select) return;
-
-    const currentVal = select.value;
-    select.innerHTML = '<option value="">— Durum Etkisi Yok —</option>';
-
-    // Custom status presets listesinden al
-    const statusPresets = (typeof currentStatusPresets !== 'undefined' ? currentStatusPresets : []) || [];
-    statusPresets.forEach(eff => {
-      const opt = document.createElement('option');
-      opt.value = eff.id;
-      opt.textContent = `${eff.icon || '✨'} ${eff.name} (${eff.duration ? eff.duration + ' Tur' : 'Kalıcı'})`;
-      select.appendChild(opt);
-    });
-
-    if (currentVal) select.value = currentVal;
-  }
-
-  function openAttackPresetsModal() {
-    populateStatusEffectsSelect();
-    renderAttackPresetsCatalog();
-    const modal = document.getElementById('dm-attack-presets-modal');
-    if (modal) modal.classList.remove('hidden');
-  }
-
-  function closeAttackPresetsModal() {
-    const modal = document.getElementById('dm-attack-presets-modal');
-    if (modal) modal.classList.add('hidden');
-  }
-
-  function editPresetInBuilder(preset) {
-    if (!preset) return;
-
-    // Builder alanlarını doldur
-    document.getElementById('atk-builder-id').value = preset.id || '';
-    document.getElementById('atk-builder-name').value = preset.name || '';
-    document.getElementById('atk-builder-stat').value = preset.stat || 'STR';
-    document.getElementById('atk-builder-count').value = preset.attackCount || 1;
-    const physTypeSelect = document.getElementById('atk-builder-phys-type');
-    if (physTypeSelect) physTypeSelect.value = preset.physicalDamageType || (preset.attackType === 'spell' ? 'magic' : 'slashing');
-    document.getElementById('atk-builder-half-miss').checked = Boolean(preset.halfDamageOnMiss);
-
-    const aoeCheck = document.getElementById('atk-builder-is-aoe');
-    if (aoeCheck) aoeCheck.checked = Boolean(preset.isAoe || preset.deliveryType === 'ranged_aoe');
-
-    const aoeRadiusInput = document.getElementById('atk-builder-aoe-radius');
-    if (aoeRadiusInput) aoeRadiusInput.value = preset.aoeRadius || 2;
-
-    // Delivery Type & Parametreleri Doldur
-    const deliverySelect = document.getElementById('atk-builder-delivery-type');
-    if (deliverySelect) {
-      deliverySelect.value = preset.deliveryType || (preset.isAoe ? 'ranged_aoe' : 'normal');
-      updateDeliveryParamsUI(deliverySelect.value);
-    }
-    const dashWidthInput = document.getElementById('atk-builder-dash-width');
-    if (dashWidthInput) dashWidthInput.value = preset.dashWidth || 50;
-    const pushInput = document.getElementById('atk-builder-push-cells');
-    if (pushInput) pushInput.value = preset.pushCells || 0;
-    const pullInput = document.getElementById('atk-builder-pull-cells');
-    if (pullInput) pullInput.value = preset.pullCells || 0;
-
-    document.getElementById('atk-builder-desc').value = preset.description || '';
-
-    // Aksiyon Niteliği & Şifa Yapılandırması
-    const natureSelect = document.getElementById('atk-builder-action-nature');
-    if (natureSelect) {
-      natureSelect.value = preset.actionNature || 'damage';
-      updateBuilderNatureUI(natureSelect.value);
-    }
-    writeBuilderHealPool(preset.healPool);
-    const healTargetSelect = document.getElementById('atk-builder-heal-target');
-    if (healTargetSelect) healTargetSelect.value = preset.healTarget || 'self';
-    const lifestealInput = document.getElementById('atk-builder-lifesteal-percent');
-    if (lifestealInput) lifestealInput.value = preset.lifestealPercent || 0;
-
-    // Büyü Slotu Yapılandırması
-    const consumesCheck = document.getElementById('atk-builder-consumes-slot');
-    if (consumesCheck) consumesCheck.checked = Boolean(preset.consumesSpellSlot);
-
-    const spellSection = document.getElementById('atk-builder-spell-slot-section');
-    if (spellSection) spellSection.style.display = preset.consumesSpellSlot ? 'block' : 'none';
-
-    const baseLvlSelect = document.getElementById('atk-builder-base-spell-level');
-    if (baseLvlSelect) baseLvlSelect.value = preset.baseSpellLevel || preset.spellLevel || 1;
-
-    // Seviye zarlarını builder state'e yükle
-    builderSlotScaling = { 1: null, 2: null, 3: null, 4: null };
-    builderSlotScaling[1] = preset.dicePools || null;
-
-    if (preset.slotScaling) {
-      for (let l = 2; l <= 4; l++) {
-        const s = preset.slotScaling[l];
-        if (s) {
-          builderSlotScaling[l] = s.dicePools || s;
-        }
-      }
-    }
-
-    switchBuilderLevel(1, false);
-
-    // Status Effect
-    populateStatusEffectsSelect();
-    const statusSelect = document.getElementById('atk-builder-status-effect');
-    if (statusSelect) {
-      if (preset.statusEffectsToApply && preset.statusEffectsToApply.length > 0) {
-        statusSelect.value = preset.statusEffectsToApply[0].id || '';
-      } else {
-        statusSelect.value = '';
-      }
-    }
-
-    updateBuilderModeBanner(preset);
-
-    // Builder Sekmesini Aktif Et
-    const builderTabBtn = document.querySelector('.atk-tab-btn[data-tab="builder"]');
-    if (builderTabBtn) {
-      document.querySelectorAll('.atk-tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.atk-tab-pane').forEach(p => p.classList.remove('active'));
-      builderTabBtn.classList.add('active');
-      const pane = document.getElementById('atk-tab-builder');
-      if (pane) pane.classList.add('active');
-    }
-  }
-
-  function duplicatePresetInBuilder(preset) {
-    if (!preset) return;
-    editPresetInBuilder(preset);
-    // Yeni bağımsız kopya oluşturmak için ID'yi boşalt ve isme (Kopya) ekle
-    const idInput = document.getElementById('atk-builder-id');
-    if (idInput) idInput.value = '';
-    const nameInput = document.getElementById('atk-builder-name');
-    if (nameInput) nameInput.value = `${preset.name} (Kopya)`;
-    updateBuilderModeBanner(null);
-  }
-
-  function readPresetFromBuilder() {
-    const id = document.getElementById('atk-builder-id')?.value.trim();
-    const name = document.getElementById('atk-builder-name')?.value.trim();
-    if (!name) {
-      alert(t('alert_give_preset_name', {}, 'Please enter a Name for the attack preset!'));
-      return null;
-    }
-
-    // Aktif seviyedeki son değişiklikleri kaydet
-    const currPools = readCurrentBuilderPools();
-    if (builderActiveLvl === 1 || hasAnyDice(currPools)) {
-      builderSlotScaling[builderActiveLvl] = currPools;
-    } else {
-      builderSlotScaling[builderActiveLvl] = null;
-    }
-
-    const consumesSpellSlot = Boolean(document.getElementById('atk-builder-consumes-slot')?.checked);
-    const baseSpellLevel = parseInt(document.getElementById('atk-builder-base-spell-level')?.value) || 1;
-    const physicalDamageType = document.getElementById('atk-builder-phys-type')?.value || 'slashing';
-    const stat = document.getElementById('atk-builder-stat')?.value || 'STR';
-    const attackCount = parseInt(document.getElementById('atk-builder-count')?.value) || 1;
-    const halfDamageOnMiss = document.getElementById('atk-builder-half-miss')?.checked || false;
-    const isAoe = Boolean(document.getElementById('atk-builder-is-aoe')?.checked);
-    const aoeRadius = Math.max(0.5, parseFloat(document.getElementById('atk-builder-aoe-radius')?.value) || 1);
-    const description = document.getElementById('atk-builder-desc')?.value.trim() || '';
-
-    // Taban zar havuzu (Seviye 1)
-    const basePools = builderSlotScaling[1] || currPools;
-
-    // Seviye ölçeklemeleri
-    const slotScaling = {};
-    if (consumesSpellSlot) {
-      for (let lvl = 1; lvl <= 4; lvl++) {
-        if (lvl === 1) {
-          slotScaling[1] = { dicePools: basePools };
-        } else if (builderSlotScaling[lvl] && hasAnyDice(builderSlotScaling[lvl])) {
-          slotScaling[lvl] = { dicePools: builderSlotScaling[lvl] };
-        } else {
-          // Boş bırakılmış seviye -> varsayılan taban kullanılacak
-          slotScaling[lvl] = null;
-        }
-      }
-    }
-
-    // Status effect
-    const statusEffectsToApply = [];
-    const statusId = document.getElementById('atk-builder-status-effect')?.value;
-    if (statusId) {
-      const statusPresets = (typeof currentStatusPresets !== 'undefined' ? currentStatusPresets : []) || [];
-      const foundEff = statusPresets.find(e => e.id === statusId);
-      if (foundEff) statusEffectsToApply.push(foundEff);
-    }
-
-    // Aksiyon Niteliği & Şifa
-    const actionNature = document.getElementById('atk-builder-action-nature')?.value || 'damage';
-    const healPool = (actionNature === 'heal' || actionNature === 'hybrid') ? readBuilderHealPool() : null;
-    const healTarget = document.getElementById('atk-builder-heal-target')?.value || 'self';
-    const lifestealPercent = parseInt(document.getElementById('atk-builder-lifesteal-percent')?.value) || 0;
-
-    const deliveryType = document.getElementById('atk-builder-delivery-type')?.value || (isAoe ? 'ranged_aoe' : 'normal');
-    const dashWidth = Math.max(20, parseFloat(document.getElementById('atk-builder-dash-width')?.value) || 50);
-    const pushCells = Math.max(0, parseInt(document.getElementById('atk-builder-push-cells')?.value) || 0);
-    const pullCells = Math.max(0, parseInt(document.getElementById('atk-builder-pull-cells')?.value) || 0);
-
-    return {
-      id: id || ('atk_custom_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
-      name,
-      stat,
-      attackType: consumesSpellSlot ? 'spell' : 'physical',
-      physicalDamageType,
-      actionNature,
-      healPool,
-      healTarget,
-      lifestealPercent,
-      consumesSpellSlot,
-      baseSpellLevel,
-      spellLevel: baseSpellLevel,
-      slotScaling,
-      attackCount,
-      dicePools: basePools,
-      statusEffectsToApply,
-      halfDamageOnMiss,
-      isAoe: isAoe || deliveryType === 'ranged_aoe',
-      aoeRadius,
-      deliveryType,
-      dashWidth,
-      pushCells,
-      pullCells,
-      extraDamage: 0,
-      description
-    };
-  }
-
-  function savePresetFromBuilder(equipAfter = false) {
-    const preset = readPresetFromBuilder();
-    if (!preset) return;
-
-    if (typeof socket !== 'undefined') {
-      socket.emit('saveAttackPreset', preset);
-    }
-
-    // Yerel önbelleğe de ekle/güncelle
-    const idx = attackPresetsCache.findIndex(p => p.id === preset.id);
-    if (idx >= 0) attackPresetsCache[idx] = preset;
-    else attackPresetsCache.push(preset);
-
-    populatePresetSelect();
-
-    // Formu sıfırla ki sonraki kayıtlar bunun ID'si üzerine yazmasın!
-    resetPresetBuilder();
-
-    if (equipAfter) {
-      equipPreset(preset, true);
-      closeAttackPresetsModal();
-    } else {
-      alert(t('alert_preset_saved', { name: preset.name }, `"${preset.name}" attack preset saved!`));
-      // Katalog sekmesine geç
-      const listTabBtn = document.querySelector('.atk-tab-btn[data-tab="list"]');
-      if (listTabBtn) listTabBtn.click();
-    }
-  }
+  // ============================================================
+  // PRESET MODALI KOPRUSU (attack-presets-modal.js)
+  // ============================================================
+  window.__webdnd_attackPresetsBridge = {
+    getPresets: () => attackPresetsCache,
+    upsertPreset: (preset) => {
+      const idx = attackPresetsCache.findIndex(p => p.id === preset.id);
+      if (idx >= 0) attackPresetsCache[idx] = preset;
+      else attackPresetsCache.push(preset);
+    },
+    getActivePreset: () => activeEquippedPreset,
+    equipPreset,
+    populatePresetSelect,
+    hasAnyDice,
+    getDamageTypeTurkish,
+    escapeHtml
+  };
 
   // === EVENT LISTENERS ===
   attackerSelect?.addEventListener('change', onAttackerChange);
@@ -3066,124 +2992,88 @@
   });
 
   // Preset modal açma
-  btnOpenPresets?.addEventListener('click', openAttackPresetsModal);
-  document.getElementById('btn-close-attack-presets')?.addEventListener('click', closeAttackPresetsModal);
-  document.getElementById('btn-cancel-attack-presets')?.addEventListener('click', closeAttackPresetsModal);
+  btnOpenPresets?.addEventListener('click', () => window.__webdnd_attackPresetsModal?.open());
 
-  // Katalog arama & Yeni preset butonları
-  document.getElementById('atk-catalog-search')?.addEventListener('input', (e) => {
-    catalogSearchTerm = e.target.value;
-    renderAttackPresetsCatalog();
-  });
-  document.getElementById('btn-catalog-new-preset')?.addEventListener('click', openNewPresetBuilder);
-  document.getElementById('btn-builder-reset')?.addEventListener('click', resetPresetBuilder);
-
-  // Delivery Type Parametre Görünürlüğü Fonksiyonu
-  function updateDeliveryParamsUI(type) {
-    const aoeRow = document.getElementById('atk-builder-aoe-param-row');
-    const dashRow = document.getElementById('atk-builder-dash-param-row');
-    if (aoeRow) aoeRow.style.display = (type === 'ranged_aoe') ? 'block' : 'none';
-    if (dashRow) dashRow.style.display = (type === 'dash') ? 'block' : 'none';
-  }
-
-  // Delivery Type Select Değişimi
-  document.getElementById('atk-builder-delivery-type')?.addEventListener('change', (e) => {
-    updateDeliveryParamsUI(e.target.value);
-  });
-
-  // Haritada Hedef Alanı / Atılma Konumu Seç Butonu Dinleyicisi
+  // Haritada Hedef Alanı / Atılma / Çağrı / Işınlanma Konumu Seç Butonu Dinleyicisi
   const btnTargetLoc = document.getElementById('atk-btn-target-location');
   if (btnTargetLoc) {
     btnTargetLoc.addEventListener('click', () => {
-      if (!activeEquippedPreset) return;
-
-      if (activeEquippedPreset.deliveryType === 'ranged_aoe') {
-        if (!window.__webdnd_combat_effects) return;
-        window.__webdnd_combat_effects.startRangedAoeTargeting({
-          aoeRadius: activeEquippedPreset.aoeRadius || 2,
-          onSelected: (result) => {
-            pendingTargetPoint = result;
-            selectedTargets = [];
-            result.targets.forEach(tgt => {
-              addTargetToList({ type: tgt.type, id: tgt.id, name: tgt.name, data: tgt }, tgt.tokenEl);
-            });
-            renderSelectedTargets();
-            btnTargetLoc.textContent = `✅ Alan Seçildi (${result.targets.length} Hedef)`;
-            addCombatLog(`<span class="atk-log-aoe" style="color:#f59e0b;">🎯 Hedef alan kilitlendi: (${Math.round(result.x)}, ${Math.round(result.y)}) • ${result.targets.length} token tespit edildi.</span>`, 'aoe');
-          },
-          onCancel: () => {
-            btnTargetLoc.textContent = t('btn_select_aoe_target', {}, '🎯 Haritada Hedef Alanı Seç');
-          }
-        });
-      } else if (activeEquippedPreset.deliveryType === 'dash') {
-        if (!window.__webdnd_combat_effects || !selectedAttacker) {
-          alert('Önce saldıran bir karakter/yaratık seçmelisiniz!');
-          return;
-        }
-        const attackerTokenEl = findTokenElement(selectedAttacker.type, selectedAttacker.id);
-        const attackerPos = attackerTokenEl ? {
-          x: (parseFloat(attackerTokenEl.style.left) || attackerTokenEl.offsetLeft || 0) + (attackerTokenEl.offsetWidth || 50) / 2,
-          y: (parseFloat(attackerTokenEl.style.top) || attackerTokenEl.offsetTop || 0) + (attackerTokenEl.offsetHeight || 50) / 2
-        } : { x: 100, y: 100 };
-
-        window.__webdnd_combat_effects.startDashTargeting({
-          attackerPos,
-          dashWidth: activeEquippedPreset.dashWidth || 50,
-          onConfirmed: (result) => {
-            pendingDashDest = result;
-            selectedTargets = [];
-            result.targets.forEach(tgt => {
-              addTargetToList({ type: tgt.type, id: tgt.id, name: tgt.name, data: tgt }, tgt.tokenEl);
-            });
-            renderSelectedTargets();
-            btnTargetLoc.textContent = `✅ Atılma Hedefi Kilitlendi (${result.targets.length} Hedef)`;
-            addCombatLog(`<span class="atk-log-aoe" style="color:#38bdf8;">⚡ Atılma hedefi kilitlendi: (${Math.round(result.destX)}, ${Math.round(result.destY)}) • ${result.targets.length} hedef hatta yakalandı.</span>`, 'aoe');
-          },
-          onCancel: () => {
-            btnTargetLoc.textContent = t('btn_select_dash_target', {}, '⚡ Haritada Atılma Hücresini Seç');
-          }
-        });
+      if (activeEquippedPreset && activeEquippedPreset.deliveryType !== 'dash' && window.__webdnd_targeting) {
+        window.__webdnd_targeting.startForEquippedPreset(activeEquippedPreset, selectedAttacker);
+      } else {
+        startMapLocationSelection(false);
       }
     });
   }
 
-  // Büyü Slotu Harcar Checkbox değişiminde slot bölümünü göster/gizle
-  document.getElementById('atk-builder-consumes-slot')?.addEventListener('change', (e) => {
-    const spellSection = document.getElementById('atk-builder-spell-slot-section');
-    if (spellSection) {
-      spellSection.style.display = e.target.checked ? 'block' : 'none';
+
+  // Saldırı Panelindeki Büyü Slotu Kartlarına Tıklama ve Hızlı +/- Düzenleme
+  document.querySelectorAll('.atk-slot[data-slot-level]').forEach(slotCard => {
+    const lvl = parseInt(slotCard.getAttribute('data-slot-level'));
+    if (!lvl) return;
+    slotCard.style.cursor = 'pointer';
+    slotCard.style.display = 'flex';
+    slotCard.style.alignItems = 'center';
+    slotCard.style.justifyContent = 'space-between';
+    slotCard.style.gap = '2px';
+
+    if (!slotCard.querySelector('.atk-slot-quick-btns')) {
+      const btnWrap = document.createElement('span');
+      btnWrap.className = 'atk-slot-quick-btns';
+      btnWrap.style.cssText = 'display:inline-flex;gap:2px;margin-left:auto;';
+      btnWrap.innerHTML = `
+        <button type="button" class="atk-slot-step-minus" title="Seviye ${lvl} Slot Azalt" style="background:rgba(239,68,68,0.25);border:1px solid rgba(239,68,68,0.5);color:#fca5a5;border-radius:3px;padding:0 4px;font-size:10px;line-height:1.2;cursor:pointer;">-</button>
+        <button type="button" class="atk-slot-step-plus" title="Seviye ${lvl} Slot Artır" style="background:rgba(34,197,94,0.25);border:1px solid rgba(34,197,94,0.5);color:#86efac;border-radius:3px;padding:0 4px;font-size:10px;line-height:1.2;cursor:pointer;">+</button>
+      `;
+      slotCard.appendChild(btnWrap);
+
+      const adjustSlot = async (delta, ev) => {
+        ev.stopPropagation();
+        if (!selectedAttacker) return;
+        const curr = parseInt(slotDisplays[lvl]?.textContent || '0');
+        const nextVal = Math.max(0, Math.min(20, curr + delta));
+        if (slotDisplays[lvl]) slotDisplays[lvl].textContent = nextVal;
+        if (nextVal <= 0) slotCard.classList.add('is-out-of-slots');
+        else slotCard.classList.remove('is-out-of-slots');
+
+        const prevSlots = selectedAttacker.data?.spell_slots || {};
+        const updatedSlots = {};
+        for (let i = 1; i <= 9; i++) {
+          const curVal = parseInt(slotDisplays[i]?.textContent || '0', 10) || 0;
+          const prevMax = getSlotMaxFromObj(prevSlots, i);
+          const safeMax = Math.max(curVal, prevMax);
+          updatedSlots[`lvl${i}`] = curVal;
+          updatedSlots[`max_lvl${i}`] = safeMax;
+          updatedSlots[String(i)] = { max: safeMax, current: curVal };
+        }
+        if (selectedAttacker.data) {
+          selectedAttacker.data.spell_slots = updatedSlots;
+        }
+        if (selectedAttacker.type === 'character' && selectedAttacker.id) {
+          const cached = allCharactersCache.find(c => String(c.id) === String(selectedAttacker.id));
+          if (cached) cached.spell_slots = updatedSlots;
+          try {
+            await fetch(`/api/characters/${selectedAttacker.id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ spell_slots: updatedSlots })
+            });
+          } catch (err) {
+            console.error('Slot hızlı güncelleme hatası:', err);
+          }
+        } else if (selectedAttacker.type === 'marker' && selectedAttacker.id && typeof socket !== 'undefined') {
+          socket.emit('editMarker', { id: selectedAttacker.id, spell_slots: updatedSlots });
+        }
+        selectActiveSpellLevel(lvl);
+      };
+
+      btnWrap.querySelector('.atk-slot-step-minus')?.addEventListener('click', (e) => adjustSlot(-1, e));
+      btnWrap.querySelector('.atk-slot-step-plus')?.addEventListener('click', (e) => adjustSlot(1, e));
     }
-  });
 
-  // Aksiyon Niteliği (Hasar / Şifa / Hibrit) Değişimi
-  document.getElementById('atk-builder-action-nature')?.addEventListener('change', (e) => {
-    updateBuilderNatureUI(e.target.value);
-  });
-
-  // Builder Seviye Sekmeleri Tıklama
-  document.querySelectorAll('.atk-lvl-tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const lvl = parseInt(btn.dataset.lvl);
-      if (lvl) switchBuilderLevel(lvl, true);
+    slotCard.addEventListener('click', () => {
+      selectActiveSpellLevel(lvl);
     });
-  });
-
-  // Builder Tabanı Kopyala & Seviyeyi Sıfırla Butonları
-  document.getElementById('btn-copy-base-to-lvl')?.addEventListener('click', () => {
-    if (builderActiveLvl <= 1) return;
-    const base = builderSlotScaling[1] || readCurrentBuilderPools();
-    if (base) {
-      builderSlotScaling[builderActiveLvl] = JSON.parse(JSON.stringify(base));
-      writeBuilderPools(builderSlotScaling[builderActiveLvl]);
-      updateBuilderLvlTabsUI(builderActiveLvl);
-    }
-  });
-
-  document.getElementById('btn-clear-curr-lvl')?.addEventListener('click', () => {
-    if (builderActiveLvl <= 1) return;
-    builderSlotScaling[builderActiveLvl] = null;
-    writeBuilderPools(null);
-    updateBuilderLvlTabsUI(builderActiveLvl);
   });
 
   // Saldırı Panelindeki Büyü Slotu Radyo Butonları
@@ -3195,40 +3085,11 @@
     });
   });
 
-  // Modal Sekmeleri
-  document.querySelectorAll('.atk-tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tabName = btn.dataset.tab;
-
-      // Eğer kullanıcı doğrudan Builder tabına tıkladıysa ve şu an bir düzenleme ID'si varsa,
-      // düzenlemeyi sıfırla ki yanlışlıkla eski presetin üzerine yazmasın
-      if (tabName === 'builder' && btn.id === 'btn-tab-atk-builder') {
-        const idVal = document.getElementById('atk-builder-id')?.value;
-        if (idVal) {
-          resetPresetBuilder();
-        }
-      }
-
-      document.querySelectorAll('.atk-tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.atk-tab-pane').forEach(p => p.classList.remove('active'));
-
-      btn.classList.add('active');
-      const pane = document.getElementById(`atk-tab-${tabName}`);
-      if (pane) pane.classList.add('active');
-
-      if (tabName === 'list') renderAttackPresetsCatalog();
-    });
-  });
-
-  // Modal builder kaydet butonları
-  document.getElementById('btn-save-atk-preset')?.addEventListener('click', () => savePresetFromBuilder(false));
-  document.getElementById('btn-equip-and-save-preset')?.addEventListener('click', () => savePresetFromBuilder(true));
 
   // Tekil Saldır butonu
   btnAttack?.addEventListener('click', performAttack);
   btnApplyDamage?.addEventListener('click', applyDamage);
   btnClearLog?.addEventListener('click', () => { if (combatLog) combatLog.innerHTML = ''; });
-  btnClearResist?.addEventListener('click', clearResistances);
   btnRefreshTargets?.addEventListener('click', loadSelectors);
 
   advantageCheck?.addEventListener('change', () => {
@@ -3236,18 +3097,6 @@
   });
   disadvantageCheck?.addEventListener('change', () => {
     if (disadvantageCheck.checked && advantageCheck) advantageCheck.checked = false;
-  });
-
-  panel?.addEventListener('toggle', () => {
-    if (panel.open) {
-      const currentAttackerVal = attackerSelect ? attackerSelect.value : null;
-      loadSelectors().then(() => {
-        if (currentAttackerVal && attackerSelect) {
-          attackerSelect.value = currentAttackerVal;
-          onAttackerChange();
-        }
-      });
-    }
   });
 
   // Clear Targets Butonu
@@ -3262,9 +3111,76 @@
   window.__webdnd_unequipAttackPreset = unequipPreset;
   window.__webdnd_getAttackPresets = () => attackPresetsCache;
   window.__webdnd_getActiveEquippedPreset = () => activeEquippedPreset;
+  window.__webdnd_selectSpellLevel = (lvl, effPreset) => selectActiveSpellLevel(lvl, effPreset || activeEquippedPreset);
+  window.__webdnd_getAttackerSpellSlots = (atk) => {
+    const targetAtk = atk || selectedAttacker;
+    if (!targetAtk) return null;
+    const isNpc = targetAtk.type === 'marker' || Boolean(targetAtk.isMarker);
+    if (isNpc) {
+      const mSlots = (typeof markers !== 'undefined' && targetAtk.id && markers[targetAtk.id]?.spell_slots) || targetAtk.data?.spell_slots || targetAtk.spell_slots || {};
+      return { slots: mSlots, isNpc: true };
+    }
+    const charId = targetAtk.characterId || targetAtk.id;
+    let slots = targetAtk.data?.spell_slots || targetAtk.spell_slots;
+    if (!slots && typeof allPlayers !== 'undefined' && charId) {
+      const p = Object.values(allPlayers).find(pl => pl.character && String(pl.character.id) === String(charId));
+      if (p?.character?.spell_slots) slots = p.character.spell_slots;
+    }
+    if (!slots && typeof myCharacter !== 'undefined' && myCharacter && (!charId || String(myCharacter.id) === String(charId))) {
+      slots = myCharacter.spell_slots;
+    }
+    return { slots: slots || {}, isNpc: false };
+  };
+
+  window.__webdnd_executeTargetedAction = async function (payload) {
+    if (!payload || !payload.preset) return;
+
+    // 1. Önce seçili hedefleri hedefleme sonucuna göre ayarla
+    clearAllTargets();
+    const targets = Array.isArray(payload.targets) ? payload.targets : [];
+    targets.forEach(tgt => {
+      addTargetToList({
+        type: tgt.type,
+        id: tgt.id,
+        name: tgt.name,
+        x: tgt.x,
+        y: tgt.y,
+        data: tgt.data || { name: tgt.name, ac: 10, hp: 100, maxHp: 100 },
+        count: Math.max(1, parseInt(tgt.count, 10) || 1),
+        autoDisadvantage: Boolean(tgt.autoDisadvantage)
+      }, tgt.tokenEl || null);
+    });
+
+    // 2. AoE merkezi varsa pendingTargetPoint olarak sakla
+    if (payload.aoeCenter) {
+      pendingTargetPoint = {
+        x: payload.aoeCenter.x,
+        y: payload.aoeCenter.y,
+        radius: payload.aoeCenter.radiusPx || (payload.preset.aoeRadius || 2) * 50,
+        targets
+      };
+    } else {
+      pendingTargetPoint = null;
+    }
+
+    renderSelectedTargets();
+
+    // 3. Aksiyonu anında hesapla ve uygula
+    await performAttack({
+      autoApply: true,
+      targetType: payload.targetType || payload.preset.targetType || 'single',
+      aoeCenter: payload.aoeCenter || null,
+      chosenSpellLevel: payload.chosenSpellLevel ?? payload.preset?.chosenSpellLevel ?? null,
+      effectivePreset: payload.preset,
+      autoDisadvantage: Boolean(payload.autoDisadvantage)
+    });
+  };
 
   window.__webdnd_onCombatTurnActive = function (combatant) {
     if (!combatant) return;
+    if (window.__webdnd_targeting?.isActive?.()) {
+      window.__webdnd_targeting.cancel(true);
+    }
     // Tur değiştiğinde / geçtiğinde önceki hedefleri ve seçim halkalarını temizle
     clearAllTargets();
 
@@ -3273,21 +3189,30 @@
       window.__webdnd_selectAttacker(targetKey);
     }
 
-    // Atanmış saldırılardan hafızada olanı veya ilkini kuşan
-    if (combatant.assignedAttacks && combatant.assignedAttacks.length > 0) {
-      const rememberedId = lastEquippedAttackByToken.get(targetKey);
-      const targetPresetId = (rememberedId && combatant.assignedAttacks.includes(rememberedId))
-        ? rememberedId
-        : combatant.assignedAttacks[0];
-      if (targetPresetId) {
-        equipPreset(targetPresetId);
-      }
+    const dynWeapons = (window.__bg3UiHelpers && typeof window.__bg3UiHelpers.generateWeaponCombatActions === 'function')
+      ? window.__bg3UiHelpers.generateWeaponCombatActions(combatant)
+      : [];
+    const assigned = Array.isArray(combatant.assignedAttacks) ? combatant.assignedAttacks : [];
+    const rememberedId = lastEquippedAttackByToken.get(targetKey);
+
+    let presetToEquip = null;
+    if (rememberedId) {
+      const matchedDyn = dynWeapons.find(p => p.id === rememberedId && !p.isOnCooldown);
+      if (matchedDyn) presetToEquip = matchedDyn;
+      else if (assigned.includes(rememberedId)) presetToEquip = rememberedId;
+    }
+    if (!presetToEquip) {
+      presetToEquip = dynWeapons.find(p => !p.isOnCooldown) || dynWeapons[0] || assigned[0] || null;
+    }
+    if (presetToEquip) {
+      equipPreset(presetToEquip, false, { startTargeting: false, fromTurnSwitch: true });
     }
   };
 
-  window.__webdnd_openAttackPresetsModal = openAttackPresetsModal;
-  window.__webdnd_openNewPresetBuilder = openNewPresetBuilder;
-  window.__webdnd_resetPresetBuilder = resetPresetBuilder;
+
+  window.__webdnd_openAttackPresetsModal = () => window.__webdnd_attackPresetsModal?.open();
+  window.__webdnd_openNewPresetBuilder = () => window.__webdnd_attackPresetsModal?.openNewBuilder();
+  window.__webdnd_resetPresetBuilder = () => window.__webdnd_attackPresetsModal?.resetBuilder();
 
   // === SOCKET SENKRONİZASYON ===
   if (typeof socket !== 'undefined') {
@@ -3295,7 +3220,7 @@
       if (Array.isArray(presets)) {
         attackPresetsCache = presets;
         populatePresetSelect();
-        renderAttackPresetsCatalog();
+        window.__webdnd_attackPresetsModal?.renderCatalog();
       }
     });
 
@@ -3341,41 +3266,44 @@
       updateTargetResistanceBadges();
     });
     socket.on('tokenEffectsUpdated', () => updateTargetResistanceBadges());
-    socket.on('characterUpdated', () => {
-      if (selectedAttacker) setTimeout(onAttackerChange, 300);
+    socket.on('characterUpdated', (payload) => {
+      if (payload && payload.updates) {
+        const charId = payload.characterId || (typeof allPlayers !== 'undefined' && allPlayers[payload.id]?.character?.id) || payload.id;
+        if (charId) {
+          const cached = allCharactersCache.find(c => String(c.id) === String(charId));
+          if (cached) Object.assign(cached, payload.updates);
+          if (selectedAttacker && selectedAttacker.type === 'character' && String(selectedAttacker.id) === String(charId)) {
+            Object.assign(selectedAttacker.data, payload.updates);
+            if (payload.updates.spell_slots) {
+              fillSpellSlots(selectedAttacker.data.spell_slots);
+            }
+            const hpEl = attackerInfo?.querySelector('.atk-target-hp');
+            if (hpEl) {
+              hpEl.textContent = `❤️ ${selectedAttacker.data.hp_current ?? '?'} / ${selectedAttacker.data.hp_max ?? '?'}`;
+            }
+          }
+        }
+      }
       if (selectedTargets.length > 0) {
         setTimeout(() => {
           renderSelectedTargets();
           updateTargetResistanceBadges();
-        }, 300);
+        }, 150);
       }
-    });
-
-    // Sunucudan gelen vuruş hissi olayı (diğer oyuncuların ekranlarında da görünür)
-    socket.on('attackHitImpact', (data) => {
-      if (!data) return;
-      // 1. Bu vuruş isteğini biz gönderdiysek ve yerel olarak zaten anında oynattıysak tekrar oynatma!
-      if (data.senderSocketId && typeof socket !== 'undefined' && data.senderSocketId === socket.id) {
-        return;
-      }
-      // 2. impactId kontrolü (zaten yerel olarak çalıştırıldıysa)
-      if (data.impactId && localExecutedImpactIds.has(data.impactId)) {
-        return;
-      }
-      // 3. Hedef bazlı zaman aralığı kontrolü (aynı hedefe 3500ms içinde çift efekt gelmesini önle)
-      const key = `${data.targetType}:${data.targetId}`;
-      if (recentImpacts.has(key)) return;
-      triggerHitImpact(data);
     });
 
     // Hasar türü dropdown değişikliği
     document.getElementById('atk-phys-damage-type')?.addEventListener('change', updateTargetResistanceBadges);
 
-    // İlk yüklemede ve yeniden bağlanmada presetleri sorgula
+    // İlk yüklemede ve yeniden bağlanmada presetleri sorgula (zaten yüklüyse tekrar çekme)
     socket.on('connect', () => {
-      socket.emit('getAttackPresets');
+      if (!Array.isArray(attackPresetsCache) || attackPresetsCache.length === 0) {
+        socket.emit('getAttackPresets');
+      }
     });
-    socket.emit('getAttackPresets');
+    if (!Array.isArray(attackPresetsCache) || attackPresetsCache.length === 0) {
+      socket.emit('getAttackPresets');
+    }
   }
 
   setTimeout(loadSelectors, 1000);

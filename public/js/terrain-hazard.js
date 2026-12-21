@@ -1,665 +1,833 @@
 /**
- * WebDND — TEHLİKELİ ARAZİ / ALAN (TERRAIN HAZARD) MOTORU
- * 
- * Özellikler:
- * 1. Fare ile haritada serbest / şekilsiz çokgen (polygon) alan çizimi (Freehand Lasso / Polygon).
- * 2. Harita üzerinde animasyonlu, temalı (Lav, Asit, Zehirli Sis, Buz, Dikenli Çalı) tehlikeli zemin görseli.
- * 3. Her tur/round belirlenen hasar ve durum efektini alan içindeki tokenlara uygulama.
- * 4. Belirlenen tur sayısı (ömür) bitince arazinin kendisini haritadan otomatik olarak yok etmesi.
+ * WebDND — BG3 Zemin Yüzeyleri (Surfaces) İstemci Katmanı
+ * Harita üzerinde sıfır metin kalabalığı prensibiyle yalnızca doku desenli poligon/daire çizer,
+ * Fog of War görünürlüğünü uygular, sağ tık inceleme kartını ve DM yüzey çizim aracını yönetir.
  */
-
 (function () {
   'use strict';
 
-  // I18n çeviri yardımcısı
-  const t = (key, params, fallback) => (window.I18n ? window.I18n.t(key, params, fallback) : (fallback || key));
+  const SURF_NS = 'http://www.w3.org/2000/svg';
 
-  // State
-  let isTerrainDrawingActive = false;
-  let currentDrawnPoints = [];
-  let isPointerDown = false;
-  let drawingOverlaySvg = null;
-  let drawingPolygonEl = null;
-  let drawingStrokeLine = null;
-  let floatingBannerEl = null;
+  const LEGACY_THEME_STYLES = {
+    fire: { fill: 'rgba(239, 68, 68, 0.34)', stroke: 'rgba(249, 115, 22, 0.88)', patternId: 'bg3-surface-pat-fire' },
+    acid: { fill: 'rgba(132, 204, 22, 0.34)', stroke: 'rgba(163, 230, 53, 0.88)', patternId: 'bg3-surface-pat-acid' },
+    ice: { fill: 'rgba(56, 189, 248, 0.30)', stroke: 'rgba(186, 230, 253, 0.88)', patternId: 'bg3-surface-pat-ice' },
+    grease: { fill: 'rgba(161, 98, 7, 0.38)', stroke: 'rgba(217, 119, 6, 0.86)', patternId: 'bg3-surface-pat-grease' },
+    web: { fill: 'rgba(226, 232, 240, 0.28)', stroke: 'rgba(248, 250, 252, 0.84)', patternId: 'bg3-surface-pat-web' },
+    spike_growth: { fill: 'rgba(21, 128, 61, 0.36)', stroke: 'rgba(74, 222, 128, 0.86)', patternId: 'bg3-surface-pat-spike' },
+    nature: { fill: 'rgba(21, 128, 61, 0.34)', stroke: 'rgba(74, 222, 128, 0.82)', patternId: 'bg3-surface-pat-spike' },
+    bramble: { fill: 'rgba(21, 128, 61, 0.34)', stroke: 'rgba(74, 222, 128, 0.82)', patternId: 'bg3-surface-pat-spike' },
+    water: { fill: 'rgba(14, 165, 233, 0.30)', stroke: 'rgba(56, 189, 248, 0.86)', patternId: 'bg3-surface-pat-water' },
+    poison: { fill: 'rgba(139, 92, 246, 0.28)', stroke: 'rgba(167, 139, 250, 0.82)', patternId: 'bg3-surface-pat-custom' },
+    lightning: { fill: 'rgba(14, 165, 233, 0.30)', stroke: 'rgba(125, 211, 252, 0.90)', patternId: 'bg3-surface-pat-water' },
+    darkness: { fill: 'rgba(15, 23, 42, 0.56)', stroke: 'rgba(100, 116, 139, 0.80)', patternId: 'bg3-surface-pat-custom' },
+    holy: { fill: 'rgba(250, 204, 21, 0.28)', stroke: 'rgba(253, 224, 71, 0.88)', patternId: 'bg3-surface-pat-custom' },
+    custom: { fill: 'rgba(168, 85, 247, 0.30)', stroke: 'rgba(216, 180, 254, 0.86)', patternId: 'bg3-surface-pat-custom' }
+  };
 
-  // Dışa aktarılan global state
-  window.__webdnd_pendingTerrainPoints = null;
+  let isDrawingSurface = false;
+  let drawShapeMode = 'polygon'; // 'polygon' | 'circle'
+  let drawCallback = null;
+  let draftPoints = [];
+  let circleCenter = null;
+  let circleRadiusPx = 0;
+  let previewOverlay = null;
+  let previewShapeEl = null;
+  let previewHintBanner = null;
+  let activeQuickSurfaceType = 'fire';
+  let quickDrawActive = false;
 
-  // Ses Sentezleyici (Web Audio API)
-  let audioCtx = null;
-  function getAudioContext() {
-    if (!audioCtx) {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) audioCtx = new AudioContextClass();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
+  function getS() {
+    return window.WebDndSurfaces || null;
   }
 
-  function playTerrainPulseSound(theme = 'fire') {
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-
-      // Derin uğultu / kaynama osilatörü
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const filter = ctx.createBiquadFilter();
-
-      if (theme === 'acid' || theme === 'poison') {
-        // Tıslama / kabarcık sesi
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(60, now + 0.45);
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(600, now);
-      } else if (theme === 'ice') {
-        // Çatırdama / kristal
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(420, now);
-        osc.frequency.exponentialRampToValueAtTime(110, now + 0.35);
-        filter.type = 'highpass';
-        filter.frequency.setValueAtTime(300, now);
-      } else {
-        // Lav / Ateş tok uğultu
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(120, now);
-        osc.frequency.exponentialRampToValueAtTime(35, now + 0.55);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(280, now);
-      }
-
-      gain.gain.setValueAtTime(0.4, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.58);
-    } catch (e) {}
+  function isClientDm() {
+    return typeof role !== 'undefined' && role === 'dm';
   }
 
-  // ============================================================
-  // 1. DÜNYA KOORDİNAT HESAPLAMALARI
-  // ============================================================
-
-  function getMapCoordinates(e) {
-    const mapContainer = document.getElementById('game-map');
-    if (!mapContainer) return { x: 0, y: 0 };
-    const rect = mapContainer.getBoundingClientRect();
-
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-    const zoom = window.__webdnd_zoom || 1;
-    const panX = window.__webdnd_panX || 0;
-    const panY = window.__webdnd_panY || 0;
-
+  function getClientMapCoords(e) {
+    const container = document.getElementById('map-container');
+    if (!container) return { x: 0, y: 0 };
+    const rect = container.getBoundingClientRect();
+    const zoom = Number(window.__webdnd_zoom) || 1;
+    const panX = Number(window.__webdnd_panX) || 0;
+    const panY = Number(window.__webdnd_panY) || 0;
     return {
-      x: Math.round(((clientX - rect.left) - panX) / zoom),
-      y: Math.round(((clientY - rect.top) - panY) / zoom)
+      x: Math.round(((e.clientX - rect.left) - panX) / zoom),
+      y: Math.round(((e.clientY - rect.top) - panY) / zoom)
     };
   }
 
-  // ============================================================
-  // 2. FARE İLE SERBEST ALAN ÇİZİM MOTORU (FREEHAND LASSO DRAWING)
-  // ============================================================
+  function ensureTerrainSvgLayer() {
+    const mapWrapper = document.getElementById('map-wrapper');
+    if (!mapWrapper) return null;
 
-  function startTerrainDrawing(options = {}) {
-    if (isTerrainDrawingActive) return;
-    isTerrainDrawingActive = true;
-    currentDrawnPoints = [];
-    isPointerDown = false;
-
-    const mapContent = document.getElementById('map-content');
-    const gameMap = document.getElementById('game-map');
-    if (!mapContent || !gameMap) return;
-
-    // Modalları çizim esnasında geçici gizle
-    const markerModal = document.getElementById('dm-marker-modal');
-    const editModal = document.getElementById('dm-marker-editor-modal');
-    if (markerModal && !markerModal.classList.contains('hidden')) {
-      markerModal._tempHiddenForDraw = true;
-      markerModal.classList.add('hidden');
-    }
-    if (editModal && !editModal.classList.contains('hidden')) {
-      editModal._tempHiddenForDraw = true;
-      editModal.classList.add('hidden');
+    let svg = document.getElementById('terrain-hazards-layer');
+    if (!svg) {
+      svg = document.createElementNS(SURF_NS, 'svg');
+      svg.id = 'terrain-hazards-layer';
+      svg.style.position = 'absolute';
+      svg.style.inset = '0';
+      svg.style.width = '100%';
+      svg.style.height = '100%';
+      svg.style.pointerEvents = 'none';
+      svg.style.zIndex = '9';
+      svg.style.overflow = 'visible';
+      mapWrapper.appendChild(svg);
     }
 
-    // Üst Bilgi Banner'ı Göster
-    showDrawingBanner();
-
-    // Çizim Katmanı SVG Oluştur
-    drawingOverlaySvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    drawingOverlaySvg.setAttribute('id', 'terrain-drawing-overlay');
-    drawingOverlaySvg.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;z-index:9999;cursor:crosshair;pointer-events:all;';
-
-    // Çizilen poligon ve dış hat
-    drawingPolygonEl = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    drawingPolygonEl.setAttribute('class', 'terrain-drawing-active-poly');
-    drawingPolygonEl.style.cssText = 'fill:rgba(245, 158, 11, 0.28); stroke:#f59e0b; stroke-width:3; stroke-dasharray:6 4; stroke-linejoin:round;';
-
-    drawingOverlaySvg.appendChild(drawingPolygonEl);
-    mapContent.appendChild(drawingOverlaySvg);
-
-    // Olay Dinleyicileri
-    drawingOverlaySvg.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('mousemove', onPointerMove);
-    window.addEventListener('mouseup', onPointerUp);
-
-    drawingOverlaySvg.addEventListener('touchstart', onPointerDown, { passive: false });
-    window.addEventListener('touchmove', onPointerMove, { passive: false });
-    window.addEventListener('touchend', onPointerUp);
-
-    window.addEventListener('keydown', onKeyDown);
+    if (!svg.querySelector('#bg3-surface-patterns-defs')) {
+      const defs = document.createElementNS(SURF_NS, 'defs');
+      defs.id = 'bg3-surface-patterns-defs';
+      defs.innerHTML = `
+        <pattern id="bg3-surface-pat-fire" width="18" height="18" patternUnits="userSpaceOnUse">
+          <rect width="18" height="18" fill="rgba(239,68,68,0.30)" />
+          <path d="M2,14 Q6,6 9,12 T16,8" fill="none" stroke="rgba(251,146,60,0.48)" stroke-width="1.6" />
+          <circle cx="5" cy="5" r="1.4" fill="rgba(254,240,138,0.52)" />
+        </pattern>
+        <pattern id="bg3-surface-pat-acid" width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="rgba(132,204,22,0.30)" />
+          <circle cx="5" cy="5" r="2.2" fill="none" stroke="rgba(190,242,100,0.55)" stroke-width="1.2" />
+          <circle cx="12" cy="11" r="1.5" fill="rgba(217,249,157,0.45)" />
+        </pattern>
+        <pattern id="bg3-surface-pat-ice" width="20" height="20" patternUnits="userSpaceOnUse">
+          <rect width="20" height="20" fill="rgba(56,189,248,0.26)" />
+          <path d="M0,10 L10,0 L20,10 L10,20 Z" fill="none" stroke="rgba(224,242,254,0.48)" stroke-width="1.1" />
+        </pattern>
+        <pattern id="bg3-surface-pat-grease" width="18" height="18" patternUnits="userSpaceOnUse">
+          <rect width="18" height="18" fill="rgba(161,98,7,0.36)" />
+          <ellipse cx="6" cy="7" rx="4.2" ry="2.6" fill="rgba(217,119,6,0.34)" />
+          <ellipse cx="13" cy="13" rx="3" ry="2" fill="rgba(120,53,15,0.34)" />
+        </pattern>
+        <pattern id="bg3-surface-pat-web" width="20" height="20" patternUnits="userSpaceOnUse">
+          <rect width="20" height="20" fill="rgba(226,232,240,0.18)" />
+          <path d="M0,0 L20,20 M20,0 L0,20 M10,0 L10,20 M0,10 L20,10" stroke="rgba(248,250,252,0.46)" stroke-width="0.9" />
+          <circle cx="10" cy="10" r="5" fill="none" stroke="rgba(248,250,252,0.36)" stroke-width="0.8" />
+        </pattern>
+        <pattern id="bg3-surface-pat-spike" width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="rgba(21,128,61,0.32)" />
+          <path d="M3,13 L6,4 L9,13 M9,11 L12,3 L14,11" fill="none" stroke="rgba(74,222,128,0.58)" stroke-width="1.4" stroke-linejoin="round" />
+        </pattern>
+        <pattern id="bg3-surface-pat-water" width="20" height="14" patternUnits="userSpaceOnUse">
+          <rect width="20" height="14" fill="rgba(14,165,233,0.26)" />
+          <path d="M0,7 Q5,3 10,7 T20,7" fill="none" stroke="rgba(125,211,252,0.52)" stroke-width="1.3" />
+        </pattern>
+        <pattern id="bg3-surface-pat-custom" width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="rgba(168,85,247,0.26)" />
+          <path d="M0,16 L16,0" stroke="rgba(216,180,254,0.40)" stroke-width="1.2" stroke-dasharray="3 3" />
+        </pattern>
+      `;
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    return svg;
   }
 
-  function showDrawingBanner() {
-    if (floatingBannerEl) floatingBannerEl.remove();
-
-    floatingBannerEl = document.createElement('div');
-    floatingBannerEl.className = 'terrain-drawing-banner';
-    floatingBannerEl.innerHTML = `
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span style="font-size:18px;">🖌️</span>
-        <div>
-          <strong style="color:#fde047; font-size:12px;">${t('terrain_drawing_title', {}, 'Serbest Şekilli Arazi Çizimi Aktif')}</strong>
-          <div style="font-size:11px; color:#e2e8f0;">${t('terrain_drawing_hint', {}, 'Fareyi basılı tutarak haritada şekilsiz alanı çizin (Bıraktığınızda kapanır • ESC: İptal)')}</div>
-        </div>
-      </div>
-      <button type="button" id="btn-cancel-terrain-draw" style="background:rgba(239, 68, 68, 0.3); border:1px solid #ef4444; color:#fca5a5; font-size:11px; padding:3px 8px; border-radius:4px; cursor:pointer;">✕ İptal (ESC)</button>
-    `;
-
-    const gameMap = document.getElementById('game-map');
-    if (gameMap) gameMap.appendChild(floatingBannerEl);
-
-    document.getElementById('btn-cancel-terrain-draw')?.addEventListener('click', cancelTerrainDrawing);
+  function resolveSurfaceVisual(surface) {
+    const themeKey = String(surface?.theme || '').toLowerCase();
+    if (themeKey && LEGACY_THEME_STYLES[themeKey] && surface?.surfaceType === 'custom') {
+      return LEGACY_THEME_STYLES[themeKey];
+    }
+    const sType = String(surface?.surfaceType || 'custom').toLowerCase();
+    return LEGACY_THEME_STYLES[sType] || LEGACY_THEME_STYLES.custom;
   }
 
-  function onPointerDown(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    isPointerDown = true;
-    currentDrawnPoints = [];
-
-    const pt = getMapCoordinates(e);
-    currentDrawnPoints.push(pt);
-    updateDrawingSvg();
+  function getNormalizedSurfaceList() {
+    const S = getS();
+    const markersObj = window.__webdnd_markers || {};
+    if (S?.extractSurfacesFromMarkers) {
+      return S.extractSurfacesFromMarkers(markersObj);
+    }
+    return Object.values(markersObj).filter(m => m && m.objectType === 'terrain');
   }
 
-  function onPointerMove(e) {
-    if (!isPointerDown) return;
-    if (e.touches) e.preventDefault();
+  function isSurfaceVisibleUnderFog(surface) {
+    if (isClientDm()) return true;
+    const fogApi = window.__webdnd_fog;
+    if (!fogApi || !fogApi.isFogEnabled?.()) return true;
+    if (typeof fogApi.isPointVisibleOrExplored !== 'function') return true;
 
-    const pt = getMapCoordinates(e);
-    const last = currentDrawnPoints[currentDrawnPoints.length - 1];
+    const pts = Array.isArray(surface?.points) && surface.points.length >= 3
+      ? [{ x: surface.cx, y: surface.cy }, ...surface.points]
+      : [{ x: surface.cx, y: surface.cy }];
 
-    // Çok sık nokta eklememek için mesafe eşiği (en az 9px)
-    if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 9) {
-      currentDrawnPoints.push(pt);
-      updateDrawingSvg();
+    for (let i = 0; i < pts.length; i++) {
+      if (fogApi.isPointVisibleOrExplored(pts[i].x, pts[i].y)) {
+        return true;
+      }
     }
+    return false;
   }
 
-  function onPointerUp(e) {
-    if (!isPointerDown) return;
-    isPointerDown = false;
-
-    if (currentDrawnPoints.length >= 3) {
-      // Çizim tamamlandı! Poligonu otomatik kapat
-      finishTerrainDrawing(currentDrawnPoints);
-    } else {
-      // Çok az nokta varsa temizle
-      currentDrawnPoints = [];
-      updateDrawingSvg();
-    }
+  function refreshSurfaceFogVisibility() {
+    const svg = document.getElementById('terrain-hazards-layer');
+    if (!svg) return;
+    const list = getNormalizedSurfaceList();
+    const byId = new Map(list.map(s => [String(s.id), s]));
+    svg.querySelectorAll('.terrain-hazard-group').forEach(grp => {
+      const sid = grp.getAttribute('data-marker-id') || grp.getAttribute('data-surface-id');
+      const surf = sid ? byId.get(String(sid)) : null;
+      const visible = surf ? isSurfaceVisibleUnderFog(surf) : true;
+      grp.style.display = visible ? '' : 'none';
+    });
   }
 
-  function updateDrawingSvg() {
-    if (!drawingPolygonEl) return;
-    const ptsStr = currentDrawnPoints.map(p => `${p.x},${p.y}`).join(' ');
-    drawingPolygonEl.setAttribute('points', ptsStr);
-  }
-
-  function onKeyDown(e) {
-    if (e.key === 'Escape') {
-      cancelTerrainDrawing();
-    }
-  }
-
-  function finishTerrainDrawing(points) {
-    cleanupDrawingEventListeners();
-
-    // Noktaları sadeleştir (isteğe bağlı hafif yumuşatma)
-    const cleanedPoints = points.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
-    window.__webdnd_pendingTerrainPoints = cleanedPoints;
-
-    // UI Güncelle
-    const btnDraw = document.getElementById('dm-marker-btn-draw-terrain');
-    const statusWrap = document.getElementById('dm-marker-terrain-drawn-status');
-    const ptsCount = document.getElementById('dm-marker-terrain-points-count');
-
-    if (btnDraw) {
-      btnDraw.innerHTML = `<span>✅</span> <span>${t('terrain_drawn_btn', { count: cleanedPoints.length }, `Alan Çizildi (${cleanedPoints.length} Köşe) • Yeniden Çiz`)}</span>`;
-      btnDraw.style.background = 'linear-gradient(135deg, #15803d, #166534)';
-      btnDraw.style.borderColor = '#22c55e';
-    }
-    if (statusWrap && ptsCount) {
-      statusWrap.style.display = 'block';
-      ptsCount.textContent = cleanedPoints.length;
-    }
-
-    // Token adı varsayılan ise güzel bir isim ver
-    const nameInput = document.getElementById('dm-marker-name');
-    const durationInput = document.getElementById('dm-marker-obj-terrain-duration');
-    const durVal = durationInput ? durationInput.value : 5;
-    if (nameInput && (!nameInput.value || nameInput.value.trim() === 'X' || nameInput.value.includes('Arazi'))) {
-      const themeSelect = document.getElementById('dm-marker-obj-terrain-theme');
-      const theme = themeSelect ? themeSelect.value : 'fire';
-      const themeNames = {
-        fire: 'Lav Denizi',
-        acid: 'Zehirli Asit Havuzu',
-        poison: 'Boğucu Sis Alanı',
-        ice: 'Dondurucu Buz Zemini',
-        bramble: 'Dikenli Çalı Alanı',
-        custom: 'Büyülü Enerji Alanı'
-      };
-      nameInput.value = `${themeNames[theme] || 'Tehlikeli Arazi'} (${durVal} Tur)`;
-    }
-
-    // Harita üstünde anlık geçici onay parlaması
-    showToast(`✨ ${cleanedPoints.length} noktalı şekilsiz arazi haritada kilitlendi! "Token Ekle" butonuyla spawn edebilirsiniz.`);
-  }
-
-  function cancelTerrainDrawing() {
-    cleanupDrawingEventListeners();
-    window.__webdnd_pendingTerrainPoints = null;
-
-    const btnDraw = document.getElementById('dm-marker-btn-draw-terrain');
-    if (btnDraw) {
-      btnDraw.innerHTML = `<span>🖌️</span> <span>${t('btn_draw_terrain', {}, 'Haritada Araziyi Çiz (Fare ile Serbest Alan)')}</span>`;
-      btnDraw.style.background = 'linear-gradient(135deg, #d97706, #b45309)';
-      btnDraw.style.borderColor = '#f59e0b';
-    }
-    const statusWrap = document.getElementById('dm-marker-terrain-drawn-status');
-    if (statusWrap) statusWrap.style.display = 'none';
-
-    showToast(t('terrain_draw_cancelled', {}, 'Arazi çizimi iptal edildi.'));
-  }
-
-  function cleanupDrawingEventListeners() {
-    isTerrainDrawingActive = false;
-    isPointerDown = false;
-
-    if (drawingOverlaySvg) {
-      drawingOverlaySvg.remove();
-      drawingOverlaySvg = null;
-    }
-    if (floatingBannerEl) {
-      floatingBannerEl.remove();
-      floatingBannerEl = null;
-    }
-
-    window.removeEventListener('mousemove', onPointerMove);
-    window.removeEventListener('mouseup', onPointerUp);
-    window.removeEventListener('touchmove', onPointerMove);
-    window.removeEventListener('touchend', onPointerUp);
-    window.removeEventListener('keydown', onKeyDown);
-
-    // Çizim için geçici gizlenen modalları geri aç
-    const markerModal = document.getElementById('dm-marker-modal');
-    const editModal = document.getElementById('dm-marker-editor-modal');
-    if (markerModal && markerModal._tempHiddenForDraw) {
-      markerModal._tempHiddenForDraw = false;
-      markerModal.classList.remove('hidden');
-    }
-    if (editModal && editModal._tempHiddenForDraw) {
-      editModal._tempHiddenForDraw = false;
-      editModal.classList.remove('hidden');
-    }
-  }
-
-  function showToast(message) {
-    const gameMap = document.getElementById('game-map');
-    if (!gameMap) return;
-    const toast = document.createElement('div');
-    toast.className = 'dice-toast';
-    toast.innerHTML = message;
-    gameMap.appendChild(toast);
-    setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2800);
-  }
-
-  // ============================================================
-  // 3. HARİTADA ARAZİLERİN RENDER EDİLMESİ (SVG POLYGON LAYER)
-  // ============================================================
-
-  function getOrCreateTerrainSvgLayer() {
-    let layer = document.getElementById('terrain-hazards-layer');
-    if (!layer) {
-      const mapContent = document.getElementById('map-content');
-      if (!mapContent) return null;
-      layer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      layer.setAttribute('id', 'terrain-hazards-layer');
-      layer.className = 'terrain-hazards-layer';
-      layer.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9;';
-      mapContent.insertBefore(layer, mapContent.firstChild);
-    }
-    return layer;
-  }
-
-  /**
-   * Belirli bir Arazi marker'ını haritada render eder veya günceller.
-   */
   function renderTerrainHazard(marker) {
     if (!marker || marker.objectType !== 'terrain') return;
+    const svg = ensureTerrainSvgLayer();
+    if (!svg) return;
 
-    const layer = getOrCreateTerrainSvgLayer();
-    if (!layer) return;
+    const S = getS();
+    const surface = S?.normalizeSurfaceRecord ? S.normalizeSurfaceRecord(marker) : marker;
+    if (!surface) return;
 
-    const cfg = marker.objectConfig || {};
-    let points = Array.isArray(cfg.points) ? cfg.points : [];
+    const vis = resolveSurfaceVisual(surface);
+    const oldEl = document.getElementById(`terrain-group-${marker.id}`);
+    if (oldEl) oldEl.remove();
 
-    // Nokta yoksa varsayılan şekil oluştur
-    if (points.length < 3) {
-      const rad = cfg.radius || 110;
-      const cx = (marker.x || 200) + (marker.size || 50) / 2;
-      const cy = (marker.y || 200) + (marker.size || 50) / 2;
-      points = [];
-      for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2;
-        const r = rad * (0.8 + Math.sin(i * 3) * 0.2);
-        points.push({ x: Math.round(cx + Math.cos(ang) * r), y: Math.round(cy + Math.sin(ang) * r) });
-      }
+    const g = document.createElementNS(SURF_NS, 'g');
+    g.id = `terrain-group-${marker.id}`;
+    g.classList.add('terrain-hazard-group');
+    g.setAttribute('data-marker-id', marker.id);
+    g.setAttribute('data-surface-id', surface.id);
+    g.setAttribute('data-surface-type', surface.surfaceType || 'custom');
+    g.style.pointerEvents = 'none';
+    if (!isSurfaceVisibleUnderFog(surface)) {
+      g.style.display = 'none';
     }
 
-    const ptsStr = points.map(p => `${p.x},${p.y}`).join(' ');
-    const theme = cfg.theme || 'fire';
+    const pts = Array.isArray(surface.points) ? surface.points : [];
+    const fillAttr = vis.patternId ? `url(#${vis.patternId})` : (surface.color || vis.fill);
+    const strokeAttr = surface.strokeColor || vis.stroke;
 
-    // Ağırlık merkezi (Centroid) hesapla
-    const sumX = points.reduce((acc, p) => acc + p.x, 0);
-    const sumY = points.reduce((acc, p) => acc + p.y, 0);
-    const centroidX = Math.round(sumX / points.length);
-    const centroidY = Math.round(sumY / points.length);
-
-    let group = document.getElementById(`terrain-group-${marker.id}`);
-    if (!group) {
-      group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      group.setAttribute('id', `terrain-group-${marker.id}`);
-      group.setAttribute('class', `terrain-hazard-group theme-${theme}`);
-      group.dataset.markerId = marker.id;
-
-      // 1. Zemin Işıltı Dalgası (Pulse glow layer)
-      const glowPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-      glowPoly.setAttribute('class', 'terrain-poly-glow');
-      group.appendChild(glowPoly);
-
-      // 2. Ana Tehlike Çokgeni (Animated dashed stroke & semi-transparent fill)
-      const mainPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-      mainPoly.setAttribute('class', 'terrain-poly-main');
-      group.appendChild(mainPoly);
-
-      layer.appendChild(group);
+    if (pts.length >= 3) {
+      const poly = document.createElementNS(SURF_NS, 'polygon');
+      poly.setAttribute('points', pts.map(p => `${p.x},${p.y}`).join(' '));
+      poly.setAttribute('fill', fillAttr);
+      poly.setAttribute('stroke', strokeAttr);
+      poly.setAttribute('stroke-width', '2.5');
+      poly.setAttribute('stroke-linejoin', 'round');
+      poly.classList.add('terrain-hazard-poly', `surface-style-${surface.surfaceType || 'custom'}`);
+      g.appendChild(poly);
+    } else if ((surface.radiusPx || 0) > 0) {
+      const circle = document.createElementNS(SURF_NS, 'circle');
+      circle.setAttribute('cx', surface.cx);
+      circle.setAttribute('cy', surface.cy);
+      circle.setAttribute('r', surface.radiusPx);
+      circle.setAttribute('fill', fillAttr);
+      circle.setAttribute('stroke', strokeAttr);
+      circle.setAttribute('stroke-width', '2.5');
+      circle.classList.add('terrain-hazard-poly', `surface-style-${surface.surfaceType || 'custom'}`);
+      g.appendChild(circle);
+    } else {
+      const rect = document.createElementNS(SURF_NS, 'rect');
+      rect.setAttribute('x', surface.x || 0);
+      rect.setAttribute('y', surface.y || 0);
+      rect.setAttribute('width', surface.width || 100);
+      rect.setAttribute('height', surface.height || 100);
+      rect.setAttribute('rx', '12');
+      rect.setAttribute('fill', fillAttr);
+      rect.setAttribute('stroke', strokeAttr);
+      rect.setAttribute('stroke-width', '2.5');
+      rect.classList.add('terrain-hazard-poly', `surface-style-${surface.surfaceType || 'custom'}`);
+      g.appendChild(rect);
     }
 
-    // Sınıfı güncelle (tema değişikliği için)
-    group.setAttribute('class', `terrain-hazard-group theme-${theme}`);
-
-    const glowPoly = group.querySelector('.terrain-poly-glow');
-    const mainPoly = group.querySelector('.terrain-poly-main');
-
-    if (glowPoly) glowPoly.setAttribute('points', ptsStr);
-    if (mainPoly) mainPoly.setAttribute('points', ptsStr);
-
-    // Merkez Rozetini Güncelle / Oluştur
-    updateTerrainCenterBadge(marker, centroidX, centroidY);
-  }
-
-  /**
-   * Arazinin merkezinde şık bir cam kart rozeti gösterir (Kalan Tur, Hasar, İsim).
-   */
-  function updateTerrainCenterBadge(marker, cx, cy) {
-    const mapContent = document.getElementById('map-content');
-    if (!mapContent) return;
-
-    const cfg = marker.objectConfig || {};
-    const remainingDur = cfg.remainingDuration != null ? cfg.remainingDuration : (cfg.duration || 5);
-    const damage = cfg.damage || 0;
-    const damageType = cfg.damageType || 'fire';
-    const theme = cfg.theme || 'fire';
-
-    const themeIcons = {
-      fire: '🔥',
-      acid: '🧪',
-      poison: '💨',
-      ice: '❄️',
-      bramble: '🌿',
-      custom: '✨'
-    };
-    const icon = themeIcons[theme] || '🌋';
-
-    let badge = document.getElementById(`terrain-badge-${marker.id}`);
-    if (!badge) {
-      badge = document.createElement('div');
-      badge.id = `terrain-badge-${marker.id}`;
-      badge.className = `terrain-center-badge theme-${theme}`;
-      mapContent.appendChild(badge);
-    }
-
-    badge.className = `terrain-center-badge theme-${theme}`;
-    badge.style.left = `${cx}px`;
-    badge.style.top = `${cy}px`;
-
-    const isDm = typeof role !== 'undefined' && role === 'dm';
-    const dmActionsHtml = isDm ? `
-      <div class="terrain-badge-actions">
-        <button type="button" class="terrain-mini-action-btn btn-trigger-terrain" title="Tetikle (Hasar Ver)" data-id="${marker.id}">⚡</button>
-        <button type="button" class="terrain-mini-action-btn btn-del-terrain" title="Arazini Kaldır" data-id="${marker.id}">✕</button>
-      </div>
-    ` : '';
-
-    badge.innerHTML = `
-      <div class="terrain-badge-header">
-        <span class="terrain-badge-icon">${icon}</span>
-        <span class="terrain-badge-name">${escapeHtml(marker.name || 'Tehlikeli Arazi')}</span>
-        ${dmActionsHtml}
-      </div>
-      <div class="terrain-badge-meta">
-        <span class="terrain-badge-duration" title="Kalan Ömür">⏳ ${remainingDur} Tur Kaldı</span>
-        ${damage > 0 ? `<span class="terrain-badge-damage" title="Tur Başı Hasar">💥 ${damage} ${damageType}</span>` : ''}
-      </div>
-    `;
-
-    // DM Aksiyonları Dinleyici
-    if (isDm) {
-      badge.querySelector('.btn-trigger-terrain')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (typeof socket !== 'undefined') {
-          socket.emit('triggerObjectTerrain', marker.id);
-        }
-      });
-
-      badge.querySelector('.btn-del-terrain')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (confirm(`"${marker.name}" tehlikeli arazisini haritadan kaldırmak istiyor musunuz?`)) {
-          if (typeof socket !== 'undefined') {
-            socket.emit('deleteMarker', marker.id);
-          }
-        }
-      });
-    }
+    svg.appendChild(g);
   }
 
   function removeTerrainHazard(markerId) {
-    const group = document.getElementById(`terrain-group-${markerId}`);
-    if (group) {
-      group.classList.add('terrain-dissolving');
-      setTimeout(() => { if (group.parentNode) group.parentNode.removeChild(group); }, 600);
-    }
-
-    const badge = document.getElementById(`terrain-badge-${markerId}`);
-    if (badge) {
-      badge.classList.add('terrain-dissolving');
-      setTimeout(() => { if (badge.parentNode) badge.parentNode.removeChild(badge); }, 600);
+    const grp = document.getElementById(`terrain-group-${markerId}`);
+    if (grp) grp.remove();
+    const pop = document.getElementById('bg3-surface-inspect-popover');
+    if (pop && pop.dataset.surfaceId === String(markerId)) {
+      closeSurfaceInspector();
     }
   }
 
-  function refreshAllTerrains() {
-    if (!window.__webdnd_markers) return;
-    Object.values(window.__webdnd_markers).forEach(m => {
-      if (m && m.objectType === 'terrain') {
-        renderTerrainHazard(m);
-      }
-    });
+  function playTerrainPulseEffect(markerId) {
+    const grp = document.getElementById(`terrain-group-${markerId}`);
+    if (!grp) return;
+    const shape = grp.querySelector('.terrain-hazard-poly');
+    if (!shape) return;
+    shape.classList.remove('terrain-pulse-active');
+    void shape.offsetWidth;
+    shape.classList.add('terrain-pulse-active');
+    setTimeout(() => shape.classList.remove('terrain-pulse-active'), 850);
   }
 
   // ============================================================
-  // 4. ARAZİ PATLAMA VE HASAR PULSE EFEKTLERİ
+  // SAĞ TIK ZEMİN İNCELEME KARTI (#bg3-surface-inspect-popover)
   // ============================================================
 
-  function playTerrainPulseEffect(data) {
-    const { markerId, damage, damageType, affectedTargets } = data || {};
+  function ensureInspectorPopover() {
+    let pop = document.getElementById('bg3-surface-inspect-popover');
+    if (pop) return pop;
+    pop = document.createElement('div');
+    pop.id = 'bg3-surface-inspect-popover';
+    pop.className = 'bg3-surface-inspect-popover hidden';
+    document.body.appendChild(pop);
+    return pop;
+  }
 
-    const group = document.getElementById(`terrain-group-${markerId}`);
-    if (group) {
-      group.classList.remove('terrain-pulse-flash');
-      void group.offsetWidth;
-      group.classList.add('terrain-pulse-flash');
-      setTimeout(() => group.classList.remove('terrain-pulse-flash'), 650);
+  function closeSurfaceInspector() {
+    const pop = document.getElementById('bg3-surface-inspect-popover');
+    if (pop) {
+      pop.classList.add('hidden');
+      delete pop.dataset.surfaceId;
     }
+  }
 
-    // Ses efekti
-    const m = window.__webdnd_markers ? window.__webdnd_markers[markerId] : null;
-    const theme = m?.objectConfig?.theme || 'fire';
-    playTerrainPulseSound(theme);
-
-    // Ekran hafif sarsıntı
-    const gameMap = document.getElementById('game-map');
-    if (gameMap) {
-      gameMap.classList.remove('map-screen-shake');
-      void gameMap.offsetWidth;
-      gameMap.classList.add('map-screen-shake');
-      setTimeout(() => gameMap.classList.remove('map-screen-shake'), 240);
+  function openSurfaceInspector(surfaceOrId, clientX = 200, clientY = 200) {
+    const S = getS();
+    let surface = null;
+    if (typeof surfaceOrId === 'string') {
+      const m = window.__webdnd_markers?.[surfaceOrId];
+      if (m) surface = S?.normalizeSurfaceRecord ? S.normalizeSurfaceRecord(m) : m;
+    } else if (surfaceOrId && typeof surfaceOrId === 'object') {
+      surface = S?.normalizeSurfaceRecord ? S.normalizeSurfaceRecord(surfaceOrId) : surfaceOrId;
     }
+    if (!surface || !isSurfaceVisibleUnderFog(surface)) return false;
 
-    // Etkilenen her token üzerinde sıçrayan hasar metni
-    if (Array.isArray(affectedTargets)) {
-      const mapContent = document.getElementById('map-content');
-      affectedTargets.forEach(at => {
-        const tokenEl = document.querySelector(`.token[data-id="${at.id}"]`) ||
-                        document.querySelector(`.token[data-character-id="${at.id}"]`);
-        if (tokenEl && mapContent) {
-          // Token titremesi
-          tokenEl.classList.remove('token-impact-shake');
-          void tokenEl.offsetWidth;
-          tokenEl.classList.add('token-impact-shake');
-          setTimeout(() => tokenEl.classList.remove('token-impact-shake'), 420);
+    const info = S?.formatSurfaceInspectInfo
+      ? S.formatSurfaceInspectInfo(surface)
+      : {
+          id: surface.id,
+          title: `${surface.icon || '⚠️'} ${surface.name || 'Zemin Yüzeyi'}`,
+          durationText: surface.durationRounds > 0 ? `${surface.remainingRounds} / ${surface.durationRounds} Tur` : 'Kalıcı',
+          tags: [],
+          description: surface.description || ''
+        };
 
-          if (at.damage > 0) {
-            const tLeft = parseFloat(tokenEl.style.left) || tokenEl.offsetLeft || 0;
-            const tTop = parseFloat(tokenEl.style.top) || tokenEl.offsetTop || 0;
-            const tSize = tokenEl.offsetWidth || 50;
+    const pop = ensureInspectorPopover();
+    pop.dataset.surfaceId = String(surface.id);
 
-            const floatText = document.createElement('div');
-            floatText.className = 'token-floating-dmg';
-            floatText.style.color = '#f97316';
-            floatText.textContent = `-${at.damage}`;
-            floatText.style.left = `${tLeft + tSize / 2}px`;
-            floatText.style.top = `${tTop}px`;
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 
-            mapContent.appendChild(floatText);
-            setTimeout(() => floatText.remove(), 1600);
-          }
+    const tagsHtml = (info.tags || []).map(t => `<span class="bg3-surface-tag">${esc(t)}</span>`).join('');
+    const dmFooterHtml = isClientDm()
+      ? `<div class="bg3-surface-inspect-dm-actions">
+           <button type="button" class="bg3-surface-dm-btn" data-action="pulse">⚡ Tetikle</button>
+           <button type="button" class="bg3-surface-dm-btn is-danger" data-action="delete">🗑️ Kaldır</button>
+         </div>`
+      : '';
+
+    pop.innerHTML = `
+      <div class="bg3-surface-inspect-header">
+        <span class="bg3-surface-inspect-title">${esc(info.title)}</span>
+        <span class="bg3-surface-inspect-dur">${esc(info.durationText)}</span>
+      </div>
+      ${tagsHtml ? `<div class="bg3-surface-tags-row">${tagsHtml}</div>` : ''}
+      ${info.description ? `<p class="bg3-surface-inspect-desc">${esc(info.description)}</p>` : ''}
+      ${dmFooterHtml}
+    `;
+
+    pop.classList.remove('hidden');
+
+    const pad = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pw = pop.offsetWidth || 260;
+    const ph = pop.offsetHeight || 140;
+    const left = Math.max(pad, Math.min(vw - pw - pad, Number(clientX) + 8));
+    const top = Math.max(pad, Math.min(vh - ph - pad, Number(clientY) + 8));
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+
+    pop.querySelectorAll('.bg3-surface-dm-btn').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const act = btn.getAttribute('data-action');
+        if (act === 'delete' && window.socket) {
+          window.socket.emit('deleteSurface', surface.id);
+          closeSurfaceInspector();
+        } else if (act === 'pulse' && window.socket) {
+          window.socket.emit('triggerObjectTerrain', { markerId: surface.id });
+          closeSurfaceInspector();
         }
       });
+    });
+
+    return true;
+  }
+
+  function findTopSurfaceAtPoint(mx, my) {
+    const S = getS();
+    const list = getNormalizedSurfaceList();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const s = list[i];
+      if (!isSurfaceVisibleUnderFog(s)) continue;
+      const hit = S?.isPointInsideSurface
+        ? S.isPointInsideSurface(mx, my, s, { ignoreElevation: true })
+        : false;
+      if (hit) return s;
     }
+    return null;
+  }
+
+  function bindSurfaceInspectContextMenu() {
+    const container = document.getElementById('map-container');
+    if (!container || container.dataset.surfaceInspectBound) return;
+    container.dataset.surfaceInspectBound = '1';
+
+    container.addEventListener('contextmenu', (e) => {
+      if (e.defaultPrevented) return;
+      // ÖNCELİK 1: Saldırı / Büyü / Zıplama hedefleme modu aktifse sağ tık hedeflemeyi iptal eder, kart açılmaz
+      if (window.__webdnd_isTargetingActive && window.__webdnd_isTargetingActive()) {
+        return;
+      }
+      // ÖNCELİK 2: Harita Fog/Duvar editörü aktifse engelleme
+      if (window.__webdnd_fog?.isEditorActive?.()) {
+        return;
+      }
+      // ÖNCELİK 3: Token, Kapı veya HUD menüleri önceliklidir
+      if (e.target.closest('.token, .player-token, .marker-token, .token-status-badge, .map-door-btn, #player-token-context-menu, #bg3-surface-inspect-popover, #bg3-surface-draw-bar, #map-draw-toolbar, #bg3-sfx-wrap, #bg3-sfx-toggle-btn, #bg3-sfx-popover, #map-zoom-controls, .modal')) {
+        return;
+      }
+      if (isDrawingSurface) return;
+
+      const { x, y } = getClientMapCoords(e);
+      const hitSurface = findTopSurfaceAtPoint(x, y);
+      if (!hitSurface) {
+        closeSurfaceInspector();
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      openSurfaceInspector(hitSurface, e.clientX, e.clientY);
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (!e.target.closest('#bg3-surface-inspect-popover, #token-context-ground-surface-btn')) {
+        closeSurfaceInspector();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSurfaceInspector();
+      }
+    });
   }
 
   // ============================================================
-  // 5. SOCKET DİNLEYİCİLERİ VE BAŞLATMA
+  // DM YÜZEY ÇİZİM ARACI (POLİGON & DAİRE + HIZLI PRESET ÇUBUĞU)
   // ============================================================
 
-  function initTerrainSockets() {
-    if (typeof socket === 'undefined') return;
+  function buildSurfaceQuickBar() {
+    let bar = document.getElementById('bg3-surface-draw-bar');
+    if (bar) return bar;
 
-    // Araziden hasar yayıldığında
-    socket.on('objectTerrainPulseApplied', (data) => {
-      playTerrainPulseEffect(data);
+    const S = getS();
+    const presets = S?.SURFACE_PRESETS || {};
+    const orderedKeys = ['fire', 'acid', 'ice', 'grease', 'web', 'spike_growth', 'water', 'custom'];
+
+    bar = document.createElement('div');
+    bar.id = 'bg3-surface-draw-bar';
+    bar.className = 'bg3-surface-draw-bar hidden';
+
+    const chipsHtml = orderedKeys.map(k => {
+      const p = presets[k] || { icon: '⚠️', name: k };
+      const shortLabel = p.name.split('(')[0].trim();
+      return `<button type="button" class="bg3-surface-chip${k === activeQuickSurfaceType ? ' active' : ''}" data-stype="${k}" title="${p.name}">
+        <span>${p.icon}</span><span>${shortLabel}</span>
+      </button>`;
+    }).join('');
+
+    bar.innerHTML = `
+      <div class="bg3-surface-draw-header">
+        <span style="font-weight:700; color:#fde68a;">🌊 BG3 Zemin Yüzeyi Çiz</span>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button type="button" class="bg3-surface-shape-btn active" data-shape="polygon">⬡ Poligon</button>
+          <button type="button" class="bg3-surface-shape-btn" data-shape="circle">⭕ Daire</button>
+          <button type="button" id="bg3-surface-draw-close" class="bg3-surface-close-btn" title="Kapat (ESC)">✕</button>
+        </div>
+      </div>
+      <div class="bg3-surface-chips-grid">${chipsHtml}</div>
+      <div class="bg3-surface-draw-opts">
+        <label>Süre (0=Kalıcı): <input type="number" id="bg3-surface-quick-dur" value="3" min="0" max="99" style="width:52px;"></label>
+        <label>Save DC: <input type="number" id="bg3-surface-quick-dc" value="12" min="0" max="30" style="width:48px;"></label>
+      </div>
+      <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Haritada sürükleyerek çizin (ESC ile iptal).</div>
+    `;
+    document.body.appendChild(bar);
+
+    bar.querySelectorAll('.bg3-surface-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeQuickSurfaceType = btn.getAttribute('data-stype') || 'fire';
+        bar.querySelectorAll('.bg3-surface-chip').forEach(b => b.classList.toggle('active', b === btn));
+        const p = (getS()?.SURFACE_PRESETS || {})[activeQuickSurfaceType];
+        const durEl = document.getElementById('bg3-surface-quick-dur');
+        const dcEl = document.getElementById('bg3-surface-quick-dc');
+        if (durEl && p && Number.isFinite(p.defaultDurationRounds)) durEl.value = p.defaultDurationRounds;
+        if (dcEl && p && Number.isFinite(p.saveDc)) dcEl.value = p.saveDc;
+      });
     });
 
-    // Yeni marker eklendiğinde
-    socket.on('newMarker', (markerData) => {
-      if (markerData && markerData.objectType === 'terrain') {
-        setTimeout(() => renderTerrainHazard(markerData), 50);
-      }
+    bar.querySelectorAll('.bg3-surface-shape-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        drawShapeMode = btn.getAttribute('data-shape') || 'polygon';
+        bar.querySelectorAll('.bg3-surface-shape-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
     });
 
-    // Marker güncellendiğinde
-    socket.on('updateMarkerData', (markerData) => {
-      if (markerData && markerData.objectType === 'terrain') {
-        renderTerrainHazard(markerData);
+    document.getElementById('bg3-surface-draw-close')?.addEventListener('click', () => {
+      stopQuickSurfaceDraw();
+    });
+
+    return bar;
+  }
+
+  function startSurfaceDrawing({ shapeMode = null, onComplete = null, keepBar = false } = {}) {
+    if (isDrawingSurface) cancelTerrainDrawing(true);
+    isDrawingSurface = true;
+    if (shapeMode) drawShapeMode = shapeMode;
+    drawCallback = typeof onComplete === 'function' ? onComplete : null;
+    draftPoints = [];
+    circleCenter = null;
+    circleRadiusPx = 0;
+
+    const mapWrapper = document.getElementById('map-wrapper');
+    if (!mapWrapper) return;
+    if (typeof window.__webdnd_setDrawTool === 'function') window.__webdnd_setDrawTool('pan');
+
+    previewOverlay = document.createElementNS(SURF_NS, 'svg');
+    previewOverlay.id = 'terrain-draw-preview-svg';
+    previewOverlay.style.position = 'absolute';
+    previewOverlay.style.inset = '0';
+    previewOverlay.style.width = '100%';
+    previewOverlay.style.height = '100%';
+    previewOverlay.style.zIndex = '999';
+    previewOverlay.style.cursor = 'crosshair';
+    previewOverlay.style.pointerEvents = 'all';
+
+    previewShapeEl = document.createElementNS(SURF_NS, drawShapeMode === 'circle' ? 'circle' : 'polygon');
+    previewShapeEl.setAttribute('fill', 'rgba(249, 115, 22, 0.28)');
+    previewShapeEl.setAttribute('stroke', '#f97316');
+    previewShapeEl.setAttribute('stroke-width', '3');
+    previewShapeEl.setAttribute('stroke-dasharray', '6,4');
+    previewOverlay.appendChild(previewShapeEl);
+    mapWrapper.appendChild(previewOverlay);
+
+    if (!keepBar) {
+      previewHintBanner = document.createElement('div');
+      previewHintBanner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(15,23,42,0.92);border:1px solid #f59e0b;color:#fde68a;padding:8px 16px;border-radius:10px;font-weight:700;font-size:12px;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,0.45);';
+      previewHintBanner.textContent = '🖌️ Zemin alanını sürükleyerek çizin (ESC: İptal)';
+      document.body.appendChild(previewHintBanner);
+    }
+
+    let drawingNow = false;
+    const onDown = (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      drawingNow = true;
+      const pt = getClientMapCoords(e);
+      if (drawShapeMode === 'circle') {
+        circleCenter = pt;
+        circleRadiusPx = 25;
+        if (previewShapeEl.tagName !== 'circle') {
+          previewShapeEl.remove();
+          previewShapeEl = document.createElementNS(SURF_NS, 'circle');
+          previewShapeEl.setAttribute('fill', 'rgba(249, 115, 22, 0.28)');
+          previewShapeEl.setAttribute('stroke', '#f97316');
+          previewShapeEl.setAttribute('stroke-width', '3');
+          previewShapeEl.setAttribute('stroke-dasharray', '6,4');
+          previewOverlay.appendChild(previewShapeEl);
+        }
+        previewShapeEl.setAttribute('cx', circleCenter.x);
+        previewShapeEl.setAttribute('cy', circleCenter.y);
+        previewShapeEl.setAttribute('r', circleRadiusPx);
       } else {
-        removeTerrainHazard(markerData.id);
+        draftPoints = [pt];
+        if (previewShapeEl.tagName !== 'polygon') {
+          previewShapeEl.remove();
+          previewShapeEl = document.createElementNS(SURF_NS, 'polygon');
+          previewShapeEl.setAttribute('fill', 'rgba(249, 115, 22, 0.28)');
+          previewShapeEl.setAttribute('stroke', '#f97316');
+          previewShapeEl.setAttribute('stroke-width', '3');
+          previewShapeEl.setAttribute('stroke-dasharray', '6,4');
+          previewOverlay.appendChild(previewShapeEl);
+        }
+        previewShapeEl.setAttribute('points', `${pt.x},${pt.y}`);
+      }
+    };
+
+    const onMove = (e) => {
+      if (!drawingNow || !isDrawingSurface) return;
+      e.stopPropagation();
+      const pt = getClientMapCoords(e);
+      if (drawShapeMode === 'circle' && circleCenter) {
+        circleRadiusPx = Math.max(25, Math.round(Math.hypot(pt.x - circleCenter.x, pt.y - circleCenter.y)));
+        previewShapeEl.setAttribute('r', circleRadiusPx);
+      } else {
+        const last = draftPoints[draftPoints.length - 1];
+        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 16) {
+          draftPoints.push(pt);
+          previewShapeEl.setAttribute('points', draftPoints.map(p => `${p.x},${p.y}`).join(' '));
+        }
+      }
+    };
+
+    const onUp = (e) => {
+      if (!drawingNow || !isDrawingSurface) return;
+      e.stopPropagation();
+      drawingNow = false;
+      finishDrawing();
+    };
+
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && isDrawingSurface) {
+        cancelTerrainDrawing(false);
+        if (quickDrawActive) stopQuickSurfaceDraw();
+      }
+    };
+
+    previewOverlay.addEventListener('mousedown', onDown);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('keydown', onEsc);
+    previewOverlay._cleanup = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('keydown', onEsc);
+    };
+  }
+
+  function cleanupPreviewOverlay() {
+    isDrawingSurface = false;
+    if (previewOverlay) {
+      if (typeof previewOverlay._cleanup === 'function') previewOverlay._cleanup();
+      previewOverlay.remove();
+      previewOverlay = null;
+      previewShapeEl = null;
+    }
+    if (previewHintBanner) {
+      previewHintBanner.remove();
+      previewHintBanner = null;
+    }
+  }
+
+  function finishDrawing() {
+    const mode = drawShapeMode;
+    const pts = [...draftPoints];
+    const center = circleCenter ? { ...circleCenter } : null;
+    const radius = circleRadiusPx;
+    const cb = drawCallback;
+    cleanupPreviewOverlay();
+
+    if (mode === 'circle' && center && radius >= 25) {
+      const polyPts = [];
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        polyPts.push({ x: Math.round(center.x + Math.cos(ang) * radius), y: Math.round(center.y + Math.sin(ang) * radius) });
+      }
+      if (cb) cb({ shape: 'circle', points: polyPts, cx: center.x, cy: center.y, radiusPx: radius });
+    } else if (pts.length >= 3) {
+      if (cb) cb({ shape: 'polygon', points: pts });
+    } else if (quickDrawActive) {
+      startSurfaceDrawing({ shapeMode: mode, onComplete: cb, keepBar: true });
+    }
+  }
+
+  function cancelTerrainDrawing(silent = false) {
+    cleanupPreviewOverlay();
+    if (!silent) {
+      const modal = document.getElementById('dm-create-marker-modal');
+      if (modal && !quickDrawActive) modal.classList.remove('hidden');
+    }
+  }
+
+  function startQuickSurfaceDraw() {
+    if (!isClientDm()) return;
+    quickDrawActive = true;
+    const bar = buildSurfaceQuickBar();
+    bar.classList.remove('hidden');
+    const toolbarBtn = document.getElementById('dm-quick-surface-tool-btn');
+    if (toolbarBtn) toolbarBtn.classList.add('active');
+
+    const handleComplete = (geom) => {
+      if (!geom) return;
+      const S = getS();
+      const preset = (S?.SURFACE_PRESETS || {})[activeQuickSurfaceType] || S?.SURFACE_PRESETS?.fire || {};
+      const durInput = parseInt(document.getElementById('bg3-surface-quick-dur')?.value ?? preset.defaultDurationRounds ?? 3, 10);
+      const dcInput = parseInt(document.getElementById('bg3-surface-quick-dc')?.value ?? preset.saveDc ?? 12, 10);
+      if (window.socket) {
+        window.socket.emit('createSurface', {
+          surfaceType: activeQuickSurfaceType,
+          name: preset.name || activeQuickSurfaceType,
+          icon: preset.icon || '⚠️',
+          theme: preset.theme || activeQuickSurfaceType,
+          shape: geom.shape,
+          points: geom.points,
+          cx: geom.cx,
+          cy: geom.cy,
+          radiusPx: geom.radiusPx,
+          durationRounds: Number.isFinite(durInput) ? Math.max(0, durInput) : 3,
+          saveDc: Number.isFinite(dcInput) ? Math.max(0, dcInput) : 12
+        });
+      }
+      if (quickDrawActive) {
+        startSurfaceDrawing({ shapeMode: drawShapeMode, onComplete: handleComplete, keepBar: true });
+      }
+    };
+
+    startSurfaceDrawing({ shapeMode: drawShapeMode, onComplete: handleComplete, keepBar: true });
+  }
+
+  function stopQuickSurfaceDraw() {
+    quickDrawActive = false;
+    cleanupPreviewOverlay();
+    const bar = document.getElementById('bg3-surface-draw-bar');
+    if (bar) bar.classList.add('hidden');
+    const toolbarBtn = document.getElementById('dm-quick-surface-tool-btn');
+    if (toolbarBtn) toolbarBtn.classList.remove('active');
+  }
+
+  function toggleQuickSurfaceDraw() {
+    if (quickDrawActive) {
+      stopQuickSurfaceDraw();
+    } else {
+      startQuickSurfaceDraw();
+    }
+  }
+
+  // Eski modal butonundan çağrılan serbest çizim köprüsü
+  function startTerrainDrawing(callback) {
+    startSurfaceDrawing({
+      shapeMode: 'polygon',
+      onComplete: (geom) => {
+        const pts = geom?.points || [];
+        if (typeof callback === 'function') callback(pts);
+        const countEl = document.getElementById('dm-marker-terrain-points-count');
+        const statusEl = document.getElementById('dm-marker-terrain-drawn-status');
+        if (countEl && statusEl) {
+          countEl.textContent = pts.length;
+          statusEl.style.display = 'block';
+        }
+        const modal = document.getElementById('dm-create-marker-modal');
+        if (modal) modal.classList.remove('hidden');
+      }
+    });
+  }
+
+  function setupTerrainListeners() {
+    if (!window.socket) return;
+
+    window.socket.on('objectTerrainPulseApplied', (data) => {
+      if (data?.markerId) playTerrainPulseEffect(data.markerId);
+      const sfx = window.__webdnd_sfx;
+      if (sfx && Array.isArray(data?.affectedTargets) && data.affectedTargets.length > 0) {
+        const marker = window.__webdnd_markers?.[data.markerId];
+        const surf = marker ? (getS()?.normalizeSurfaceRecord ? getS().normalizeSurfaceRecord(marker) : marker) : null;
+        const allowed = typeof sfx.shouldPlaySpatialSfx === 'function'
+          ? sfx.shouldPlaySpatialSfx({
+              isDm: isClientDm(),
+              fogEnabled: Boolean(window.__webdnd_fog?.isFogEnabled?.()),
+              isVisibleToPlayer: surf ? isSurfaceVisibleUnderFog(surf) : false
+            })
+          : true;
+        if (allowed) {
+          sfx.play('surface_trigger', { surfaceType: data.surfaceType || surf?.surfaceType });
+        }
       }
     });
 
-    // Marker silindiğinde
-    socket.on('removeMarker', (markerId) => {
+    window.socket.on('surfaceReactionTriggered', (data) => {
+      if (data?.markerId) {
+        const m = window.__webdnd_markers?.[data.markerId];
+        if (m) renderTerrainHazard(m);
+        playTerrainPulseEffect(data.markerId);
+      }
+      const sfx = window.__webdnd_sfx;
+      if (sfx && data) {
+        const marker = window.__webdnd_markers?.[data.markerId];
+        const surfRaw = data.surface || marker;
+        const surf = surfRaw ? (getS()?.normalizeSurfaceRecord ? getS().normalizeSurfaceRecord(surfRaw) : surfRaw) : null;
+        const allowed = typeof sfx.shouldPlaySpatialSfx === 'function'
+          ? sfx.shouldPlaySpatialSfx({
+              isDm: isClientDm(),
+              fogEnabled: Boolean(window.__webdnd_fog?.isFogEnabled?.()),
+              isVisibleToPlayer: surf ? isSurfaceVisibleUnderFog(surf) : false
+            })
+          : true;
+        if (allowed) {
+          const isFireBlast = data.newSurfaceType === 'fire' && (
+            data.previousSurfaceType === 'grease' ||
+            data.previousSurfaceType === 'web' ||
+            /ignit|explod/i.test(String(data.reactionType || ''))
+          );
+          if (isFireBlast) {
+            sfx.play('explosion');
+          } else {
+            sfx.play('surface_trigger', { surfaceType: data.newSurfaceType || data.previousSurfaceType });
+          }
+        }
+      }
+    });
+
+    window.socket.on('newMarker', (marker) => {
+      if (marker && marker.objectType === 'terrain') renderTerrainHazard(marker);
+    });
+
+    window.socket.on('updateMarkerData', (marker) => {
+      if (marker && marker.objectType === 'terrain') renderTerrainHazard(marker);
+    });
+
+    window.socket.on('removeMarker', (markerId) => {
       removeTerrainHazard(markerId);
     });
   }
 
-  // DOM Yüklendiğinde Buton ve Form Bağlantıları
-  function initDomBindings() {
-    const btnDrawTerrain = document.getElementById('dm-marker-btn-draw-terrain');
-    if (btnDrawTerrain) {
-      btnDrawTerrain.addEventListener('click', () => {
-        startTerrainDrawing();
+  function initTerrainSystem() {
+    bindSurfaceInspectContextMenu();
+    const drawBtn = document.getElementById('dm-marker-btn-draw-terrain');
+    if (drawBtn && !drawBtn.dataset.terrainBound) {
+      drawBtn.dataset.terrainBound = '1';
+      drawBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const modal = document.getElementById('dm-create-marker-modal');
+        if (modal) modal.classList.add('hidden');
+        startTerrainDrawing((pts) => {
+          window.__webdnd_pendingTerrainPoints = pts;
+        });
       });
     }
 
-    const btnRedrawEdit = document.getElementById('dm-marker-edit-btn-redraw-terrain');
-    if (btnRedrawEdit) {
-      btnRedrawEdit.addEventListener('click', () => {
-        startTerrainDrawing();
+    const quickBtn = document.getElementById('dm-quick-surface-tool-btn');
+    if (quickBtn && !quickBtn.dataset.surfaceBound) {
+      quickBtn.dataset.surfaceBound = '1';
+      quickBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleQuickSurfaceDraw();
       });
     }
 
-    const btnTestTerrain = document.getElementById('dm-marker-btn-test-terrain');
-    if (btnTestTerrain) {
-      btnTestTerrain.addEventListener('click', () => {
-        const id = window.editingMarkerId;
-        if (id && typeof socket !== 'undefined') {
-          socket.emit('triggerObjectTerrain', id);
-        }
-      });
+    if (window.socket) {
+      setupTerrainListeners();
+    } else {
+      window.addEventListener('load', setupTerrainListeners);
     }
 
-    // İlk yüklemede haritadaki arazileri çiz
-    setTimeout(refreshAllTerrains, 400);
+    if (window.__webdnd_markers) {
+      Object.values(window.__webdnd_markers).forEach(m => {
+        if (m && m.objectType === 'terrain') renderTerrainHazard(m);
+      });
+    }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      initTerrainSockets();
-      initDomBindings();
-    });
-  } else {
-    initTerrainSockets();
-    initDomBindings();
-  }
-
-  // Dışa aktarılan API
-  window.__webdnd_startTerrainDrawing = startTerrainDrawing;
   window.__webdnd_renderTerrainHazard = renderTerrainHazard;
   window.__webdnd_removeTerrainHazard = removeTerrainHazard;
-  window.__webdnd_refreshAllTerrains = refreshAllTerrains;
+  window.__webdnd_startTerrainDrawing = startTerrainDrawing;
+  window.__webdnd_refreshSurfaceFogVisibility = refreshSurfaceFogVisibility;
+  window.__webdnd_openSurfaceInspector = openSurfaceInspector;
+  window.__webdnd_closeSurfaceInspector = closeSurfaceInspector;
+  window.__webdnd_toggleSurfaceDrawTool = toggleQuickSurfaceDraw;
 
-  console.log('WebDND Tehlikeli Arazi (Terrain Hazard) motoru yüklendi.');
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTerrainSystem);
+  } else {
+    initTerrainSystem();
+  }
 })();

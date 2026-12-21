@@ -105,8 +105,10 @@
       const dist = Math.hypot(tokenCx - cx, tokenCy - cy);
       const tokenRadius = tokenSize / 2;
 
-      // Token çemberle kesişiyor veya içinde mi?
-      const isInside = dist <= (r + tokenRadius * 0.7);
+      // Token çemberle kesişiyor veya içinde mi? (Duvar arkasındaki hedefleri ele)
+      const hasLoe = !window.__webdnd_fog?.hasLineOfEffect || window.__webdnd_fog.hasLineOfEffect(cx, cy, tokenCx, tokenCy);
+      const isHiddenByFog = tokenEl.classList.contains('token-fog-hidden');
+      const isInside = (dist <= (r + tokenRadius * 0.7)) && hasLoe && !isHiddenByFog;
 
       if (isInside) {
         if (highlight) {
@@ -515,8 +517,16 @@
   // === GÖRSEL PATLAMA VE FLOATING HASAR EFEKTLERİ ===
 
   const recentAoeBursts = new Set();
-  function showAoeVisualEffects(aoeInfo, damage, affectedTargets) {
+  const recentAoeBatchIds = new Set();
+  function showAoeVisualEffects(aoeInfo, damage, affectedTargets, opts = {}) {
     if (!gameMap) return;
+
+    const batchId = opts && opts.batchId ? String(opts.batchId) : '';
+    if (batchId) {
+      if (recentAoeBatchIds.has(batchId)) return;
+      recentAoeBatchIds.add(batchId);
+      setTimeout(() => recentAoeBatchIds.delete(batchId), 6000);
+    }
 
     if (aoeInfo && aoeInfo.x != null && aoeInfo.y != null) {
       const burstKey = `${Math.round(aoeInfo.x)}:${Math.round(aoeInfo.y)}:${damage || 0}`;
@@ -525,7 +535,7 @@
       setTimeout(() => recentAoeBursts.delete(burstKey), 1200);
     }
 
-    // 1. Daire Alan Patlama Dalgası
+    // 1. Daire Alan Patlama Dalgası (t=0)
     if (aoeInfo && aoeInfo.x != null && aoeInfo.y != null && aoeInfo.radius) {
       const burst = document.createElement('div');
       burst.className = 'aoe-explosion-burst';
@@ -539,51 +549,54 @@
       setTimeout(() => burst.remove(), 1300);
     }
 
-    // 2. Etkilenen her token üzerinde uçuşan kırmızı hasar metni (-Hasar)
-    if (Array.isArray(affectedTargets)) {
-      affectedTargets.forEach(at => {
-        let tokenEl = null;
+    if (opts && opts.skipFloatingText) return;
 
-        if (typeof tokens !== 'undefined') {
-          if (tokens[at.id]) tokenEl = tokens[at.id];
-          else if (at.type === 'character' && typeof allPlayers !== 'undefined') {
-            const p = Object.values(allPlayers).find(pl => pl.character && String(pl.character.id) === String(at.id));
-            if (p && tokens[p.id]) tokenEl = tokens[p.id];
+    // 2. Etkilenen hedeflerde patlama zirve karesinde (~180-200ms) senkronize hasar metni
+    const impactDelayMs = Number.isFinite(Number(opts?.impactDelayMs)) ? Math.max(0, Number(opts.impactDelayMs)) : 200;
+    if (Array.isArray(affectedTargets) && affectedTargets.length > 0) {
+      const triggerTexts = () => {
+        affectedTargets.forEach(at => {
+          const dmgVal = Number(at.damage ?? damage) || 0;
+          if (typeof window.__webdnd_triggerHitImpact === 'function' && dmgVal > 0) {
+            window.__webdnd_triggerHitImpact({
+              targetType: at.type || 'marker',
+              targetId: at.id,
+              damage: dmgVal,
+              isCritical: Boolean(at.isCritical),
+              attackType: 'spell',
+              silentSound: true,
+              silentShake: true
+            });
+            return;
           }
-        }
-
-        if (!tokenEl) {
-          tokenEl = document.querySelector(`.token[data-id="${at.id}"]`) ||
-                    document.querySelector(`.token[data-character-id="${at.id}"]`);
-        }
-
-        if (tokenEl) {
-          // Token koordinatları
-          const tLeft = parseFloat(tokenEl.style.left) || tokenEl.offsetLeft || 0;
-          const tTop = parseFloat(tokenEl.style.top) || tokenEl.offsetTop || 0;
-          const tSize = tokenEl.offsetWidth || 50;
-
-          // Floating damage sayısı
-          const floatText = document.createElement('div');
-          floatText.className = 'aoe-floating-damage';
-          floatText.textContent = `-${at.damage || damage}`;
-          floatText.style.left = `${tLeft + tSize / 2}px`;
-          floatText.style.top = `${tTop}px`;
-
-          gameMap.appendChild(floatText);
-          setTimeout(() => floatText.remove(), 1700);
-
-          // Token titreme efekti
-          tokenEl.style.transition = 'transform 0.1s ease';
-          tokenEl.style.transform = 'translate(-4px, -2px) scale(0.95)';
-          setTimeout(() => {
-            tokenEl.style.transform = 'translate(4px, 2px) scale(1.05)';
-            setTimeout(() => {
-              tokenEl.style.transform = '';
-            }, 120);
-          }, 100);
-        }
-      });
+          let tokenEl = null;
+          if (typeof tokens !== 'undefined') {
+            if (tokens[at.id]) tokenEl = tokens[at.id];
+            else if (at.type === 'character' && typeof allPlayers !== 'undefined') {
+              const p = Object.values(allPlayers).find(pl => pl.character && String(pl.character.id) === String(at.id));
+              if (p && tokens[p.id]) tokenEl = tokens[p.id];
+            }
+          }
+          if (!tokenEl) {
+            tokenEl = document.querySelector(`.token[data-id="${at.id}"]`) ||
+                      document.querySelector(`.token[data-character-id="${at.id}"]`);
+          }
+          if (tokenEl) {
+            const tLeft = parseFloat(tokenEl.style.left) || tokenEl.offsetLeft || 0;
+            const tTop = parseFloat(tokenEl.style.top) || tokenEl.offsetTop || 0;
+            const tSize = tokenEl.offsetWidth || 50;
+            const floatText = document.createElement('div');
+            floatText.className = 'aoe-floating-damage';
+            floatText.textContent = `-${dmgVal}`;
+            floatText.style.left = `${tLeft + tSize / 2}px`;
+            floatText.style.top = `${tTop}px`;
+            gameMap.appendChild(floatText);
+            setTimeout(() => floatText.remove(), 1700);
+          }
+        });
+      };
+      if (impactDelayMs <= 0) triggerTexts();
+      else setTimeout(triggerTexts, impactDelayMs);
     }
   }
 
@@ -673,7 +686,13 @@
     // AoE Hasar Uygulandığında (Tüm oyuncular ve DM için görsel patlama)
     socket.on('aoeDamageApplied', (data) => {
       if (!data) return;
-      showAoeVisualEffects(data.aoeInfo, data.damage, data.affectedTargets);
+      if (data.viaBatch && window.__webdnd_combat_effects?.recentImpactBatchIds?.has(String(data.batchId || ''))) {
+        return;
+      }
+      showAoeVisualEffects(data.aoeInfo, data.damage, data.affectedTargets, {
+        batchId: data.batchId || null,
+        impactDelayMs: data.impactDelayMs ?? 200
+      });
     });
 
     // İlk yüklemede durum sorgula
